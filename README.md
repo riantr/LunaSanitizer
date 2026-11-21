@@ -5,8 +5,8 @@ The MoonBit sanitizer family in **one module**, in the shape of
 a single module manifest, a single README, and one package per sanitizer.
 
 Ten sanitizers used to live in ten separate repositories with ten separate
-module manifests. They are now ten packages of one module, published under
-one coordinate:
+module manifests. They are now ten packages of one module,
+`riantr/moonbit_sanitizer`, under one coordinate:
 
 | Package | What it detects | Targets |
 | --- | --- | --- |
