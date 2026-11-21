@@ -1,0 +1,6 @@
+import {
+  "moonbitlang/lexer/basic",
+  "moonbitlang/core/json",
+  "riantr/moonbit_sanitizer/src/dataflowsanitizer/analysis",
+  "riantr/moonbit_sanitizer/src/dataflowsanitizer/taint",
+}

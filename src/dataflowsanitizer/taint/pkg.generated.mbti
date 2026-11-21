@@ -1,0 +1,96 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "riantr/moonbit_sanitizer/src/dataflowsanitizer/taint"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/lexer/basic",
+}
+
+// Values
+pub fn glob_match(String, String) -> Bool
+
+pub fn match_name(String, Array[Array[String]]) -> Bool
+
+pub fn match_segments(Array[String], Array[String]) -> Bool
+
+pub fn match_segments_from(Array[String], Int32, Array[String], Int32) -> Bool
+
+pub fn severity_of(String) -> Severity?
+
+pub fn split_path(String) -> Array[String]
+
+// Errors
+pub(all) suberror ConfigError {
+  InvalidJson(String)
+  InvalidShape(String)
+}
+
+// Types and methods
+#derive(Compare, Eq, @debug.Debug)
+pub(all) struct Policy {
+  sources : Array[SourceSpec]
+  sinks : Array[SinkSpec]
+  sanitizers : Array[SanitizerSpec]
+  propagate_args_to_result : Bool
+}
+pub fn Policy::default_policy() -> Self
+pub fn Policy::empty() -> Self
+pub fn Policy::from_json(String) -> Self raise ConfigError
+pub fn Policy::sanitizer_for(Self, Array[Array[String]]) -> SanitizerSpec?
+pub fn Policy::sink_for(Self, Array[Array[String]]) -> SinkSpec?
+pub fn Policy::source_for(Self, Array[Array[String]]) -> String?
+
+#derive(Compare, Eq, @debug.Debug)
+pub(all) struct SanitizerSpec {
+  pattern : String
+  clears : Array[String]
+}
+
+#derive(Compare, Eq, @debug.Debug)
+pub(all) enum Severity {
+  Info
+  Low
+  Medium
+  High
+  Critical
+}
+pub fn Severity::rank(Self) -> Int32
+pub fn Severity::to_string(Self) -> String
+
+#derive(Compare, Eq, @debug.Debug)
+pub(all) struct SinkSpec {
+  pattern : String
+  label : String
+  severity : Severity
+  args : Array[Int32]
+}
+
+#derive(Compare, Eq, @debug.Debug)
+pub(all) struct SourceSpec {
+  pattern : String
+  label : String
+}
+
+#derive(Compare, Eq, @debug.Debug)
+pub(all) struct TaintInfo {
+  marks : Array[TaintMark]
+  steps : Array[@basic.Location]
+}
+pub fn TaintInfo::empty() -> Self
+pub fn TaintInfo::has_label(Self, String) -> Bool
+pub fn TaintInfo::is_empty(Self) -> Bool
+pub fn TaintInfo::labels(Self) -> Array[String]
+pub fn TaintInfo::single(String, @basic.Location) -> Self
+pub fn TaintInfo::union(Self, Self) -> Self
+pub fn TaintInfo::with_step(Self, @basic.Location) -> Self
+pub fn TaintInfo::without_labels(Self, Array[String]) -> Self
+
+#derive(Compare, Eq, @debug.Debug)
+pub(all) struct TaintMark {
+  label : String
+  origin : @basic.Location
+}
+
+// Type aliases
+
+// Traits

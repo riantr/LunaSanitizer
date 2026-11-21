@@ -1,0 +1,310 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "riantr/moonbit_sanitizer/src/rtsan"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/ref",
+}
+
+// Values
+pub const COLOR_RED : String = "\x1b[1;31m"
+
+pub const COLOR_RESET : String = "\x1b[0m"
+
+pub const DEFAULT_MAX_REPORTS : Int32 = 64
+
+pub const DEFAULT_MAX_THREADS : Int32 = 32
+
+pub const DEFAULT_STACK_DEPTH : Int32 = 32
+
+pub const ENGINE_MUTEX : Int64 = 0
+
+pub const MAX_THREADS : Int32 = 64
+
+pub fn __rtsan_disable() -> Unit
+
+pub fn __rtsan_enable() -> Unit
+
+pub fn __rtsan_enter_realtime() -> Unit
+
+pub fn __rtsan_exit_realtime() -> Unit
+
+pub fn __rtsan_in_realtime() -> Bool
+
+pub fn __rtsan_realtime_depth() -> Int32
+
+pub fn allocate(Int64) -> Int64
+
+pub fn append_to_file(String, String) -> Unit
+
+pub fn apply_option(@ref.Ref[Options], String, String) -> Unit raise OptionsError
+
+pub fn blocking_call(String, () -> Unit raise) -> Unit raise
+
+pub fn current_tid() -> Int64
+
+#callsite(autofill(loc))
+pub fn empty_source_loc(loc~ : SourceLoc) -> SourceLoc
+
+pub fn enter_realtime() -> Unit
+
+pub fn exit_realtime() -> Unit
+
+pub fn finish() -> Int32
+
+pub fn flush_reports() -> Int32
+
+pub fn free(Int64) -> Unit
+
+#callsite(autofill(loc))
+pub fn func_entry(loc~ : SourceLoc) -> Unit
+
+pub fn func_exit() -> Unit
+
+pub fn glob_contains(String, String) -> Bool
+
+pub fn glob_match(String, String) -> Bool
+
+pub fn hex(Int64) -> String
+
+pub fn hex_padded(Int64) -> String
+
+pub fn in_realtime() -> Bool
+
+pub fn initialize() -> Unit raise OptionsError
+
+pub fn initialize_with(Options) -> Unit
+
+pub fn interception_available() -> Bool
+
+pub fn join(Thread) -> Unit
+
+pub fn load_suppressions(String) -> Unit
+
+pub fn lock_engine() -> Unit
+
+pub fn mutex_create() -> Int64
+
+pub fn mutex_destroy(Int64) -> Unit
+
+pub fn mutex_lock(Int64) -> Unit
+
+pub fn mutex_unlock(Int64) -> Unit
+
+pub fn nonblocking(() -> Unit raise) -> Unit raise
+
+pub fn parse_options(String) -> Options raise OptionsError
+
+pub fn parse_suppressions(String) -> Suppressions
+
+pub fn print_report(String, String, Bool) -> Unit
+
+pub fn print_stats(Int32, Int32) -> Unit
+
+pub fn print_suppressions() -> Unit
+
+pub fn read_file(String, Int64) -> String
+
+pub fn render_report(Report, Bool, String) -> String
+
+pub fn report_count() -> Int32
+
+pub fn report_error_summary(String) -> Unit
+
+pub fn report_kinds() -> Array[Int32]
+
+pub fn run_death_callback() -> Unit
+
+pub fn scoped_disabler(() -> Unit raise) -> Unit raise
+
+pub fn set_death_callback(FuncRef[() -> Unit]) -> Unit
+
+pub fn set_error_summary_callback(FuncRef[(String) -> Unit]) -> Unit
+
+pub fn sleep_ms(Int64) -> Unit
+
+pub fn spawn(String, () -> Unit raise) -> Thread raise ThreadError
+
+pub fn thread_id(Thread) -> Int64
+
+pub fn threads_available() -> Bool
+
+pub fn unique_violation_count() -> Int32
+
+pub fn unlock_engine() -> Unit
+
+pub fn violation_count() -> Int32
+
+pub fn violation_kind_as_int(ViolationKind) -> Int32
+
+pub fn yield_now() -> Unit
+
+// Errors
+pub suberror OptionsError
+
+pub suberror ThreadError
+
+// Types and methods
+pub(all) struct Int64Map {
+  keys : FixedArray[Int64]
+  values : FixedArray[Int64]
+  values2 : FixedArray[Int64]
+  capacity : Int32
+  count : @ref.Ref[Int32]
+}
+pub fn Int64Map::clear(Self) -> Unit
+pub fn Int64Map::get(Self, Int64) -> Int64?
+pub fn Int64Map::get2(Self, Int64) -> Int64?
+pub fn Int64Map::new(Int32) -> Self
+pub fn Int64Map::put(Self, Int64, Int64) -> Bool
+pub fn Int64Map::put2(Self, Int64, Int64, Int64) -> Bool
+pub fn Int64Map::size(Self) -> Int32
+
+pub(all) struct Options {
+  mut halt_on_error : Bool
+  mut suppress_equal_stacks : Bool
+  mut print_stats_on_exit : Bool
+  mut color : String
+  mut fast_unwind_on_fatal : Bool
+  mut abort_on_error : Bool
+  mut symbolize : Bool
+  mut suppressions : String
+  mut verify_interceptors : Bool
+  mut verbosity : Int32
+  mut exitcode : Int32
+  mut log_path : String
+  mut print_suppressions : Bool
+  mut log_to_syslog : Bool
+  mut unknown_flags : Int32
+}
+pub fn Options::default() -> Self
+pub fn Options::from_env() -> Self raise OptionsError
+pub fn Options::to_string(Self) -> String
+
+pub(all) struct Report {
+  kind : ViolationKind
+  pid : Int64
+  mut call_name : String
+  mut loc : String
+  mut tid : Int64
+  mut frames : FixedArray[StackFrame]
+  mut frame_count : Int32
+  mut native_frames : FixedArray[Int64]
+  mut native_count : Int32
+}
+pub fn Report::headline(Self) -> String
+pub fn Report::message(Self) -> String
+pub fn Report::new(ViolationKind, Int64, Int32) -> Self
+pub fn Report::summary_line(Self) -> String
+
+pub(all) struct Runtime {
+  options : @ref.Ref[Options]
+  suppressions : @ref.Ref[Suppressions]
+  threads : FixedArray[ThreadState]
+  thread_count : @ref.Ref[Int32]
+  tids : Int64Map
+  reports : FixedArray[Report]
+  report_count : @ref.Ref[Int32]
+  rendered : @ref.Ref[Int32]
+  violations : @ref.Ref[Int32]
+  unique_violations : @ref.Ref[Int32]
+  hook_calls : @ref.Ref[Int32]
+  probing : @ref.Ref[Bool]
+  pid : Int64
+}
+pub fn Runtime::new(Options) -> Self
+pub fn Runtime::options(Self) -> Options
+pub fn Runtime::pop_frame(Self, Int64) -> Unit
+pub fn Runtime::push_frame(Self, Int64, String) -> Unit
+pub fn Runtime::register_thread(Self, Int64, String) -> Int32
+pub fn Runtime::reinit(Self, Options) -> Unit
+pub fn Runtime::render(Self, Int32) -> String
+pub fn Runtime::report(Self, Int32) -> Report
+pub fn Runtime::report_count(Self) -> Int32
+pub fn Runtime::report_kinds(Self) -> Array[Int32]
+pub fn Runtime::same_as_previous(Self, Report) -> Bool
+pub fn Runtime::thread(Self, Int32) -> ThreadState
+pub fn Runtime::thread_count(Self) -> Int32
+pub fn Runtime::thread_slot(Self, Int64) -> Int32?
+pub fn Runtime::thread_stack(Self, Int64) -> Array[StackFrame]
+pub fn Runtime::unique_violation_count(Self) -> Int32
+pub fn Runtime::violation(Self, ViolationKind, String, String) -> Unit
+pub fn Runtime::violation_count(Self) -> Int32
+
+pub(all) struct StackFrame {
+  loc : String
+}
+
+pub(all) struct Suppression {
+  kind : SuppressionKind
+  pattern : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SuppressionKind {
+  FunctionName
+  CallStack
+}
+
+pub(all) struct Suppressions {
+  rules : Array[Suppression]
+}
+pub fn Suppressions::empty() -> Self
+pub fn Suppressions::matches_function(Self, String) -> Bool
+pub fn Suppressions::matches_stack(Self, FixedArray[StackFrame], Int32) -> Bool
+pub fn Suppressions::size(Self) -> Int32
+
+pub(all) struct TaskEntry {
+  name : String
+  body : () -> Unit raise
+  used : Bool
+}
+
+pub(all) struct Thread {
+  name : String
+  handle : Int64
+  slot : Int64
+}
+
+pub(all) struct ThreadState {
+  mut tid : Int64
+  mut name : String
+  mut frames : FixedArray[StackFrame]
+  mut frame_count : Int32
+  mut alive : Bool
+}
+pub fn ThreadState::copy_frames(Self, FixedArray[StackFrame]) -> Int32
+pub fn ThreadState::new(Int64, String, Int32) -> Self
+pub fn ThreadState::pop_frame(Self) -> Unit
+pub fn ThreadState::push_frame(Self, String) -> Unit
+pub fn ThreadState::reset(Self, Int64, String) -> Unit
+pub fn ThreadState::stack_trace(Self) -> Array[StackFrame]
+
+#derive(Eq, @debug.Debug)
+pub(all) enum UnsafeCall {
+  Malloc
+  Calloc
+  Realloc
+  Free
+  MutexLock
+  MutexUnlock
+  Sleep
+  FileIo
+  ThreadCreate
+  Print
+}
+pub fn UnsafeCall::code(Self) -> Int64
+pub fn UnsafeCall::from_code(Int64) -> Self
+pub fn UnsafeCall::name(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ViolationKind {
+  UnsafeLibraryCall
+  BlockingCall
+}
+pub fn ViolationKind::name(Self) -> String
+
+// Type aliases
+pub type ThreadId = Int64
+
+// Traits

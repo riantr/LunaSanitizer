@@ -1,0 +1,35 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "riantr/moonbit_sanitizer/src/dataflowsanitizer/project"
+
+import {
+  "riantr/moonbit_sanitizer/src/dataflowsanitizer/analysis",
+}
+
+// Values
+pub fn base_name(String) -> String
+
+pub fn collect_files(String) -> Array[String]
+
+pub fn is_source_file(String) -> Bool
+
+pub fn is_test_file(String) -> Bool
+
+pub fn load(String) -> Project
+
+pub fn package_of(String, String) -> String
+
+pub fn parent_of(String) -> String
+
+pub fn skipped_directories() -> Array[String]
+
+// Errors
+
+// Types and methods
+pub(all) struct Project {
+  units : Array[@analysis.CodeUnit]
+  errors : Array[String]
+}
+
+// Type aliases
+
+// Traits

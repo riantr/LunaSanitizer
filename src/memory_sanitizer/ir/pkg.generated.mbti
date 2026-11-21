@@ -1,0 +1,109 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "riantr/moonbit_sanitizer/src/memory_sanitizer/ir"
+
+import {
+  "moonbitlang/core/debug",
+  "riantr/moonbit_sanitizer/src/memory_sanitizer/base",
+  "riantr/moonbit_sanitizer/src/memory_sanitizer/shadow",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum BinOp {
+  Add
+  Sub
+  Mul
+  UDiv
+  SDiv
+  URem
+  SRem
+  And
+  Or
+  Xor
+  Shl
+  LShr
+  AShr
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum CastOp {
+  Trunc
+  ZExt
+  SExt
+}
+
+#derive(@debug.Debug)
+pub(all) struct Func {
+  name : String
+  params : Array[Int32]
+  nregs : Int32
+  slots : Array[Slot]
+  body : Array[Instr]
+  ret_width : Int32
+  loc : @base.Loc
+}
+pub fn Func::label_map(Self) -> Map[Int32, Int32]
+
+#derive(@debug.Debug)
+pub(all) struct Global {
+  name : String
+  size : Int32
+  init : Bytes?
+}
+
+#derive(@debug.Debug)
+pub(all) struct Instr {
+  op : Op
+  loc : @base.Loc
+}
+
+#derive(@debug.Debug)
+pub(all) enum Op {
+  Const(dst~ : Int32, value~ : UInt64, width~ : Int32)
+  Mov(dst~ : Int32, src~ : Int32)
+  AddrOf(dst~ : Int32, slot~ : Int32)
+  GlobalAddr(dst~ : Int32, global~ : Int32)
+  Load(dst~ : Int32, ptr~ : Int32, nbytes~ : Int32)
+  Store(ptr~ : Int32, src~ : Int32, nbytes~ : Int32)
+  Bin(dst~ : Int32, op~ : BinOp, lhs~ : Int32, rhs~ : Int32, width~ : Int32)
+  Un(dst~ : Int32, op~ : UnOp, src~ : Int32, width~ : Int32)
+  Cast(dst~ : Int32, op~ : CastOp, src~ : Int32, width~ : Int32)
+  Cmp(dst~ : Int32, pred~ : @shadow.Pred, lhs~ : Int32, rhs~ : Int32, width~ : Int32)
+  Select(dst~ : Int32, cond~ : Int32, if_true~ : Int32, if_false~ : Int32, width~ : Int32)
+  Branch(cond~ : Int32, then_label~ : Int32, else_label~ : Int32)
+  Jump(label~ : Int32)
+  Label(id~ : Int32)
+  Call(dst~ : Int32?, callee~ : String, args~ : Array[Int32])
+  Ret(value~ : Int32?)
+  Syscall(name~ : String, args~ : Array[Int32])
+}
+
+#derive(@debug.Debug)
+pub(all) struct Program {
+  funcs : Array[Func]
+  globals : Array[Global]
+  entry : String
+}
+pub fn Program::find_func(Self, String) -> Func?
+
+#derive(@debug.Debug)
+pub(all) struct Slot {
+  name : String
+  size : Int32
+  loc : @base.Loc
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum UnOp {
+  Neg
+  Not
+  LNot
+}
+
+// Type aliases
+
+// Traits

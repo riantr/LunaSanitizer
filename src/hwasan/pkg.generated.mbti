@@ -1,0 +1,527 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "riantr/moonbit_sanitizer/src/hwasan"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub const ADDR_MASK : Int64 = 0x0000ffff_ffff_ffff
+
+pub const ALLOCATOR_SIZE : Int64 = 0x0000_1000_0000_0000
+
+pub const ALLOCATOR_SPACE : Int64 = 0x0000_3000_0000_0000
+
+pub const DEFAULT_SHADOW_OFFSET : Int64 = 0x0000_8000_0000
+
+pub const DEFAULT_TAG_BITS : Int32 = 8
+
+pub const HIGH_MEM_BEG : Int64 = 0x0000_2000_0000_0000
+
+pub const HIGH_MEM_END : Int64 = 0x0000_2007_ffff_ffff
+
+pub const LOW_MEM_BEG : Int64 = 0x0000_0000_0000
+
+pub const LOW_MEM_END : Int64 = 0x0000_7fff_ffff
+
+pub const MAX_ALLOWED_MALLOC_SIZE : Int64 = 1099511627776
+
+pub const SHADOW_GRANULARITY : Int64 = 16
+
+pub const SHADOW_SCALE : Int32 = 4
+
+pub const TAG_BYTE_MASK : Int64 = 0xff
+
+pub const TAG_SHIFT : Int32 = 48
+
+pub fn __hwasan_check_mem_access(Int64, Int64, Bool) -> Unit raise HwasanError
+
+pub fn __hwasan_default_options() -> String
+
+pub fn __hwasan_disable_allocator_tagging() -> Unit
+
+pub fn __hwasan_enable_allocator_tagging() -> Unit
+
+pub fn __hwasan_generate_tag() -> Int32
+
+pub fn __hwasan_get_tag_from_pointer(Int64) -> Int32
+
+pub fn __hwasan_handle_longjmp(Int64) -> Unit
+
+pub fn __hwasan_init() -> Unit raise OptionsError
+
+pub fn __hwasan_load1(Int64) -> Int32 raise HwasanError
+
+pub fn __hwasan_load16(Int64) -> Int64 raise HwasanError
+
+pub fn __hwasan_load2(Int64) -> Int32 raise HwasanError
+
+pub fn __hwasan_load4(Int64) -> Int32 raise HwasanError
+
+pub fn __hwasan_load8(Int64) -> Int64 raise HwasanError
+
+pub fn __hwasan_memcpy(Int64, Int64, Int64) -> Int64 raise HwasanError
+
+pub fn __hwasan_memmove(Int64, Int64, Int64) -> Int64 raise HwasanError
+
+pub fn __hwasan_memset(Int64, Int32, Int64) -> Int64 raise HwasanError
+
+pub fn __hwasan_print_memory_usage() -> String
+
+pub fn __hwasan_print_shadow(Int64, Int64) -> String
+
+pub fn __hwasan_set_error_report_callback((ErrorReport) -> Unit) -> Unit
+
+pub fn __hwasan_store1(Int64, Int32) -> Unit raise HwasanError
+
+pub fn __hwasan_store16(Int64, Int64) -> Unit raise HwasanError
+
+pub fn __hwasan_store2(Int64, Int32) -> Unit raise HwasanError
+
+pub fn __hwasan_store4(Int64, Int32) -> Unit raise HwasanError
+
+pub fn __hwasan_store8(Int64, Int64) -> Unit raise HwasanError
+
+pub fn __hwasan_tag_memory(Int64, Int32, Int64) -> Unit
+
+pub fn __hwasan_tag_pointer(Int64, Int32) -> Int64
+
+pub fn __hwasan_test_shadow(Int64, Int64) -> Int64
+
+pub fn __hwasan_thread_enter() -> Unit
+
+pub fn __hwasan_thread_exit() -> Unit
+
+pub fn __hwasan_untag_memory(Int64, Int64) -> Unit
+
+pub fn address_of(Int64) -> Int64
+
+pub fn full_granule_tag(Int32) -> Int32
+
+pub fn global_base_tag(String) -> Int32
+
+pub fn granule_offset(Int64) -> Int64
+
+pub fn granule_start(Int64) -> Int64
+
+pub fn hash_string(String) -> Int64
+
+pub fn hex(Int64) -> String
+
+pub fn hex2(Int32) -> String
+
+pub fn is_live_allocation(Int64) -> Bool
+
+pub fn is_shadow_addr(Int64) -> Bool
+
+pub fn is_tagged(Int64) -> Bool
+
+pub fn make_tail_magic(Int64) -> FixedArray[Byte]
+
+pub fn malloc_hash(Array[Frame], Int64) -> Int64
+
+pub fn mem_to_shadow(Int64) -> Int64
+
+pub fn memory_tag_of(Int64) -> Int32
+
+pub fn native_memory_available() -> Bool
+
+pub fn possibly_short_tag_matches(Int32, Int32, Int64, Int64, Int32) -> Bool
+
+pub fn retag(Int32, Int32) -> Int32
+
+pub fn round_down_to(Int64, Int64) -> Int64
+
+pub fn round_up_to(Int64, Int64) -> Int64
+
+pub fn runtime() -> Runtime
+
+pub fn shadow_to_mem(Int64) -> Int64
+
+pub fn short_granule_size(Int64) -> Int32
+
+pub fn tag_of(Int64) -> Int32
+
+pub fn tag_of_pointer(Int64) -> Int32
+
+pub fn tag_ptr(Int64, Int32) -> Int64
+
+pub fn untag(Int64) -> Int64
+
+// Errors
+pub(all) suberror HwasanError {
+  HwasanError(ErrorReport)
+}
+
+pub(all) suberror OptionsError {
+  OptionsError(String)
+}
+
+// Types and methods
+#derive(Eq, Show, @debug.Debug)
+pub(all) enum AccessKind {
+  Read
+  Write
+  Unknown
+}
+pub fn AccessKind::to_string(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) enum BugKind {
+  TagMismatch
+  InvalidFree
+  AllocationTailOverwritten
+  OutOfMemory
+  UnknownCrash
+}
+pub fn BugKind::name(Self) -> String
+
+#derive(@debug.Debug)
+pub(all) enum CheckResult {
+  Ok
+  TagMismatch(Int32, Int32)
+}
+
+#derive(@debug.Debug)
+pub(all) struct Chunk {
+  user_beg : Int64
+  size : Int64
+  tagged_size : Int64
+  tag : Int32
+  mut allocated : Bool
+  alloc_stack : Array[Frame]
+  mut free_stack : Array[Frame]?
+  alloc_tid : Int32
+  mut free_tid : Int32
+}
+pub fn Chunk::contains(Self, Int64) -> Bool
+pub fn Chunk::contains_user(Self, Int64) -> Bool
+
+#derive(@debug.Debug)
+pub(all) struct ErrorReport {
+  kind : BugKind
+  addr : Int64
+  access_size : Int64
+  access : AccessKind
+  pc : Int64
+  ptr_tag : Int32
+  mem_tag : Int32
+  short_tag : Int32?
+  tid : Int32
+  thread_name : String
+  stack : Array[Frame]
+  alloc_stack : Array[Frame]?
+  free_stack : Array[Frame]?
+  address_description : String
+  cause : String
+  tag_lines : Array[String]
+  short_tag_lines : Array[String]
+  extra : Array[String]
+  text : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Frame {
+  pc : Int64
+  function : String
+  file : String
+  line : Int32
+  column : Int32
+  module : String
+}
+
+#derive(@debug.Debug)
+pub(all) struct GlobalDesc {
+  name : String
+  module_name : String
+  beg : Int64
+  size : Int64
+  tag : Int32
+  file : String
+  line : Int32
+}
+
+#derive(@debug.Debug)
+pub(all) struct GlobalSpec {
+  name : String
+  module_name : String
+  size : Int64
+  file : String
+  line : Int32
+}
+
+#derive(@debug.Debug)
+pub(all) struct HeapRecord {
+  tagged_addr : Int64
+  size : Int64
+  tag : Int32
+  alloc_stack : Array[Frame]
+  mut free_stack : Array[Frame]?
+  alloc_tid : Int32
+  mut free_tid : Int32
+}
+
+#derive(@debug.Debug)
+pub(all) struct LocalDesc {
+  name : String
+  beg : Int64
+  size : Int64
+  tag : Int32
+}
+
+#derive(Eq, Show, @debug.Debug)
+pub(all) enum MemoryMode {
+  Portable
+  Native
+}
+
+#derive(@debug.Debug)
+pub(all) struct Options {
+  mut halt_on_error : Bool
+  mut tag_in_malloc : Bool
+  mut tag_in_free : Bool
+  mut random_tags : Bool
+  mut tag_bits : Int32
+  mut free_checks_tail_magic : Bool
+  mut heap_history_size : Int32
+  mut stack_history_size : Int32
+  mut max_malloc_fill_size : Int32
+  mut malloc_fill_byte : Int32
+  mut max_free_fill_size : Int32
+  mut free_fill_byte : Int32
+  mut verbose_threads : Bool
+  mut print_live_threads_info : Bool
+  mut print_stats : Bool
+  mut log_path : String
+  mut verbosity : Int32
+  mut malloc_context_size : Int32
+  mut exitcode : Int32
+  mut print_summary : Bool
+  mut strip_path_prefix : String
+  mut detect_invalid_free : Bool
+  mut suppressions : Array[String]
+  mut help : Bool
+  mut malloc_bisect_left : Int64
+  mut malloc_bisect_right : Int64
+  mut malloc_bisect_dump : Bool
+  mut disable_allocator_tagging : Bool
+  mut atexit : Bool
+  mut export_memory_stats : Bool
+  mut fixed_shadow_base : Int64
+  mut fail_without_syscall_abi : Bool
+}
+pub fn Options::apply(Self, String) -> Unit raise OptionsError
+pub fn Options::default() -> Self
+pub fn Options::effective_tag_bits(Self) -> Int32
+pub fn Options::help_text() -> String
+pub fn Options::is_suppressed(Self, BugKind) -> Bool
+pub fn Options::parse(String) -> Self raise OptionsError
+pub fn Options::set(Self, String, String) -> Bool raise OptionsError
+pub fn Options::validate(Self) -> Unit raise OptionsError
+
+pub struct Runtime {
+  mut options : Options
+  mut shadow : TagShadow
+  mut mem : VirtualMemory
+  mut chunks : Map[Int64, Chunk]
+  mut user_index : Map[Int64, Int64]
+  mut sorted_begs : Array[Int64]
+  mut chunks_dirty : Bool
+  mut next_alloc : Int64
+  mut threads : Map[Int32, ThreadInfo]
+  mut next_unique_thread_id : Int64
+  mut frames : Array[Frame]
+  mut symbols : Map[Int64, Frame]
+  mut globals : Map[Int64, GlobalDesc]
+  mut sorted_globals : Array[Int64]
+  mut globals_dirty : Bool
+  mut next_global_region : Int64
+  mut stack_frames : Map[Int64, StackFrameDesc]
+  mut sorted_frames : Array[Int64]
+  mut frames_dirty : Bool
+  mut next_stack_region : Int64
+  mut reports : Array[ErrorReport]
+  mut output : Array[String]
+  mut error_callback : ((ErrorReport) -> Unit)?
+  mut death_callback : (() -> Unit)?
+  mut initialized : Bool
+  mut in_report : Bool
+  mut stats : Stats
+  mut allocator_tagging_enabled : Bool
+  tail_magic : FixedArray[Byte]
+}
+pub fn Runtime::add_symbol(Self, Int64, String, String, Int32, module? : String) -> Unit
+pub fn Runtime::allocate(Self, Int64, alignment? : Int64) -> Int64 raise HwasanError
+pub fn Runtime::allocator_tagging_enabled(Self) -> Bool
+pub fn Runtime::build_report(Self, BugKind, Int64, Int64, AccessKind, extra? : Array[String]) -> ErrorReport
+pub fn Runtime::build_tag_mismatch_report(Self, Int64, Int64, AccessKind, Int32, Int32) -> ErrorReport
+pub fn Runtime::capture_fatal_stack(Self) -> Array[Frame]
+pub fn Runtime::capture_stack(Self) -> Array[Frame]
+pub fn Runtime::check_access(Self, Int64, Int64) -> CheckResult
+pub fn Runtime::check_mem_access(Self, Int64, Int64, Bool) -> Unit raise HwasanError
+pub fn Runtime::chunk_at(Self, Int64) -> Chunk?
+pub fn Runtime::classify_cause(Self, Int64, Chunk?, HeapRecord?) -> String
+pub fn Runtime::current_bp(Self) -> Int64
+pub fn Runtime::current_sp(Self) -> Int64
+pub fn Runtime::current_thread(Self) -> ThreadInfo
+pub fn Runtime::current_tid(Self) -> Int32
+pub fn Runtime::describe_address(Self, Int64) -> String
+pub fn Runtime::disable_allocator_tagging(Self) -> Unit
+pub fn Runtime::dump_memory_tags(Self, Int64) -> Array[String]
+pub fn Runtime::dump_short_granule_tags(Self, Int64) -> Array[String]
+pub fn Runtime::enable_allocator_tagging(Self) -> Unit
+pub fn Runtime::find_chunk(Self, Int64) -> Chunk?
+pub fn Runtime::find_global(Self, Int64) -> GlobalDesc?
+pub fn Runtime::find_heap_record(Self, Int64) -> HeapRecord?
+pub fn Runtime::find_stack_frame(Self, Int64) -> StackFrameDesc?
+pub fn Runtime::free(Self, Int64) -> Unit raise HwasanError
+pub fn Runtime::global_count(Self) -> Int32
+pub fn Runtime::init(Self) -> Unit raise OptionsError
+pub fn Runtime::init_with(Self, String) -> Unit raise OptionsError
+pub fn Runtime::is_initialized(Self) -> Bool
+pub fn Runtime::live_chunk_count(Self) -> Int32
+pub fn Runtime::live_thread_count(Self) -> Int32
+pub fn Runtime::load(Self, Int64, Int32) -> Int64 raise HwasanError
+pub fn Runtime::load4(Self, Int64) -> Int32 raise HwasanError
+pub fn Runtime::load8(Self, Int64) -> Int64 raise HwasanError
+pub fn Runtime::local_pointer(Self, StackFrameDesc, String) -> Int64?
+pub fn Runtime::malloc_bisect(Self, Array[Frame], Int64) -> Bool
+pub fn Runtime::memory(Self) -> VirtualMemory
+pub fn Runtime::new(MemoryMode) -> Self
+pub fn Runtime::next_tag(Self) -> Int32
+pub fn Runtime::options(Self) -> Options
+pub fn Runtime::output(Self) -> Array[String]
+pub fn Runtime::pop_frame(Self) -> Unit
+pub fn Runtime::push_frame(Self, String, Int32, String, column? : Int32, module? : String) -> Unit
+pub fn Runtime::register_current_thread(Self) -> ThreadInfo
+pub fn Runtime::register_global(Self, GlobalSpec) -> GlobalDesc raise HwasanError
+pub fn Runtime::register_globals(Self, Array[GlobalSpec]) -> Array[GlobalDesc] raise HwasanError
+pub fn Runtime::register_thread(Self, Int32, String, Int64, Int64) -> ThreadInfo
+pub fn Runtime::render_report(Self, ErrorReport) -> String
+pub fn Runtime::render_stack(Self, Array[Frame]) -> String
+pub fn Runtime::report_error(Self, BugKind, Int64, Int64, AccessKind, extra? : Array[String], ptr_tag? : Int32, mem_tag? : Int32) -> Unit raise HwasanError
+pub fn Runtime::reports(Self) -> Array[ErrorReport]
+pub fn Runtime::reset(Self) -> Unit
+pub fn Runtime::set_death_callback(Self, () -> Unit) -> Unit
+pub fn Runtime::set_error_report_callback(Self, (ErrorReport) -> Unit) -> Unit
+pub fn Runtime::set_thread_name(Self, Int32, String) -> Unit
+pub fn Runtime::shadow(Self) -> TagShadow
+pub fn Runtime::shadow_mismatch(Self, Int64, Int64) -> (Int64, Int32)
+pub fn Runtime::stack_allocate(Self, Array[(String, Int64)], String, String, Int32) -> StackFrameDesc raise HwasanError
+pub fn Runtime::stack_deallocate(Self, Int64) -> Unit
+pub fn Runtime::stack_frame_count(Self) -> Int32
+pub fn Runtime::stats(Self) -> Stats
+pub fn Runtime::store(Self, Int64, Int32, Int64) -> Unit raise HwasanError
+pub fn Runtime::store4(Self, Int64, Int32) -> Unit raise HwasanError
+pub fn Runtime::store8(Self, Int64, Int64) -> Unit raise HwasanError
+pub fn Runtime::symbolize(Self, Int64) -> Frame?
+pub fn Runtime::unregister_thread(Self, Int32) -> Unit
+pub fn[T] Runtime::with_frame(Self, String, Int32, String, () -> T raise) -> T raise
+
+#derive(@debug.Debug)
+pub(all) struct StackFrameDesc {
+  base : Int64
+  size : Int64
+  base_tag : Int32
+  function : String
+  file : String
+  line : Int32
+  tid : Int32
+  locals : Array[LocalDesc]
+  mut returned : Bool
+}
+
+#derive(@debug.Debug)
+pub(all) struct Stats {
+  mut n_malloc : Int64
+  mut n_free : Int64
+  mut n_errors : Int64
+  mut live_bytes : Int64
+  mut peak_live_bytes : Int64
+  mut total_allocated_bytes : Int64
+  mut n_tag_mismatches : Int64
+}
+pub fn Stats::new() -> Self
+
+#derive(@debug.Debug)
+pub struct TagGenerator {
+  mut state : Int64
+  mut buffer : Int64
+  mut counter : Int64
+}
+pub fn TagGenerator::new(Int64) -> Self
+pub fn TagGenerator::next(Self, Int32) -> Int32
+pub fn TagGenerator::next_counter(Self, Int32) -> Int32
+
+pub struct TagShadow {
+  pages : Map[Int64, FixedArray[Byte]]
+}
+pub fn TagShadow::clear_range(Self, Int64, Int64) -> Unit
+pub fn TagShadow::get(Self, Int64) -> Int32
+pub fn TagShadow::new() -> Self
+pub fn TagShadow::page_count(Self) -> Int32
+pub fn TagShadow::set(Self, Int64, Int32) -> Unit
+pub fn TagShadow::set_range(Self, Int64, Int64, Int32) -> Unit
+
+#derive(@debug.Debug)
+pub struct TaggedBuffer {
+  ptr : Int64
+  size : Int64
+}
+pub fn TaggedBuffer::address(Self) -> Int64
+pub fn TaggedBuffer::copy_from(Self, Self) -> Unit raise HwasanError
+pub fn TaggedBuffer::fill(Self, Int32) -> Unit raise HwasanError
+pub fn TaggedBuffer::get(Self, Int64) -> Int32 raise HwasanError
+pub fn TaggedBuffer::length(Self) -> Int64
+pub fn TaggedBuffer::new(Int64) -> Self raise HwasanError
+pub fn TaggedBuffer::pointer(Self) -> Int64
+pub fn TaggedBuffer::read(Self, Int64, Int32) -> Int64 raise HwasanError
+pub fn TaggedBuffer::set(Self, Int64, Int32) -> Unit raise HwasanError
+pub fn TaggedBuffer::slice(Self, Int64, Int64) -> Self
+pub fn TaggedBuffer::wrap(Int64, Int64) -> Self
+pub fn TaggedBuffer::write(Self, Int64, Int32, Int64) -> Unit raise HwasanError
+
+#derive(@debug.Debug)
+pub(all) struct ThreadInfo {
+  id : Int32
+  mut name : String
+  mut stack_lo : Int64
+  mut stack_hi : Int64
+  creation_stack : Array[Frame]
+  mut alive : Bool
+  unique_id : Int64
+  mut tags : TagGenerator
+  mut tag_counter : Int64
+  mut history : Array[HeapRecord]
+}
+
+pub struct VirtualMemory {
+  mode : MemoryMode
+  storage : Map[Int64, FixedArray[Byte]]
+  mapped : Map[Int64, Unit]
+  mut mapped_bytes : Int64
+  mut peak_bytes : Int64
+}
+pub fn VirtualMemory::copy(Self, Int64, Int64, Int64) -> Unit
+pub fn VirtualMemory::fill(Self, Int64, Int64, Int32) -> Unit
+pub fn VirtualMemory::is_mapped(Self, Int64) -> Bool
+pub fn VirtualMemory::is_mapped_range(Self, Int64, Int64) -> Bool
+pub fn VirtualMemory::map_region(Self, Int64, Int64) -> Unit
+pub fn VirtualMemory::mapped_bytes(Self) -> Int64
+pub fn VirtualMemory::mode(Self) -> MemoryMode
+pub fn VirtualMemory::move(Self, Int64, Int64, Int64) -> Unit
+pub fn VirtualMemory::new(MemoryMode) -> Self
+pub fn VirtualMemory::peak_bytes(Self) -> Int64
+pub fn VirtualMemory::read(Self, Int64, Int32) -> Int64
+pub fn VirtualMemory::read8(Self, Int64) -> Int32
+pub fn VirtualMemory::read_bytes(Self, Int64, Int64) -> FixedArray[Byte]
+pub fn VirtualMemory::read_cstring(Self, Int64, Int64) -> (FixedArray[Byte], Bool)
+pub fn VirtualMemory::unmap_region(Self, Int64, Int64) -> Unit
+pub fn VirtualMemory::write(Self, Int64, Int32, Int64) -> Unit
+pub fn VirtualMemory::write8(Self, Int64, Int32) -> Unit
+pub fn VirtualMemory::write_bytes(Self, Int64, FixedArray[Byte]) -> Unit
+
+// Type aliases
+pub type StackTrace = Array[Frame]
+
+// Traits

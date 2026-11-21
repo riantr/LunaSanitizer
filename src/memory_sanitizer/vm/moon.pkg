@@ -1,0 +1,13 @@
+import {
+  "riantr/moonbit_sanitizer/src/memory_sanitizer/base",
+  "riantr/moonbit_sanitizer/src/memory_sanitizer/shadow",
+  "riantr/moonbit_sanitizer/src/memory_sanitizer/memory",
+  "riantr/moonbit_sanitizer/src/memory_sanitizer/report",
+  "riantr/moonbit_sanitizer/src/memory_sanitizer/ir",
+}
+
+import {
+  "riantr/moonbit_sanitizer/src/memory_sanitizer/base",
+  "riantr/moonbit_sanitizer/src/memory_sanitizer/ir",
+  "riantr/moonbit_sanitizer/src/memory_sanitizer/report",
+} for "test"

@@ -1,0 +1,403 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "riantr/moonbit_sanitizer/src/ubsan"
+
+import {
+  "riantr/moonbit_sanitizer/src/ubsan/memory",
+  "riantr/moonbit_sanitizer/src/ubsan/runtime",
+}
+
+// Values
+#callsite(autofill(loc))
+pub fn add_byte(Byte, Byte, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Byte
+
+#callsite(autofill(loc))
+pub fn add_int(Int32, Int32, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Int32
+
+#callsite(autofill(loc))
+pub fn add_int16(Int16, Int16, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Int16
+
+#callsite(autofill(loc))
+pub fn add_int64(Int64, Int64, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Int64
+
+#callsite(autofill(loc))
+pub fn add_uint(UInt32, UInt32, rt? : @runtime.Runtime, loc~ : SourceLoc) -> UInt32
+
+#callsite(autofill(loc))
+pub fn add_uint16(UInt16, UInt16, rt? : @runtime.Runtime, loc~ : SourceLoc) -> UInt16
+
+#callsite(autofill(loc))
+pub fn add_uint64(UInt64, UInt64, rt? : @runtime.Runtime, loc~ : SourceLoc) -> UInt64
+
+pub fn alignment_of(@runtime.TypeInfo) -> Int32
+
+#callsite(autofill(loc))
+pub fn array_at(UInt64, @runtime.TypeInfo, Int32, Int32, local_bounds? : Bool, space? : @memory.AddressSpace, rt? : @runtime.Runtime, loc~ : SourceLoc) -> UInt64?
+
+#callsite(autofill(loc))
+pub fn assign_bitfield(@runtime.Value, @runtime.TypeInfo, String, Int32, Bool, rt? : @runtime.Runtime, loc~ : SourceLoc) -> @runtime.Value
+
+#callsite(autofill(loc))
+pub fn assign_int64_to_int(Int64, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Int32
+
+#callsite(autofill(loc))
+pub fn assign_int_to_short(Int32, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Int16
+
+#callsite(autofill(loc))
+pub fn assign_int_to_uchar(Int32, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Byte
+
+#callsite(autofill(loc))
+pub fn assign_int_to_uint(Int32, rt? : @runtime.Runtime, loc~ : SourceLoc) -> UInt32
+
+#callsite(autofill(loc))
+pub fn assign_int_to_ushort(Int32, rt? : @runtime.Runtime, loc~ : SourceLoc) -> UInt16
+
+#callsite(autofill(loc))
+pub fn assign_uint64_to_uint(UInt64, rt? : @runtime.Runtime, loc~ : SourceLoc) -> UInt32
+
+#callsite(autofill(loc))
+pub fn assign_uint_to_int(UInt32, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Int32
+
+#callsite(autofill(loc))
+pub fn assign_uint_to_uchar(UInt32, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Byte
+
+#callsite(autofill(loc))
+pub fn builtin_clz(UInt32, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Int32
+
+#callsite(autofill(loc))
+pub fn builtin_clzll(UInt64, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Int32
+
+#callsite(autofill(loc))
+pub fn builtin_ctz(UInt32, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Int32
+
+#callsite(autofill(loc))
+pub fn builtin_ctzll(UInt64, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Int32
+
+#callsite(autofill(loc))
+pub fn builtin_unreachable(rt? : @runtime.Runtime, loc~ : SourceLoc) -> Unit
+
+#callsite(autofill(loc))
+pub fn call_function(String, @runtime.TypeInfo, @runtime.TypeInfo, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Bool
+
+#callsite(autofill(loc))
+pub fn cast_double_to_byte(Double, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Byte
+
+#callsite(autofill(loc))
+pub fn cast_double_to_int(Double, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Int32
+
+#callsite(autofill(loc))
+pub fn cast_double_to_int16(Double, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Int16
+
+#callsite(autofill(loc))
+pub fn cast_double_to_int64(Double, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Int64
+
+#callsite(autofill(loc))
+pub fn cast_double_to_uint(Double, rt? : @runtime.Runtime, loc~ : SourceLoc) -> UInt32
+
+#callsite(autofill(loc))
+pub fn cast_double_to_uint16(Double, rt? : @runtime.Runtime, loc~ : SourceLoc) -> UInt16
+
+#callsite(autofill(loc))
+pub fn cast_double_to_uint64(Double, rt? : @runtime.Runtime, loc~ : SourceLoc) -> UInt64
+
+#callsite(autofill(loc))
+pub fn cast_float_to_byte(Float, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Byte
+
+#callsite(autofill(loc))
+pub fn cast_float_to_int(Float, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Int32
+
+#callsite(autofill(loc))
+pub fn cast_float_to_int16(Float, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Int16
+
+#callsite(autofill(loc))
+pub fn cast_float_to_int64(Float, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Int64
+
+#callsite(autofill(loc))
+pub fn cast_float_to_uint(Float, rt? : @runtime.Runtime, loc~ : SourceLoc) -> UInt32
+
+#callsite(autofill(loc))
+pub fn cast_float_to_uint16(Float, rt? : @runtime.Runtime, loc~ : SourceLoc) -> UInt16
+
+#callsite(autofill(loc))
+pub fn cast_float_to_uint64(Float, rt? : @runtime.Runtime, loc~ : SourceLoc) -> UInt64
+
+#callsite(autofill(loc))
+pub fn check_downcast(UInt64, @runtime.TypeInfo, space? : @memory.AddressSpace, rt? : @runtime.Runtime, loc~ : SourceLoc) -> UInt64?
+
+#callsite(autofill(loc))
+pub fn check_nonnull_arg(UInt64, Int32, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Bool
+
+#callsite(autofill(loc))
+pub fn check_nonnull_return(UInt64, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Bool
+
+#callsite(autofill(loc))
+pub fn check_nullability_arg(UInt64, Int32, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Bool
+
+#callsite(autofill(loc))
+pub fn check_nullability_assign(UInt64, @runtime.TypeInfo, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Bool
+
+#callsite(autofill(loc))
+pub fn check_nullability_return(UInt64, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Bool
+
+#callsite(autofill(loc))
+pub fn check_pointer(UInt64, @runtime.TypeInfo, tck? : @runtime.TypeCheckKind, space? : @memory.AddressSpace, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Bool
+
+pub let default_space : @memory.AddressSpace
+
+#callsite(autofill(loc))
+pub fn div_byte(Byte, Byte, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Byte raise UbsanTrap
+
+#callsite(autofill(loc))
+pub fn div_double(Double, Double, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Double
+
+#callsite(autofill(loc))
+pub fn div_float(Float, Float, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Float
+
+#callsite(autofill(loc))
+pub fn div_int(Int32, Int32, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Int32 raise UbsanTrap
+
+#callsite(autofill(loc))
+pub fn div_int16(Int16, Int16, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Int16 raise UbsanTrap
+
+#callsite(autofill(loc))
+pub fn div_int64(Int64, Int64, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Int64 raise UbsanTrap
+
+#callsite(autofill(loc))
+pub fn div_uint(UInt32, UInt32, rt? : @runtime.Runtime, loc~ : SourceLoc) -> UInt32 raise UbsanTrap
+
+#callsite(autofill(loc))
+pub fn div_uint16(UInt16, UInt16, rt? : @runtime.Runtime, loc~ : SourceLoc) -> UInt16 raise UbsanTrap
+
+#callsite(autofill(loc))
+pub fn div_uint64(UInt64, UInt64, rt? : @runtime.Runtime, loc~ : SourceLoc) -> UInt64 raise UbsanTrap
+
+#callsite(autofill(loc))
+pub fn implicit_convert(@runtime.Value, @runtime.TypeInfo, @runtime.TypeInfo, rt? : @runtime.Runtime, loc~ : SourceLoc) -> @runtime.Value
+
+#callsite(autofill(loc))
+pub fn load(UInt64, @runtime.TypeInfo, space? : @memory.AddressSpace, rt? : @runtime.Runtime, loc~ : SourceLoc) -> @runtime.Value?
+
+#callsite(autofill(loc))
+pub fn load_bool(UInt64, space? : @memory.AddressSpace, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Bool?
+
+#callsite(autofill(loc))
+pub fn load_enum(UInt64, @runtime.TypeInfo, Array[Int64], space? : @memory.AddressSpace, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Int64?
+
+#callsite(autofill(loc))
+pub fn load_int(UInt64, space? : @memory.AddressSpace, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Int32?
+
+#callsite(autofill(loc))
+pub fn missing_return(rt? : @runtime.Runtime, loc~ : SourceLoc) -> Unit
+
+#callsite(autofill(loc))
+pub fn mul_byte(Byte, Byte, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Byte
+
+#callsite(autofill(loc))
+pub fn mul_int(Int32, Int32, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Int32
+
+#callsite(autofill(loc))
+pub fn mul_int16(Int16, Int16, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Int16
+
+#callsite(autofill(loc))
+pub fn mul_int64(Int64, Int64, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Int64
+
+#callsite(autofill(loc))
+pub fn mul_uint(UInt32, UInt32, rt? : @runtime.Runtime, loc~ : SourceLoc) -> UInt32
+
+#callsite(autofill(loc))
+pub fn mul_uint16(UInt16, UInt16, rt? : @runtime.Runtime, loc~ : SourceLoc) -> UInt16
+
+#callsite(autofill(loc))
+pub fn mul_uint64(UInt64, UInt64, rt? : @runtime.Runtime, loc~ : SourceLoc) -> UInt64
+
+#callsite(autofill(loc))
+pub fn neg_byte(Byte, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Byte
+
+#callsite(autofill(loc))
+pub fn neg_int(Int32, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Int32
+
+#callsite(autofill(loc))
+pub fn neg_int16(Int16, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Int16
+
+#callsite(autofill(loc))
+pub fn neg_int64(Int64, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Int64
+
+#callsite(autofill(loc))
+pub fn neg_uint(UInt32, rt? : @runtime.Runtime, loc~ : SourceLoc) -> UInt32
+
+#callsite(autofill(loc))
+pub fn neg_uint16(UInt16, rt? : @runtime.Runtime, loc~ : SourceLoc) -> UInt16
+
+#callsite(autofill(loc))
+pub fn neg_uint64(UInt64, rt? : @runtime.Runtime, loc~ : SourceLoc) -> UInt64
+
+#callsite(autofill(loc))
+pub fn ptr_add(UInt64, UInt64, rt? : @runtime.Runtime, loc~ : SourceLoc) -> UInt64
+
+#callsite(autofill(loc))
+pub fn ptr_index(UInt64, UInt64, Int64, rt? : @runtime.Runtime, loc~ : SourceLoc) -> UInt64
+
+#callsite(autofill(loc))
+pub fn ptr_sub(UInt64, UInt64, rt? : @runtime.Runtime, loc~ : SourceLoc) -> UInt64
+
+#callsite(autofill(loc))
+pub fn rem_byte(Byte, Byte, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Byte raise UbsanTrap
+
+#callsite(autofill(loc))
+pub fn rem_int(Int32, Int32, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Int32 raise UbsanTrap
+
+#callsite(autofill(loc))
+pub fn rem_int16(Int16, Int16, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Int16 raise UbsanTrap
+
+#callsite(autofill(loc))
+pub fn rem_int64(Int64, Int64, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Int64 raise UbsanTrap
+
+#callsite(autofill(loc))
+pub fn rem_uint(UInt32, UInt32, rt? : @runtime.Runtime, loc~ : SourceLoc) -> UInt32 raise UbsanTrap
+
+#callsite(autofill(loc))
+pub fn rem_uint16(UInt16, UInt16, rt? : @runtime.Runtime, loc~ : SourceLoc) -> UInt16 raise UbsanTrap
+
+#callsite(autofill(loc))
+pub fn rem_uint64(UInt64, UInt64, rt? : @runtime.Runtime, loc~ : SourceLoc) -> UInt64 raise UbsanTrap
+
+#callsite(autofill(loc))
+pub fn shl_byte(Byte, Int32, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Byte
+
+#callsite(autofill(loc))
+pub fn shl_int(Int32, Int32, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Int32
+
+#callsite(autofill(loc))
+pub fn shl_int16(Int16, Int32, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Int16
+
+#callsite(autofill(loc))
+pub fn shl_int64(Int64, Int32, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Int64
+
+#callsite(autofill(loc))
+pub fn shl_uint(UInt32, Int32, rt? : @runtime.Runtime, loc~ : SourceLoc) -> UInt32
+
+#callsite(autofill(loc))
+pub fn shl_uint16(UInt16, Int32, rt? : @runtime.Runtime, loc~ : SourceLoc) -> UInt16
+
+#callsite(autofill(loc))
+pub fn shl_uint64(UInt64, Int32, rt? : @runtime.Runtime, loc~ : SourceLoc) -> UInt64
+
+#callsite(autofill(loc))
+pub fn shr_byte(Byte, Int32, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Byte
+
+#callsite(autofill(loc))
+pub fn shr_int(Int32, Int32, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Int32
+
+#callsite(autofill(loc))
+pub fn shr_int16(Int16, Int32, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Int16
+
+#callsite(autofill(loc))
+pub fn shr_int64(Int64, Int32, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Int64
+
+#callsite(autofill(loc))
+pub fn shr_uint(UInt32, Int32, rt? : @runtime.Runtime, loc~ : SourceLoc) -> UInt32
+
+#callsite(autofill(loc))
+pub fn shr_uint16(UInt16, Int32, rt? : @runtime.Runtime, loc~ : SourceLoc) -> UInt16
+
+#callsite(autofill(loc))
+pub fn shr_uint64(UInt64, Int32, rt? : @runtime.Runtime, loc~ : SourceLoc) -> UInt64
+
+pub fn size_of(@runtime.TypeInfo) -> UInt64
+
+#callsite(autofill(loc))
+pub fn store(UInt64, @runtime.TypeInfo, @runtime.Value, space? : @memory.AddressSpace, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Bool
+
+#callsite(autofill(loc))
+pub fn store_int(UInt64, Int32, space? : @memory.AddressSpace, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Bool
+
+#callsite(autofill(loc))
+pub fn sub_byte(Byte, Byte, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Byte
+
+#callsite(autofill(loc))
+pub fn sub_int(Int32, Int32, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Int32
+
+#callsite(autofill(loc))
+pub fn sub_int16(Int16, Int16, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Int16
+
+#callsite(autofill(loc))
+pub fn sub_int64(Int64, Int64, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Int64
+
+#callsite(autofill(loc))
+pub fn sub_uint(UInt32, UInt32, rt? : @runtime.Runtime, loc~ : SourceLoc) -> UInt32
+
+#callsite(autofill(loc))
+pub fn sub_uint16(UInt16, UInt16, rt? : @runtime.Runtime, loc~ : SourceLoc) -> UInt16
+
+#callsite(autofill(loc))
+pub fn sub_uint64(UInt64, UInt64, rt? : @runtime.Runtime, loc~ : SourceLoc) -> UInt64
+
+pub let ty_bool : @runtime.TypeInfo
+
+pub let ty_double : @runtime.TypeInfo
+
+pub let ty_float : @runtime.TypeInfo
+
+pub let ty_int : @runtime.TypeInfo
+
+pub let ty_long : @runtime.TypeInfo
+
+pub let ty_schar : @runtime.TypeInfo
+
+pub let ty_short : @runtime.TypeInfo
+
+pub let ty_uchar : @runtime.TypeInfo
+
+pub let ty_uint : @runtime.TypeInfo
+
+pub let ty_ulong : @runtime.TypeInfo
+
+pub let ty_ushort : @runtime.TypeInfo
+
+#callsite(autofill(loc))
+pub fn vla_bound(Int64, rt? : @runtime.Runtime, loc~ : SourceLoc) -> Bool
+
+// Errors
+pub(all) suberror UbsanTrap {
+  UbsanTrap(String)
+}
+
+// Types and methods
+
+// Type aliases
+pub using @memory {type AddressSpace}
+
+pub using @runtime {type Check}
+
+pub using @runtime {type CheckKind}
+
+pub using @runtime {type CheckSet}
+
+pub using @runtime {type Frame}
+
+pub using @runtime {type IntOp}
+
+pub using @runtime {type Loc}
+
+pub using @memory {type Object}
+
+pub using @runtime {type Options}
+
+pub using @runtime {type PointerOverflowKind}
+
+pub using @runtime {type Runtime}
+
+pub using @runtime {type ShiftIssue}
+
+pub using @runtime {type Sink}
+
+pub using @runtime {type Suppression}
+
+pub using @runtime {type TypeCheckKind}
+
+pub using @runtime {type TypeInfo}
+
+pub using @runtime {type TypeKind}
+
+pub using @runtime {type Value}
+
+// Traits

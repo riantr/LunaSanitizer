@@ -1,0 +1,9 @@
+// The demo follows its package: KernelHWAddressSanitizer needs real process
+// addresses, so it only builds for native.
+supported_targets = "-all+native"
+
+import {
+  "riantr/moonbit_sanitizer/src/khwasan",
+}
+
+pkgtype(kind: "executable")

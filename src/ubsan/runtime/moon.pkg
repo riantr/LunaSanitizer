@@ -1,0 +1,7 @@
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/env",
+}
+
+// The sanitizer runtime: source locations, type descriptors, the diagnostic
+// catalog, UBSAN_OPTIONS parsing and the report/halt/dedup machinery.

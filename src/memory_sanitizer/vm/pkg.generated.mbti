@@ -1,0 +1,46 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "riantr/moonbit_sanitizer/src/memory_sanitizer/vm"
+
+import {
+  "riantr/moonbit_sanitizer/src/memory_sanitizer/base",
+  "riantr/moonbit_sanitizer/src/memory_sanitizer/ir",
+  "riantr/moonbit_sanitizer/src/memory_sanitizer/memory",
+  "riantr/moonbit_sanitizer/src/memory_sanitizer/report",
+  "riantr/moonbit_sanitizer/src/memory_sanitizer/shadow",
+}
+
+// Values
+pub fn is_builtin(String) -> Bool
+
+// Errors
+
+// Types and methods
+type CallFrame
+
+pub struct Machine {
+  space : @memory.Space
+  sink : @report.Sink
+  program : @ir.Program
+  labels : Map[String, Map[Int32, Int32]]
+  globals : Array[Int32]
+  frames : Array[CallFrame]
+  output : Array[String]
+  mut steps : Int32
+  mut aborted : Bool
+  mut exit_value : @shadow.Val
+  mut abort_reason : String
+  mut last_origin : Int32
+}
+pub fn Machine::abort_reason(Self) -> String
+pub fn Machine::capture_stack(Self) -> Array[@base.Frame]
+pub fn Machine::exit_value(Self) -> @shadow.Val
+pub fn Machine::new(@ir.Program, options? : @base.Options) -> Self
+pub fn Machine::output(Self) -> String
+pub fn Machine::run(Self) -> Int32
+pub fn Machine::sink(Self) -> @report.Sink
+pub fn Machine::space(Self) -> @memory.Space
+pub fn Machine::steps(Self) -> Int32
+
+// Type aliases
+
+// Traits

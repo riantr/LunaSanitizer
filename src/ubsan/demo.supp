@@ -1,0 +1,3 @@
+# demo suppressions
+signed-integer-overflow:demos.mbt
+null:*

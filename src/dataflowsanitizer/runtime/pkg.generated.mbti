@@ -1,0 +1,56 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "riantr/moonbit_sanitizer/src/dataflowsanitizer/runtime"
+
+// Values
+pub const SOURCE_CLI : String = "cli"
+
+pub const SOURCE_ENV : String = "env"
+
+pub const SOURCE_HTTP : String = "http"
+
+pub const SOURCE_STDIN : String = "stdin"
+
+pub fn check_sink(String, String) -> Bool
+
+pub fn clear(String) -> Unit
+
+pub fn clear_violations() -> Unit
+
+pub fn is_tainted(String) -> Bool
+
+pub fn mark(String, String) -> String
+
+pub fn propagate(String, String) -> String
+
+pub fn recorded_violations() -> Array[Violation]
+
+pub fn sanitize(String, Array[String]) -> String
+
+pub fn taint_of(String) -> Array[String]
+
+// Errors
+
+// Types and methods
+pub(all) struct Tainted[T] {
+  value : T
+  labels : Array[String]
+}
+pub fn[T] Tainted::is_tainted(Self[T]) -> Bool
+pub fn[T] Tainted::labels(Self[T]) -> Array[String]
+pub fn[T, U] Tainted::map(Self[T], (T) -> U) -> Self[U]
+pub fn[T] Tainted::new(T, Array[String]) -> Self[T]
+pub fn[T] Tainted::sanitize(Self[T], Array[String]) -> Self[T]
+pub fn[T] Tainted::source(T, String) -> Self[T]
+pub fn[T] Tainted::union(Self[T], Self[T]) -> Self[T]
+pub fn[T] Tainted::value(Self[T]) -> T
+
+pub(all) struct Violation {
+  sink : String
+  value : String
+  labels : Array[String]
+}
+pub fn Violation::to_string(Self) -> String
+
+// Type aliases
+
+// Traits

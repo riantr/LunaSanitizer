@@ -1,0 +1,15 @@
+import {
+  "riantr/moonbit_sanitizer/src/ubsan/memory",
+  "riantr/moonbit_sanitizer/src/ubsan/runtime",
+}
+
+import {
+  "moonbitlang/core/bigint",
+  "moonbitlang/core/random",
+} for "wbtest"
+
+// UndefinedBehaviorSanitizer core, implemented in pure MoonBit.
+//
+// The public checked operations live in this package so that
+// `#callsite(autofill(loc))` records the *caller's* source position, which is
+// what makes the reports read like compiler-rt's.

@@ -1,0 +1,603 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "riantr/moonbit_sanitizer/src/tsan"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/ref",
+}
+
+// Values
+pub const DEFAULT_CLOCK_VERSIONS : Int32 = 32
+
+pub const DEFAULT_MAX_ALLOCATIONS : Int32 = 4096
+
+pub const DEFAULT_MAX_LOCK_EDGES : Int32 = 4096
+
+pub const DEFAULT_MAX_MUTEXES : Int32 = 256
+
+pub const DEFAULT_MAX_REPORTS : Int32 = 1024
+
+pub const DEFAULT_MAX_THREADS : Int32 = 32
+
+pub const DEFAULT_SHADOW_CELLS : Int32 = 32768
+
+pub const K_SHADOW_ADDRESSABLE : Int32 = 0
+
+pub const K_SHADOW_ALLOCA_LEFT_MAGIC : Int32 = 11
+
+pub const K_SHADOW_ALLOCA_RIGHT_MAGIC : Int32 = 12
+
+pub const K_SHADOW_CELL_SIZE : Int64 = 4
+
+pub const K_SHADOW_FUNC_ENTRY_MAGIC : Int32 = 15
+
+pub const K_SHADOW_GLOBAL_MAGIC : Int32 = 8
+
+pub const K_SHADOW_GRANULARITY : Int64 = 8
+
+pub const K_SHADOW_HEAP_FREE : Int32 = 1
+
+pub const K_SHADOW_HEAP_INTERNAL_MAGIC : Int32 = 10
+
+pub const K_SHADOW_HEAP_LEFT_MAGIC : Int32 = 4
+
+pub const K_SHADOW_HEAP_LEFT_REDZONE : Int32 = 2
+
+pub const K_SHADOW_HEAP_RIGHT_MAGIC : Int32 = 5
+
+pub const K_SHADOW_HEAP_RIGHT_REDZONE : Int32 = 3
+
+pub const K_SHADOW_INLINE_ASM_MAGIC : Int32 = 9
+
+pub const K_SHADOW_INVALID_MAGIC : Int32 = 13
+
+pub const K_SHADOW_MEM_FILL_MAGIC : Int32 = 14
+
+pub const K_SHADOW_STACK_LEFT_MAGIC : Int32 = 6
+
+pub const K_SHADOW_STACK_RIGHT_MAGIC : Int32 = 7
+
+#callsite(autofill(loc))
+pub fn __tsan_acquire(Int64, loc~ : SourceLoc) -> Unit
+
+#callsite(autofill(loc))
+pub fn __tsan_atomic16_load(Int64, loc~ : SourceLoc) -> Unit
+
+#callsite(autofill(loc))
+pub fn __tsan_atomic16_store(Int64, loc~ : SourceLoc) -> Unit
+
+#callsite(autofill(loc))
+pub fn __tsan_atomic32_compare_exchange_val(Int64, loc~ : SourceLoc) -> Unit
+
+#callsite(autofill(loc))
+pub fn __tsan_atomic32_fetch_add(Int64, loc~ : SourceLoc) -> Unit
+
+#callsite(autofill(loc))
+pub fn __tsan_atomic32_load(Int64, loc~ : SourceLoc) -> Unit
+
+#callsite(autofill(loc))
+pub fn __tsan_atomic32_store(Int64, loc~ : SourceLoc) -> Unit
+
+#callsite(autofill(loc))
+pub fn __tsan_atomic64_compare_exchange_val(Int64, loc~ : SourceLoc) -> Unit
+
+#callsite(autofill(loc))
+pub fn __tsan_atomic64_fetch_add(Int64, loc~ : SourceLoc) -> Unit
+
+#callsite(autofill(loc))
+pub fn __tsan_atomic64_load(Int64, loc~ : SourceLoc) -> Unit
+
+#callsite(autofill(loc))
+pub fn __tsan_atomic64_store(Int64, loc~ : SourceLoc) -> Unit
+
+#callsite(autofill(loc))
+pub fn __tsan_atomic8_load(Int64, loc~ : SourceLoc) -> Unit
+
+#callsite(autofill(loc))
+pub fn __tsan_atomic8_store(Int64, loc~ : SourceLoc) -> Unit
+
+#callsite(autofill(loc))
+pub fn __tsan_external_read(Int64, Int32, loc~ : SourceLoc) -> Unit
+
+#callsite(autofill(loc))
+pub fn __tsan_external_write(Int64, Int32, loc~ : SourceLoc) -> Unit
+
+pub fn __tsan_flush_memory() -> Unit
+
+#callsite(autofill(loc))
+pub fn __tsan_func_entry(loc~ : SourceLoc) -> Unit
+
+pub fn __tsan_func_exit() -> Unit
+
+pub fn __tsan_init() -> Unit
+
+pub fn __tsan_mutex_create(Int64, Int32) -> Unit
+
+pub fn __tsan_mutex_destroy(Int64, Int32) -> Unit
+
+pub fn __tsan_mutex_post_lock(Int64, Int32, Int32) -> Unit
+
+pub fn __tsan_mutex_post_unlock(Int64, Int32) -> Unit
+
+#callsite(autofill(loc))
+pub fn __tsan_mutex_pre_lock(Int64, Int32, loc~ : SourceLoc) -> Unit
+
+pub fn __tsan_mutex_pre_unlock(Int64, Int32) -> Int32
+
+#callsite(autofill(loc))
+pub fn __tsan_read(Int64, Int32, loc~ : SourceLoc) -> Unit
+
+#callsite(autofill(loc))
+pub fn __tsan_read_range(Int64, Int32, loc~ : SourceLoc) -> Unit
+
+#callsite(autofill(loc))
+pub fn __tsan_release(Int64, loc~ : SourceLoc) -> Unit
+
+pub fn __tsan_rwlock_create(Int64, Int32) -> Unit
+
+pub fn __tsan_rwlock_destroy(Int64, Int32) -> Unit
+
+#callsite(autofill(loc))
+pub fn __tsan_rwlock_rdlock(Int64, Int32, loc~ : SourceLoc) -> Unit
+
+pub fn __tsan_rwlock_rdlock_post(Int64, Int32) -> Unit
+
+pub fn __tsan_rwlock_rdunlock(Int64, Int32) -> Unit
+
+#callsite(autofill(loc))
+pub fn __tsan_rwlock_wrlock(Int64, Int32, loc~ : SourceLoc) -> Unit
+
+pub fn __tsan_rwlock_wrlock_post(Int64, Int32) -> Unit
+
+pub fn __tsan_rwlock_wrunlock(Int64, Int32) -> Unit
+
+pub fn __tsan_thread_create(Int64, Int64) -> Unit
+
+pub fn __tsan_thread_destroy(Int64) -> Unit
+
+pub fn __tsan_thread_join(Int64, Int64) -> Unit
+
+#callsite(autofill(loc))
+pub fn __tsan_write(Int64, Int32, loc~ : SourceLoc) -> Unit
+
+#callsite(autofill(loc))
+pub fn __tsan_write_range(Int64, Int32, loc~ : SourceLoc) -> Unit
+
+#callsite(autofill(loc))
+pub fn access_as(Int64, Int64, Int32, AccessType, loc~ : SourceLoc) -> Unit
+
+pub fn access_as_int(AccessType) -> Int32
+
+pub fn access_from_int(Int32) -> AccessType
+
+#callsite(autofill(loc))
+pub fn acquire(Int64, loc~ : SourceLoc) -> Unit
+
+pub fn acquire_as(Int64, Int64) -> Unit
+
+pub fn allocate(Int64) -> Int64
+
+pub fn append_to_file(String, String) -> Unit
+
+pub fn apply_option(@ref.Ref[Options], String, String) -> Unit raise OptionsError
+
+#callsite(autofill(loc))
+pub fn atomic_cas4(Int64, Int64, Int64, loc~ : SourceLoc) -> Int64
+
+#callsite(autofill(loc))
+pub fn atomic_cas8(Int64, Int64, Int64, loc~ : SourceLoc) -> Int64
+
+#callsite(autofill(loc))
+pub fn atomic_fetch_add4(Int64, Int64, loc~ : SourceLoc) -> Int64
+
+#callsite(autofill(loc))
+pub fn atomic_fetch_add8(Int64, Int64, loc~ : SourceLoc) -> Int64
+
+#callsite(autofill(loc))
+pub fn atomic_load1(Int64, loc~ : SourceLoc) -> Int64
+
+#callsite(autofill(loc))
+pub fn atomic_load2(Int64, loc~ : SourceLoc) -> Int64
+
+#callsite(autofill(loc))
+pub fn atomic_load4(Int64, loc~ : SourceLoc) -> Int64
+
+#callsite(autofill(loc))
+pub fn atomic_load8(Int64, loc~ : SourceLoc) -> Int64
+
+#callsite(autofill(loc))
+pub fn atomic_store1(Int64, Int64, loc~ : SourceLoc) -> Unit
+
+#callsite(autofill(loc))
+pub fn atomic_store2(Int64, Int64, loc~ : SourceLoc) -> Unit
+
+#callsite(autofill(loc))
+pub fn atomic_store4(Int64, Int64, loc~ : SourceLoc) -> Unit
+
+#callsite(autofill(loc))
+pub fn atomic_store8(Int64, Int64, loc~ : SourceLoc) -> Unit
+
+pub fn bug_kind_as_int(BugKind) -> Int32
+
+pub fn current_tid() -> Int64
+
+pub fn finish() -> Int32
+
+pub fn flush_reports() -> Int32
+
+pub fn free(Int64) -> Unit
+
+#callsite(autofill(loc))
+pub fn func_entry(loc~ : SourceLoc) -> Unit
+
+pub fn func_exit() -> Unit
+
+pub fn granule_of(Int64) -> Int64
+
+pub fn granule_start(Int64) -> Int64
+
+pub fn hex(Int64) -> String
+
+pub fn hex_padded(Int64) -> String
+
+pub fn initialize() -> Unit raise OptionsError
+
+pub fn initialize_with(Options) -> Unit
+
+pub fn join(Thread) -> Unit
+
+pub fn lock_engine() -> Unit
+
+pub fn mutex_create() -> Int64
+
+pub fn mutex_destroy(Int64) -> Unit
+
+#callsite(autofill(loc))
+pub fn mutex_lock(Int64, loc~ : SourceLoc) -> Unit
+
+#callsite(autofill(loc))
+pub fn mutex_lock_as(Int64, Int64, loc~ : SourceLoc) -> Unit
+
+pub fn mutex_unlock(Int64) -> Unit
+
+pub fn mutex_unlock_as(Int64, Int64) -> Unit
+
+pub fn parse_options(String) -> Options raise OptionsError
+
+pub fn print_report(String, String) -> Unit
+
+pub fn race_count() -> Int32
+
+#callsite(autofill(loc))
+pub fn read1(Int64, loc~ : SourceLoc) -> Int64
+
+#callsite(autofill(loc))
+pub fn read2(Int64, loc~ : SourceLoc) -> Int64
+
+#callsite(autofill(loc))
+pub fn read4(Int64, loc~ : SourceLoc) -> Int64
+
+#callsite(autofill(loc))
+pub fn read8(Int64, loc~ : SourceLoc) -> Int64
+
+#callsite(autofill(loc))
+pub fn release(Int64, loc~ : SourceLoc) -> Unit
+
+pub fn release_as(Int64, Int64) -> Unit
+
+pub fn render_report(Report, String, String, Array[StackFrame], Array[StackFrame], Bool, String) -> String
+
+pub fn report_count() -> Int32
+
+pub fn report_kinds() -> Array[Int32]
+
+pub fn sleep_ms(Int64) -> Unit
+
+pub fn spawn(String, () -> Unit raise) -> Thread raise ThreadError
+
+pub fn thread_finished(Int64) -> Unit
+
+pub fn threads_available() -> Bool
+
+pub fn unlock_engine() -> Unit
+
+#callsite(autofill(loc))
+pub fn write1(Int64, Int64, loc~ : SourceLoc) -> Unit
+
+#callsite(autofill(loc))
+pub fn write2(Int64, Int64, loc~ : SourceLoc) -> Unit
+
+#callsite(autofill(loc))
+pub fn write4(Int64, Int64, loc~ : SourceLoc) -> Unit
+
+#callsite(autofill(loc))
+pub fn write8(Int64, Int64, loc~ : SourceLoc) -> Unit
+
+pub fn yield_now() -> Unit
+
+// Errors
+pub suberror OptionsError
+
+pub suberror ThreadError
+
+// Types and methods
+pub(all) struct AccessRecord {
+  tid : Int64
+  thread_name : String
+  access : AccessType
+  size : Int32
+  addr : Int64
+  loc : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum AccessType {
+  Read
+  Write
+  AtomicRead
+  AtomicWrite
+}
+pub fn AccessType::is_atomic(Self) -> Bool
+pub fn AccessType::is_write(Self) -> Bool
+pub fn AccessType::name(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) enum BugKind {
+  DataRace
+  PotentialDeadlock
+  DestroyLockedMutex
+  UnlockUnlockedMutex
+  ThreadLeak
+}
+pub fn BugKind::name(Self) -> String
+
+pub(all) struct ClockRef {
+  tid : Int64
+  version : Int32
+}
+
+pub(all) struct Int64Map {
+  keys : FixedArray[Int64]
+  values : FixedArray[Int64]
+  values2 : FixedArray[Int64]
+  capacity : Int32
+  count : @ref.Ref[Int32]
+}
+pub fn Int64Map::clear(Self) -> Unit
+pub fn Int64Map::get(Self, Int64) -> Int64?
+pub fn Int64Map::get2(Self, Int64) -> Int64?
+pub fn Int64Map::new(Int32) -> Self
+pub fn Int64Map::put(Self, Int64, Int64) -> Bool
+pub fn Int64Map::put2(Self, Int64, Int64, Int64) -> Bool
+pub fn Int64Map::size(Self) -> Int32
+
+pub(all) struct LockOrder {
+  from : FixedArray[Int64]
+  to : FixedArray[Int64]
+  count : @ref.Ref[Int32]
+}
+pub fn LockOrder::add_edge(Self, Int64, Int64) -> Unit
+pub fn LockOrder::has_path(Self, Int64, Int64) -> Bool
+pub fn LockOrder::new(Int32) -> Self
+pub fn LockOrder::reset(Self) -> Unit
+pub fn LockOrder::size(Self) -> Int32
+pub fn LockOrder::successors(Self, Int64) -> Array[Int64]
+
+pub(all) struct MutexState {
+  id : Int64
+  clock_tid : @ref.Ref[Int64]
+  clock_version : @ref.Ref[Int32]
+  owner : @ref.Ref[Int64]
+  recursion : @ref.Ref[Int32]
+  destroyed : @ref.Ref[Bool]
+  lock_tid : @ref.Ref[Int64]
+  lock_loc : @ref.Ref[SourceLoc]
+  native : Int64
+}
+pub fn MutexState::clock_ref(Self) -> ClockRef?
+pub fn MutexState::is_locked(Self) -> Bool
+pub fn MutexState::new(Int64, Int64) -> Self
+
+pub(all) struct MutexTable {
+  slots : FixedArray[MutexState]
+  count : @ref.Ref[Int32]
+}
+pub fn MutexTable::create(Self) -> Int64
+pub fn MutexTable::get(Self, Int64) -> MutexState?
+pub fn MutexTable::new(Int32) -> Self
+pub fn MutexTable::reset(Self) -> Unit
+pub fn MutexTable::size(Self) -> Int32
+
+pub(all) struct Options {
+  mut history_size : Int32
+  mut exitcode : Int32
+  mut halt_on_error : Bool
+  mut abort_on_error : Bool
+  mut report_bugs : Bool
+  mut report_thread_leaks : Bool
+  mut detect_deadlocks : Bool
+  mut second_deadlock_stack : Bool
+  mut second_race_stack : Bool
+  mut verbosity : Int32
+  mut log_path : String
+  mut suppressions : String
+  mut print_suppressions : Bool
+  mut force_seq_cst_atomics : Bool
+  mut report_atomic_races : Bool
+  mut max_threads : Int32
+}
+pub fn Options::default() -> Self
+pub fn Options::from_env() -> Self raise OptionsError
+pub fn Options::to_string(Self) -> String
+
+pub(all) struct Report {
+  kind : BugKind
+  pid : Int64
+  mut current_tid : Int64
+  mut current_access : AccessType
+  mut current_size : Int32
+  mut current_loc : SourceLoc
+  mut previous_tid : Int64
+  mut previous_access : AccessType
+  mut previous_size : Int32
+  mut previous_loc : SourceLoc
+  mut stack_a_tid : Int64
+  mut stack_b_tid : Int64
+  mut mutex_a : Int64
+  mut mutex_b : Int64
+  mut addr : Int64
+  mut size : Int32
+  mut summary : String
+}
+pub fn Report::headline(Self) -> String
+pub fn Report::new(BugKind, Int64) -> Self
+pub fn Report::summary_line(Self) -> String
+
+pub(all) struct Runtime {
+  options : @ref.Ref[Options]
+  threads : FixedArray[ThreadState]
+  thread_count : @ref.Ref[Int32]
+  tids : Int64Map
+  shadow : ShadowMemory
+  mutexes : MutexTable
+  mutex_ids : Int64Map
+  lock_order : LockOrder
+  reports : FixedArray[Report]
+  report_count : @ref.Ref[Int32]
+  rendered : @ref.Ref[Int32]
+  annotations : Int64Map
+  annotation_versions : Int64Map
+  allocations : Int64Map
+  reported : Int64Map
+  races : @ref.Ref[Int32]
+  pid : Int64
+}
+pub fn Runtime::access(Self, Int64, Int64, Int32, AccessType, SourceLoc) -> Unit
+pub fn Runtime::acquire(Self, Int64, Int64, SourceLoc) -> Unit
+pub fn Runtime::all_reports(Self) -> Array[Report]
+pub fn Runtime::allocate(Self, Int64) -> Int64
+pub fn Runtime::allocation_size(Self, Int64) -> Int64?
+pub fn Runtime::annotate_lock_post(Self, Int64, Int64) -> Unit
+pub fn Runtime::annotate_lock_pre(Self, Int64, Int64, SourceLoc) -> Unit
+pub fn Runtime::annotate_unlock_post(Self, Int64, Int64) -> Unit
+pub fn Runtime::annotate_unlock_pre(Self, Int64, Int64) -> Int32
+pub fn Runtime::check_thread_leaks(Self) -> Unit
+pub fn Runtime::clock_of(Self, ClockRef) -> VectorClock?
+pub fn Runtime::create(Options) -> Self
+pub fn Runtime::deallocate(Self, Int64) -> Unit
+pub fn Runtime::flush_reports(Self) -> Int32
+pub fn Runtime::func_entry(Self, Int64, SourceLoc) -> Unit
+pub fn Runtime::func_exit(Self, Int64) -> Unit
+pub fn Runtime::is_conflict(Self, AccessType, AccessType) -> Bool
+pub fn Runtime::mutex(Self, Int64) -> MutexState?
+pub fn Runtime::mutex_create(Self) -> Int64
+pub fn Runtime::mutex_destroy(Self, Int64, Int64) -> Unit
+pub fn Runtime::mutex_for_address(Self, Int64) -> Int64
+pub fn Runtime::mutex_lock(Self, Int64, Int64, SourceLoc) -> Unit
+pub fn Runtime::mutex_unlock(Self, Int64, Int64) -> Unit
+pub fn Runtime::new() -> Self
+pub fn Runtime::options(Self) -> Options
+pub fn Runtime::race_count(Self) -> Int32
+pub fn Runtime::register_thread(Self, Int64, String) -> Int32
+pub fn Runtime::reinit(Self, Options) -> Unit
+pub fn Runtime::release(Self, Int64, Int64, SourceLoc) -> Unit
+pub fn Runtime::thread(Self, Int32) -> ThreadState
+pub fn Runtime::thread_count(Self) -> Int32
+pub fn Runtime::thread_destroy(Self, Int64) -> Unit
+pub fn Runtime::thread_join(Self, Int64, Int64) -> Unit
+pub fn Runtime::thread_name(Self, Int64) -> String
+pub fn Runtime::thread_slot(Self, Int64) -> Int32?
+pub fn Runtime::thread_stack(Self, Int64) -> Array[StackFrame]
+
+pub(all) struct ShadowMemory {
+  records : FixedArray[ShadowRecord]
+  cells : Int32
+  history_size : Int32
+}
+pub fn ShadowMemory::cell_count(Self) -> Int32
+pub fn ShadowMemory::forget(Self, Int64) -> Unit
+pub fn ShadowMemory::last_access(Self, Int64) -> ShadowRecord?
+pub fn ShadowMemory::last_access_granule(Self, Int64) -> ShadowRecord?
+pub fn ShadowMemory::new(Int32, Int32) -> Self
+pub fn ShadowMemory::record(Self, Int64, ClockRef, AccessType, Int32, SourceLoc) -> Unit
+pub fn ShadowMemory::record_granule(Self, Int64, ClockRef, AccessType, Int32, SourceLoc) -> Unit
+pub fn ShadowMemory::reset(Self) -> Unit
+pub fn ShadowMemory::slot_of(Self, Int64) -> Int32
+pub fn ShadowMemory::slot_of_granule(Self, Int64) -> Int32
+
+pub(all) struct ShadowRecord {
+  mut addr : Int64
+  mut clock_tid : Int64
+  mut clock_version : Int32
+  mut access : Int32
+  mut size : Int32
+  mut loc : SourceLoc
+}
+pub fn ShadowRecord::empty() -> Self
+
+pub(all) struct StackFrame {
+  loc : String
+}
+
+pub(all) struct TaskEntry {
+  name : String
+  body : () -> Unit raise
+  tid : @ref.Ref[Int64]
+}
+
+pub(all) struct Thread {
+  name : String
+  handle : Int64
+  slot : Int64
+}
+
+pub(all) struct ThreadState {
+  index : @ref.Ref[Int32]
+  tid : @ref.Ref[Int64]
+  name : @ref.Ref[String]
+  history : FixedArray[VectorClock]
+  history_len : @ref.Ref[Int32]
+  version : @ref.Ref[Int32]
+  held : @ref.Ref[FixedArray[Int64]]
+  held_len : @ref.Ref[Int32]
+  stack : @ref.Ref[FixedArray[StackFrame]]
+  stack_len : @ref.Ref[Int32]
+  alive : @ref.Ref[Bool]
+  reports : @ref.Ref[Int32]
+}
+pub fn ThreadState::acquire(Self, VectorClock) -> Unit
+pub fn ThreadState::clock_at(Self, Int32) -> VectorClock?
+pub fn ThreadState::clock_ref(Self) -> ClockRef
+pub fn ThreadState::current_clock(Self) -> VectorClock
+pub fn ThreadState::held_mutexes(Self) -> Array[Int64]
+pub fn ThreadState::holds_mutex(Self, Int64) -> Bool
+pub fn ThreadState::new(Int32, Int64, String, Int32, Int32, Int32, Int32) -> Self
+pub fn ThreadState::pop_frame(Self) -> Unit
+pub fn ThreadState::pop_mutex(Self, Int64) -> Unit
+pub fn ThreadState::push_frame(Self, SourceLoc) -> Unit
+pub fn ThreadState::push_mutex(Self, Int64) -> Unit
+pub fn ThreadState::release(Self) -> Unit
+pub fn ThreadState::reset(Self, Int32, Int64, String) -> Unit
+pub fn ThreadState::stack_trace(Self) -> Array[StackFrame]
+pub fn ThreadState::version_count(Self) -> Int32
+
+pub(all) struct VectorClock {
+  clock : FixedArray[Int64]
+}
+pub fn VectorClock::advance(Self, Int32) -> Unit
+pub fn VectorClock::clear(Self) -> Unit
+pub fn VectorClock::concurrent_with(Self, Self) -> Bool
+pub fn VectorClock::copy(Self) -> Self
+pub fn VectorClock::copy_into(Self, Self) -> Unit
+pub fn VectorClock::get(Self, Int32) -> Int64
+pub fn VectorClock::happens_before(Self, Self) -> Bool
+pub fn VectorClock::merge(Self, Self) -> Unit
+pub fn VectorClock::new(Int32) -> Self
+pub fn VectorClock::set(Self, Int32, Int64) -> Unit
+pub fn VectorClock::size(Self) -> Int32
+pub fn VectorClock::to_string(Self) -> String
+
+// Type aliases
+pub type ThreadId = Int64
+
+// Traits

@@ -1,0 +1,14 @@
+{
+  "extend_default": false,
+  "sources": [
+    { "pattern": "read_line", "label": "stdin" },
+    { "pattern": "http_get", "label": "http" }
+  ],
+  "sinks": [
+    { "pattern": "exec", "label": "command", "severity": "critical", "args": [0] },
+    { "pattern": "db.query", "label": "sql", "severity": "critical" }
+  ],
+  "sanitizers": [
+    { "pattern": "escape_html", "clears": ["stdin", "http"] }
+  ]
+}

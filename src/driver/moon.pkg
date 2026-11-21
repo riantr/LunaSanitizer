@@ -1,0 +1,21 @@
+// The unified driver of `riantr/moonbit_sanitizer`.
+//
+// It resolves a QA target (a registry coordinate or a path), fetches a
+// coordinate when needed, and runs the family's static analysis over it.
+//
+// It needs the async runtime (file IO + `moon fetch`), which only some
+// backends provide: wasm and native do; js has none, and wasm-gc wants a
+// `run_async_main` that async does not export. Naming the supported set makes
+// check/test on those backends SKIP this package instead of failing.
+supported_targets = "+wasm+native"
+
+import {
+  "riantr/moonbit_sanitizer/src/dataflowsanitizer/analysis",
+  "riantr/moonbit_sanitizer/src/dataflowsanitizer/project",
+  "riantr/moonbit_sanitizer/src/dataflowsanitizer/report",
+  "riantr/moonbit_sanitizer/src/dataflowsanitizer/taint",
+  "moonbitlang/async/fs" @afs,
+  "moonbitlang/async/process",
+  "moonbitlang/core/env",
+  "moonbitlang/x/fs" @xfs,
+}

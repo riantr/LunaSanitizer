@@ -1,0 +1,51 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "riantr/moonbit_sanitizer/src/memory_sanitizer/report"
+
+import {
+  "moonbitlang/core/debug",
+  "riantr/moonbit_sanitizer/src/memory_sanitizer/base",
+  "riantr/moonbit_sanitizer/src/memory_sanitizer/memory",
+}
+
+// Values
+pub fn exit_code(Sink, @memory.Space) -> Int32
+
+pub fn hex(Int32, Int32) -> String
+
+pub fn render(Diagnostic, @memory.Space, pid? : Int32) -> String
+
+pub fn render_all(Sink, @memory.Space, pid? : Int32) -> String
+
+// Errors
+
+// Types and methods
+#derive(@debug.Debug)
+pub(all) struct Diagnostic {
+  kind : @base.ErrorKind
+  stack : Array[@base.Frame]
+  addr : Int32?
+  access_size : Int32
+  is_write : Bool
+  meta : @base.AllocMeta?
+  region : @base.Region
+  origin : Int32
+  note : String
+}
+pub fn Diagnostic::memory(@base.ErrorKind, Int32, Int32, Bool, @base.AllocMeta?, @base.Region, Array[@base.Frame]) -> Self
+pub fn Diagnostic::uninit(@base.UninitUse, Array[@base.Frame], origin? : Int32, note? : String) -> Self
+
+pub struct Sink {
+  diagnostics : Array[Diagnostic]
+  options : @base.Options
+  mut halted : Bool
+}
+pub fn Sink::count(Self) -> Int32
+pub fn Sink::diagnostics(Self) -> Array[Diagnostic]
+pub fn Sink::has_errors(Self) -> Bool
+pub fn Sink::is_halted(Self) -> Bool
+pub fn Sink::new(options? : @base.Options) -> Self
+pub fn Sink::report(Self, Diagnostic) -> Bool
+
+// Type aliases
+
+// Traits

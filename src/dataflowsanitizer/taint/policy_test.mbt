@@ -1,0 +1,74 @@
+///|
+test "glob_match handles wildcards" {
+  assert_true(@taint.glob_match("exec", "exec"))
+  assert_false(@taint.glob_match("exec", "execute"))
+  assert_true(@taint.glob_match("read_*", "read_file"))
+  assert_false(@taint.glob_match("read_*", "write_file"))
+  assert_true(@taint.glob_match("*file", "read_file"))
+  assert_true(@taint.glob_match("?ile", "file"))
+  assert_false(@taint.glob_match("?ile", "ile"))
+  assert_true(@taint.glob_match("*", "anything"))
+  assert_true(@taint.glob_match("", ""))
+  assert_false(@taint.glob_match("", "a"))
+}
+
+///|
+test "split_path splits on dots and double colons" {
+  assert_eq(@taint.split_path("a.b.c"), ["a", "b", "c"])
+  assert_eq(@taint.split_path("Type::method"), ["Type", "method"])
+  assert_eq(@taint.split_path("pkg.Type::method"), ["pkg", "Type", "method"])
+  assert_eq(@taint.split_path("plain"), ["plain"])
+}
+
+///|
+test "match_name matches the least specific candidate" {
+  let candidates = [
+    ["moonbitlang/x/fs", "read_file"],
+    ["fs", "read_file"],
+    ["read_file"],
+  ]
+  assert_true(@taint.match_name("read_file", candidates))
+  assert_true(@taint.match_name("fs.read_file", candidates))
+  assert_false(@taint.match_name("x.fs.read_file", candidates))
+  assert_true(@taint.match_name("*.read_file", candidates))
+}
+
+///|
+test "default policy recognises sources, sinks and sanitizers" {
+  let policy = @taint.Policy::default_policy()
+  assert_eq(policy.source_for([["read_line"]]), Some("stdin"))
+  assert_eq(policy.source_for([["unrelated"]]), None)
+  assert_eq(policy.sink_for([["exec"]]).map(fn(s) { s.label }), Some("command"))
+  assert_eq(
+    policy.sink_for([["db", "query"]]).map(fn(s) { s.label }),
+    Some("sql"),
+  )
+  assert_eq(
+    policy.sink_for([["println"]]).map(fn(s) { s.label }),
+    Some("output"),
+  )
+  assert_eq(policy.sink_for([["safe_function"]]), None)
+  assert_eq(
+    policy.sanitizer_for([["escape_html"]]).map(fn(s) { s.clears }),
+    Some([]),
+  )
+}
+
+///|
+test "taint info unions and filters labels" {
+  let position : @basic.Position = {
+    fname: "test.mbt",
+    lnum: 1,
+    bol: 0,
+    cnum: 0,
+  }
+  let location : @basic.Location = { start: position, end: position, }
+  let first = @taint.TaintInfo::single("http", location)
+  let second = @taint.TaintInfo::single("cli", location)
+  let merged = @taint.TaintInfo::union(first, second)
+  assert_eq(merged.labels().length(), 2)
+  assert_eq(merged.without_labels(["http"]).labels(), ["cli"])
+  assert_true(@taint.TaintInfo::empty().is_empty())
+  assert_true(merged.has_label("http"))
+  assert_false(merged.has_label("sql"))
+}

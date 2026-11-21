@@ -1,0 +1,7 @@
+options(
+  "native-stub": [ "stub.c" ],
+  targets: {
+    "nativemem_native.mbt": [ "native", "llvm" ],
+    "nativemem_other.mbt": [ "wasm", "wasm-gc", "js" ],
+  },
+)

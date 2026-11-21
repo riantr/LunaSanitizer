@@ -1,0 +1,88 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "riantr/moonbit_sanitizer/src/memory_sanitizer/memory"
+
+import {
+  "moonbitlang/core/debug",
+  "riantr/moonbit_sanitizer/src/memory_sanitizer/base",
+  "riantr/moonbit_sanitizer/src/memory_sanitizer/shadow",
+}
+
+// Values
+pub const ORIGIN_GRANULE : Int32 = 4
+
+pub const STALE_LIMIT : Int32 = 64
+
+pub fn in_bounds(Int32, Int32) -> Bool
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum AccessCheck {
+  Ok
+  Violation(@base.ErrorKind, @base.AllocMeta?, @base.Region)
+}
+pub fn AccessCheck::is_ok(Self) -> Bool
+
+#derive(Eq, @debug.Debug)
+pub(all) enum FreeCheck {
+  Ok(@base.AllocMeta)
+  DoubleFree(@base.AllocMeta)
+  NotMalloced(@base.Region)
+}
+
+pub struct Space {
+  data : FixedArray[Byte]
+  shadow : FixedArray[Byte]
+  origin_map : FixedArray[Int32]
+  origins : Array[@base.Origin]
+  allocs : Array[@base.AllocMeta]
+  options : @base.Options
+  mut heap_top : Int32
+  mut stack_top : Int32
+  mut global_top : Int32
+  quarantine : Array[Int32]
+  mut quarantine_bytes : Int32
+  free_list : Array[(Int32, Int32)]
+  stale : Array[@base.AllocMeta]
+  mut next_id : Int32
+  mut bytes_allocated : Int32
+  mut alloc_count : Int32
+}
+pub fn Space::alloc_count(Self) -> Int32
+pub fn Space::bytes_allocated(Self) -> Int32
+pub fn Space::calloc(Self, Int32, Int32, Array[@base.Frame]) -> Int32
+pub fn Space::check(Self, Int32, Int32) -> AccessCheck
+pub fn Space::compare_bytes(Self, Int32, Int32, Int32) -> @shadow.Val
+pub fn Space::data_byte(Self, Int32) -> Byte
+pub fn Space::fill(Self, Int32, Int32, Byte) -> Unit
+pub fn Space::find(Self, Int32) -> @base.AllocMeta?
+pub fn Space::find_stale(Self, Int32) -> @base.AllocMeta?
+pub fn Space::free(Self, Int32, Array[@base.Frame]) -> Unit
+pub fn Space::global_slot(Self, Int32, String, Array[@base.Frame]) -> Int32
+pub fn Space::leaks(Self) -> Array[@base.AllocMeta]
+pub fn Space::load(Self, Int32, Int32) -> @shadow.Val
+pub fn Space::malloc(Self, Int32, Array[@base.Frame]) -> Int32
+pub fn Space::move_bytes(Self, Int32, Int32, Int32) -> Unit
+pub fn Space::move_origins(Self, Int32, Int32, Int32) -> Unit
+pub fn Space::new(options? : @base.Options) -> Self
+pub fn Space::new_origin(Self, @base.OriginKind, Array[@base.Frame], prev? : Int32) -> Int32
+pub fn Space::options(Self) -> @base.Options
+pub fn Space::origin(Self, Int32) -> @base.Origin?
+pub fn Space::origin_at(Self, Int32) -> Int32
+pub fn Space::origin_chain(Self, Int32) -> Array[@base.Origin]
+pub fn Space::poison(Self, Int32, Int32, Byte) -> Unit
+pub fn Space::realloc(Self, Int32, Int32, Array[@base.Frame]) -> Int32
+pub fn Space::release_stack(Self, Int32) -> Unit
+pub fn Space::set_bytes(Self, Int32, Byte, Int32) -> Unit
+pub fn Space::set_origin(Self, Int32, Int32, Int32) -> Unit
+pub fn Space::shadow_byte(Self, Int32) -> Byte
+pub fn Space::stack_slot(Self, Int32, String, Array[@base.Frame]) -> Int32
+pub fn Space::store(Self, Int32, @shadow.Val) -> Unit
+pub fn Space::str_len(Self, Int32) -> @shadow.Val
+pub fn Space::validate_free(Self, Int32) -> FreeCheck
+pub fn Space::write_bytes(Self, Int32, Bytes) -> Unit
+
+// Type aliases
+
+// Traits

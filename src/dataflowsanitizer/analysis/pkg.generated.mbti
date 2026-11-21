@@ -1,0 +1,113 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "riantr/moonbit_sanitizer/src/dataflowsanitizer/analysis"
+
+import {
+  "moonbitlang/core/list",
+  "moonbitlang/lexer/basic",
+  "moonbitlang/parser/syntax",
+  "riantr/moonbit_sanitizer/src/dataflowsanitizer/taint",
+}
+
+// Values
+pub const SYMBOLIC_PREFIX : String = "@@param:"
+
+pub fn analyze(Array[CodeUnit], @taint.Policy) -> Array[Finding]
+
+pub fn callee_candidates(@syntax.Expr) -> Array[Array[String]]
+
+pub fn normalize_path(String) -> String
+
+pub fn parameter_names(@list.List[@syntax.Parameter]?) -> Array[String]
+
+pub fn parameter_names_of(@list.List[@syntax.Parameter]) -> Array[String]
+
+pub fn type_name_of(@syntax.Type) -> String?
+
+pub fn var_name(@syntax.Var) -> String
+
+// Errors
+
+// Types and methods
+pub(all) struct Analyzer {
+  policy : @taint.Policy
+  functions : Array[FunctionInfo]
+  index : Map[String, Int32]
+  globals : Map[String, @taint.TaintInfo]
+  summaries : Map[String, Summary]
+  local_functions : Map[String, @syntax.Func]
+  global_exprs : Array[(String, @syntax.Expr)]
+}
+pub fn Analyzer::collect_findings(Self, Map[String, Array[(Int32, @taint.TaintInfo)]]) -> Array[Finding]
+pub fn Analyzer::compute_globals(Self) -> Unit
+pub fn Analyzer::compute_param_seeds(Self) -> Map[String, Array[(Int32, @taint.TaintInfo)]]
+pub fn Analyzer::compute_summaries(Self) -> Unit
+pub fn Analyzer::find_function(Self, Array[Array[String]]) -> FunctionInfo?
+pub fn Analyzer::new(Array[CodeUnit], @taint.Policy) -> Self
+pub fn Analyzer::note_local_function(Self, String, @syntax.Func) -> Unit
+pub fn Analyzer::summary_of(Self, String) -> Summary
+
+pub(all) struct CodeUnit {
+  pkg : String
+  file : String
+  impls : @list.List[@syntax.Impl]
+}
+
+pub(all) struct Ctx {
+  analyzer : Analyzer
+  mut env : Env
+  mut findings : Array[Finding]
+  mut return_taint : @taint.TaintInfo
+  mut injections : Array[Injection]
+  mut current : String
+}
+pub fn Ctx::bind_pattern(Self, @syntax.Pattern, @taint.TaintInfo) -> Unit
+pub fn Ctx::eval(Self, @syntax.Expr) -> @taint.TaintInfo
+pub fn Ctx::field_taint(Self, @syntax.Expr, String) -> @taint.TaintInfo
+pub fn Ctx::lookup_var(Self, @syntax.Var) -> @taint.TaintInfo
+pub fn Ctx::record_field_taint(Self, @syntax.Expr, @taint.TaintInfo) -> Unit
+
+pub(all) struct Env {
+  vars : Map[String, @taint.TaintInfo]
+}
+pub fn Env::copy(Self) -> Self
+pub fn Env::get(Self, String) -> @taint.TaintInfo
+pub fn Env::merge(Self, Self) -> Self
+pub fn Env::new() -> Self
+pub fn Env::set(Self, String, @taint.TaintInfo) -> Unit
+
+pub(all) struct Finding {
+  sink : String
+  sink_label : String
+  severity : @taint.Severity
+  loc : @basic.Location
+  argument : Int32
+  taints : Array[@taint.TaintMark]
+  steps : Array[@basic.Location]
+  function : String
+}
+
+pub(all) struct FunctionInfo {
+  key : String
+  name : String
+  aliases : Array[String]
+  params : Array[String]
+  body : @syntax.Expr
+  loc : @basic.Location
+}
+
+pub(all) struct Injection {
+  callee : String
+  index : Int32
+  taint : @taint.TaintInfo
+}
+
+#derive(Compare, Eq)
+pub(all) struct Summary {
+  taint_params : Array[Int32]
+  return_taint : @taint.TaintInfo
+}
+pub fn Summary::empty() -> Self
+
+// Type aliases
+
+// Traits

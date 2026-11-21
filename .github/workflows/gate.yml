@@ -1,0 +1,68 @@
+name: gate
+
+on:
+  push:
+    branches: [master, main]
+    tags: ["v*"]
+  pull_request:
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      # Installed from the official script rather than a setup action, because
+      # moonbitlang/setup-moonbit does not exist (404) and
+      # moonbit-community/setup-moonbit has no tags, so any @vN ref fails at
+      # "Set up job" -- before any step is named in the log.
+      #
+      # The path is install/unix.sh, not install.sh: the latter answers 403
+      # even from a GitHub runner.
+      - name: Install moon
+        run: |
+          set -euo pipefail
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.moon/bin:$PATH"
+          command -v moon >/dev/null || {
+            echo "::error::moon is still not on PATH after the install script"
+            exit 1
+          }
+          moon version --all
+      # Mandatory, not optional. A fresh runner has an EMPTY registry index,
+      # and this module imports moonbitlang/async, moonbitlang/parser,
+      # moonbitlang/lexer and moonbitlang/x from mooncakes.io, so without
+      # this every build command below fails with "Failed to resolve
+      # registry dependency". The local machine never shows this because its
+      # index is already warm.
+      - name: Resolve the registry index
+        run: moon update
+      # `--deny-warn` is deliberately NOT used here.
+      #
+      # This module was assembled from ten separate sanitizer repositories,
+      # and their sources carry 143 pre-existing warnings (75 of them
+      # `reserved_keyword`: identifiers such as `module` or `type` that
+      # MoonBit now reserves). Each of those repositories gated on a plain
+      # `moon check` -- their own pre-commit hook did exactly that -- so the
+      # merged module keeps that baseline: the gate fails on ERRORS, and the
+      # warning count is reported rather than treated as fatal. Turning
+      # `--deny-warn` on would need the legacy warnings fixed first, which is
+      # a separate change and not a release blocker.
+      - name: moon check
+        run: moon check --target all
+      - name: moon fmt --check
+        run: moon fmt --check
+      # wasm is the target `moonx` runs, so it is the one that has to pass.
+      - name: moon test (wasm)
+        run: moon test --target wasm
+      # The native-only members (tsan, leaksanitizer, khwasan, rtsan) only
+      # build and run natively, so a wasm-only gate would never exercise them.
+      - name: moon test (native)
+        run: moon test --target native
+      # The wasm build is the one mooncakes compiles server-side into the
+      # artifact that moonx downloads, so a wasm-only regression that the
+      # tests above cannot see would otherwise ship.
+      - name: The wasm target must build
+        run: moon build --target wasm
+      - name: The native target must build
+        run: moon build --target native

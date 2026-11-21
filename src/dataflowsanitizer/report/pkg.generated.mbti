@@ -1,0 +1,49 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "riantr/moonbit_sanitizer/src/dataflowsanitizer/report"
+
+import {
+  "moonbitlang/core/json",
+  "moonbitlang/lexer/basic",
+  "riantr/moonbit_sanitizer/src/dataflowsanitizer/analysis",
+}
+
+// Values
+pub fn format_finding(@analysis.Finding) -> String
+
+pub fn format_findings(Array[@analysis.Finding]) -> String
+
+pub fn format_json(Array[@analysis.Finding]) -> String
+
+pub fn format_location(@basic.Location) -> String
+
+// Errors
+
+// Types and methods
+#derive(@json.ToJson)
+pub(all) struct JsonFinding {
+  severity : String
+  sink : String
+  sink_label : String
+  function : String
+  argument : Int32
+  location : JsonLocation
+  taints : Array[JsonMark]
+  steps : Array[JsonLocation]
+}
+
+#derive(@json.ToJson)
+pub(all) struct JsonLocation {
+  file : String
+  line : Int32
+  column : Int32
+}
+
+#derive(@json.ToJson)
+pub(all) struct JsonMark {
+  label : String
+  origin : JsonLocation
+}
+
+// Type aliases
+
+// Traits

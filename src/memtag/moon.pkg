@@ -1,0 +1,11 @@
+import {
+  "riantr/moonbit_sanitizer/src/memtag/internal/nativemem",
+  "moonbitlang/core/env",
+  "moonbitlang/core/encoding/utf8",
+}
+
+max_concurrent_tests = 1
+
+options(
+  targets: { "native_memtag_test.mbt": [ "native", "llvm" ] },
+)

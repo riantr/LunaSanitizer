@@ -1,0 +1,268 @@
+///|
+/// | A source of untrusted data: a call matching `pattern` produces values
+/// carrying the taint `label`.
+#derive(Eq, Compare, @debug.Debug)
+pub(all) struct SourceSpec {
+  pattern : String
+  label : String
+}
+
+///|
+/// | A dangerous sink: a call matching `pattern` is reported when one of the
+/// selected arguments carries taint.
+#derive(Eq, Compare, @debug.Debug)
+pub(all) struct SinkSpec {
+  pattern : String
+  label : String
+  severity : Severity
+  args : Array[Int32]
+}
+
+///|
+/// | A sanitizer: a call matching `pattern` removes taint from its result.
+/// `clears` lists the labels that are removed; an empty list removes all of
+/// them.
+#derive(Eq, Compare, @debug.Debug)
+pub(all) struct SanitizerSpec {
+  pattern : String
+  clears : Array[String]
+}
+
+///|
+/// | The set of rules driving the analysis.
+#derive(Eq, Compare, @debug.Debug)
+pub(all) struct Policy {
+  sources : Array[SourceSpec]
+  sinks : Array[SinkSpec]
+  sanitizers : Array[SanitizerSpec]
+  propagate_args_to_result : Bool
+}
+
+///|
+/// | Splits a dotted path such as `pkg.Type::method` into its segments.
+pub fn split_path(path : String) -> Array[String] {
+  let segments : Array[String] = []
+  let current = StringBuilder()
+  let mut pending_colon = false
+  for c in path.iter() {
+    if pending_colon {
+      pending_colon = false
+      if c == ':' {
+        segments.push(current.to_string())
+        current.reset()
+        continue
+      }
+    }
+    if c == ':' {
+      pending_colon = true
+      continue
+    }
+    if c == '.' {
+      segments.push(current.to_string())
+      current.reset()
+      continue
+    }
+    current.write_char(c)
+  }
+  if pending_colon {
+    current.write_char(':')
+  }
+  segments.push(current.to_string())
+  segments
+}
+
+///|
+/// | Glob matching inside a single path segment: `*` matches any sequence of
+/// characters, `?` matches exactly one character.
+pub fn glob_match(pattern : String, text : String) -> Bool {
+  let p = pattern.to_array()
+  let t = text.to_array()
+  let np = p.length()
+  let nt = t.length()
+  // table[j] tells whether the pattern processed so far matches the first j
+  // characters of the text.
+  let table = Array::make(nt + 1, false)
+  table[0] = true
+  for i in 0..<np {
+    if p[i] == '*' {
+      // The star matches the empty string or one more character.
+      let mut j = 1
+      while j <= nt {
+        table[j] = table[j] || table[j - 1]
+        j = j + 1
+      }
+    } else {
+      let mut j = nt
+      while j >= 1 {
+        table[j] = table[j - 1] && (p[i] == '?' || p[i] == t[j - 1])
+        j = j - 1
+      }
+      // A single character never matches the empty text.
+      table[0] = false
+    }
+  }
+  table[nt]
+}
+
+///|
+/// | Matches a segmented pattern against a segmented name, starting at the
+/// given offsets. `**` matches any number of segments, other segments are
+/// matched with `glob_match`.
+pub fn match_segments_from(
+  pattern : Array[String],
+  pi : Int32,
+  name : Array[String],
+  ni : Int32,
+) -> Bool {
+  if pi >= pattern.length() {
+    return ni >= name.length()
+  }
+  if pattern[pi] == "**" {
+    if match_segments_from(pattern, pi + 1, name, ni) {
+      return true
+    }
+    let mut i = ni
+    while i <= name.length() {
+      if match_segments_from(pattern, pi + 1, name, i) {
+        return true
+      }
+      i = i + 1
+    }
+    return false
+  }
+  if ni >= name.length() {
+    return false
+  }
+  if !glob_match(pattern[pi], name[ni]) {
+    return false
+  }
+  match_segments_from(pattern, pi + 1, name, ni + 1)
+}
+
+///|
+/// | Matches a segmented pattern against a segmented name.
+pub fn match_segments(pattern : Array[String], name : Array[String]) -> Bool {
+  match_segments_from(pattern, 0, name, 0)
+}
+
+///|
+/// | Matches a dotted pattern against any of the candidate names of a call
+/// site. Candidates are ordered from the most specific to the least specific,
+/// so `fs.read_file` matches `fs.read_file` while `read_file` matches
+/// anything ending with `read_file`.
+pub fn match_name(pattern : String, candidates : Array[Array[String]]) -> Bool {
+  let pat = split_path(pattern)
+  for cand in candidates {
+    if match_segments(pat, cand) {
+      return true
+    }
+    // A pattern also matches the tail of a candidate, so that `query` matches
+    // the candidate `db.query`.
+    let mut start = 1
+    while start < cand.length() {
+      if match_segments(pat, cand[start:].to_owned()) {
+        return true
+      }
+      start = start + 1
+    }
+  }
+  false
+}
+
+///|
+/// | The taint label produced by the first source rule matching the call site.
+pub fn Policy::source_for(
+  self : Policy,
+  candidates : Array[Array[String]],
+) -> String? {
+  for spec in self.sources {
+    if match_name(spec.pattern, candidates) {
+      return Some(spec.label)
+    }
+  }
+  None
+}
+
+///|
+/// | The sink rule matching the call site, if any.
+pub fn Policy::sink_for(
+  self : Policy,
+  candidates : Array[Array[String]],
+) -> SinkSpec? {
+  for spec in self.sinks {
+    if match_name(spec.pattern, candidates) {
+      return Some(spec)
+    }
+  }
+  None
+}
+
+///|
+/// | The sanitizer rule matching the call site, if any.
+pub fn Policy::sanitizer_for(
+  self : Policy,
+  candidates : Array[Array[String]],
+) -> SanitizerSpec? {
+  for spec in self.sanitizers {
+    if match_name(spec.pattern, candidates) {
+      return Some(spec)
+    }
+  }
+  None
+}
+
+///|
+/// | The default rules used when no configuration is supplied. They cover the
+/// usual MoonBit entry points for untrusted data and the usual dangerous
+/// operations.
+pub fn Policy::default_policy() -> Policy {
+  {
+    sources: [
+      { pattern: "read_line", label: "stdin", },
+      { pattern: "read_all", label: "stdin", },
+      { pattern: "read_to_string", label: "file", },
+      { pattern: "get_cli_args", label: "cli", },
+      { pattern: "get_args", label: "cli", },
+      { pattern: "get_env_var", label: "env", },
+      { pattern: "getenv", label: "env", },
+    ],
+    sinks: [
+      { pattern: "exec", label: "command", severity: Critical, args: [], },
+      { pattern: "system", label: "command", severity: Critical, args: [], },
+      { pattern: "spawn", label: "command", severity: Critical, args: [], },
+      {
+        pattern: "run_command",
+        label: "command",
+        severity: Critical,
+        args: [],
+      },
+      { pattern: "shell_exec", label: "command", severity: Critical, args: [], },
+      { pattern: "query", label: "sql", severity: Critical, args: [], },
+      { pattern: "exec_sql", label: "sql", severity: Critical, args: [], },
+      { pattern: "prepare", label: "sql", severity: Critical, args: [], },
+      { pattern: "eval", label: "code", severity: Critical, args: [], },
+      { pattern: "open", label: "path", severity: High, args: [], },
+      { pattern: "read_file*", label: "path", severity: High, args: [], },
+      { pattern: "write_*file*", label: "path", severity: High, args: [], },
+      { pattern: "remove_file*", label: "path", severity: High, args: [], },
+      { pattern: "render*", label: "template", severity: Medium, args: [], },
+      { pattern: "print*", label: "output", severity: Low, args: [], },
+    ],
+    sanitizers: [
+      { pattern: "escape*", clears: [], },
+      { pattern: "sanitize*", clears: [], },
+      { pattern: "html_escape", clears: [], },
+      { pattern: "quote", clears: [], },
+      { pattern: "validate*", clears: [], },
+      { pattern: "parse_int", clears: [], },
+      { pattern: "parse_double", clears: [], },
+    ],
+    propagate_args_to_result: true,
+  }
+}
+
+///|
+/// | An empty policy: no source, no sink, no sanitizer.
+pub fn Policy::empty() -> Policy {
+  { sources: [], sinks: [], sanitizers: [], propagate_args_to_result: true, }
+}

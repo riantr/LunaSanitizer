@@ -1,0 +1,45 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "riantr/moonbit_sanitizer/src/ubsan/memory"
+
+import {
+  "riantr/moonbit_sanitizer/src/ubsan/runtime",
+}
+
+// Values
+pub fn alignment_of(@runtime.TypeInfo) -> Int32
+
+pub let default_space : AddressSpace
+
+pub fn size_of(@runtime.TypeInfo) -> UInt64
+
+// Errors
+
+// Types and methods
+pub(all) struct AddressSpace {
+  mut next : UInt64
+  mut objects : Array[Object]
+}
+pub fn AddressSpace::alloc(Self, @runtime.TypeInfo, align? : Int32, dynamic_ty? : @runtime.TypeInfo?) -> UInt64
+pub fn AddressSpace::alloc_array(Self, @runtime.TypeInfo, Int32, align? : Int32) -> UInt64
+pub fn AddressSpace::find(Self, UInt64) -> Object?
+pub fn AddressSpace::find_base(Self, UInt64) -> Object?
+pub fn AddressSpace::free(Self, UInt64) -> Bool
+pub fn AddressSpace::new() -> Self
+pub fn AddressSpace::read_bytes(Self, UInt64, Int32) -> UInt64?
+pub fn AddressSpace::reset(Self) -> Unit
+pub fn AddressSpace::set_dynamic_ty(Self, UInt64, @runtime.TypeInfo) -> Bool
+pub fn AddressSpace::write_bytes(Self, UInt64, Int32, UInt64) -> Bool
+
+pub(all) struct Object {
+  base : UInt64
+  size : UInt64
+  align : Int32
+  ty : @runtime.TypeInfo
+  mut alive : Bool
+  mut dynamic_ty : @runtime.TypeInfo?
+  mut data : Array[Byte]
+}
+
+// Type aliases
+
+// Traits

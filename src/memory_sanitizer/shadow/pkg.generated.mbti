@@ -1,0 +1,88 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "riantr/moonbit_sanitizer/src/memory_sanitizer/shadow"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub const W16 : Int32 = 16
+
+pub const W32 : Int32 = 32
+
+pub const W64 : Int32 = 64
+
+pub const W8 : Int32 = 8
+
+pub fn ctz(UInt64) -> Int32
+
+pub fn is_pow2(UInt64) -> Bool
+
+pub fn mask(Int32) -> UInt64
+
+pub fn smear_up(Int32, Int32) -> UInt64
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum Pred {
+  Eq
+  Ne
+  Ult
+  Ule
+  Ugt
+  Uge
+  Slt
+  Sle
+  Sgt
+  Sge
+}
+pub fn Pred::is_equality(Self) -> Bool
+
+pub(all) struct Val {
+  bits : UInt64
+  shadow : UInt64
+  width : Int32
+}
+pub fn Val::add(Self, Self) -> Self
+pub fn Val::any_uninit(Self) -> Bool
+pub fn Val::ashr(Self, Self) -> Self
+pub fn Val::bit_and(Self, Self) -> Self
+pub fn Val::bit_not(Self) -> Self
+pub fn Val::bit_or(Self, Self) -> Self
+pub fn Val::bit_xor(Self, Self) -> Self
+pub fn Val::bool_value(Bool, Bool) -> Self
+pub fn Val::cmp(Pred, Self, Self) -> Self
+pub fn Val::defined(UInt64, Int32) -> Self
+pub fn Val::is_fully_defined(Self) -> Bool
+pub fn Val::known_mask(Self) -> UInt64
+pub fn Val::known_nonzero(Self) -> Bool
+pub fn Val::known_zero(Self) -> Bool
+pub fn Val::logical_and(Self, Self) -> Self
+pub fn Val::logical_not(Self) -> Self
+pub fn Val::logical_or(Self, Self) -> Self
+pub fn Val::lshr(Self, Self) -> Self
+pub fn Val::mul(Self, Self) -> Self
+pub fn Val::neg(Self) -> Self
+pub fn Val::one(Int32) -> Self
+pub fn Val::raw(UInt64, UInt64, Int32) -> Self
+pub fn Val::resize(Self, Int32, Bool) -> Self
+pub fn Val::sdiv(Self, Self) -> Self
+pub fn Val::select(Self, Self, Self) -> Self
+pub fn Val::sext(Self, Int32) -> Self
+pub fn Val::shl(Self, Self) -> Self
+pub fn Val::signed_bits(Self) -> Int64
+pub fn Val::srem(Self, Self) -> Self
+pub fn Val::sub(Self, Self) -> Self
+pub fn Val::trunc(Self, Int32) -> Self
+pub fn Val::truthy(Self) -> Bool
+pub fn Val::udiv(Self, Self) -> Self
+pub fn Val::uninit(Int32) -> Self
+pub fn Val::urem(Self, Self) -> Self
+pub fn Val::zero(Int32) -> Self
+pub fn Val::zext(Self, Int32) -> Self
+
+// Type aliases
+
+// Traits

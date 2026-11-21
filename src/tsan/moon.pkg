@@ -1,0 +1,7 @@
+import {
+  "riantr/moonbit_sanitizer/src/tsan/internal/nativemem",
+  "moonbitlang/core/env",
+  "moonbitlang/core/hashmap",
+  "moonbitlang/core/ref",
+  "moonbitlang/core/encoding/utf8",
+}

@@ -1,0 +1,455 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "riantr/moonbit_sanitizer/src/khwasan"
+
+import {
+  "moonbitlang/core/debug",
+  "riantr/moonbit_sanitizer/src/khwasan/internal/nativemem",
+}
+
+// Values
+pub const ADDRESS_MASK : Int64 = 0x00FFFFFFFFFFFFFF
+
+pub const DEFAULT_GRANULE_SIZE : Int64 = 8
+
+pub const DEFAULT_TAG_BITS : Int32 = 4
+
+pub const MAX_ALLOWED_MALLOC_SIZE : Int64 = 1099511627776
+
+pub const PRODUCT_NAME : String = "KernelHWAddressSanitizer"
+
+pub const TAG_MASK : Int64 = 0xFF00000000000000
+
+pub const TAG_PAGE_BYTES : Int64 = 65536
+
+pub const TAG_SHIFT : Int32 = 56
+
+pub const TRACKED_FLAG : Int32 = 0x80
+
+pub fn __khwasan_address_is_poisoned(Int64) -> Bool
+
+pub fn __khwasan_annotate_container(Int64, Int64, Int64) -> Unit raise KhwasanError
+
+pub fn __khwasan_backend_name() -> String
+
+pub fn __khwasan_check_leaks() -> Unit
+
+pub fn __khwasan_clear_container(Int64) -> Unit
+
+pub fn __khwasan_collect_garbage() -> Unit
+
+pub fn __khwasan_describe_address(Int64) -> String
+
+pub fn __khwasan_get_stats() -> Stats
+
+pub fn __khwasan_get_tag(Int64) -> Int32
+
+pub fn __khwasan_help() -> String
+
+pub fn __khwasan_init() -> Unit raise OptionsError
+
+pub fn __khwasan_init_with(String) -> Unit raise OptionsError
+
+pub fn __khwasan_is_container_overflow(Int64, Int64) -> Bool
+
+pub fn __khwasan_live_allocations() -> Int32
+
+pub fn __khwasan_make_tagged_ptr(Int64, Int32) -> Int64
+
+pub fn __khwasan_pending_releases() -> Int64
+
+pub fn __khwasan_poison(Int64, Int64) -> Unit
+
+pub fn __khwasan_print_tag_map(Int64) -> String
+
+pub fn __khwasan_ptr_address(Int64) -> Int64
+
+pub fn __khwasan_ptr_tag(Int64) -> Int32
+
+pub fn __khwasan_quarantine_count() -> Int32
+
+pub fn __khwasan_region_is_poisoned(Int64, Int64) -> Int64
+
+pub fn __khwasan_unpoison(Int64, Int64) -> Unit
+
+pub fn current_tid() -> Int32
+
+pub fn ensure_init() -> Unit
+
+pub fn frame_from_loc(SourceLoc, String) -> Frame
+
+pub fn hex(Int64) -> String
+
+pub fn hex_tag(Int32) -> String
+
+#callsite(autofill(loc))
+pub fn khwasan_calloc(Int64, Int64, loc~ : SourceLoc) -> Int64 raise KhwasanError
+
+#callsite(autofill(loc))
+pub fn khwasan_free(Int64, loc~ : SourceLoc) -> Unit raise KhwasanError
+
+#callsite(autofill(loc))
+pub fn khwasan_malloc(Int64, loc~ : SourceLoc) -> Int64 raise KhwasanError
+
+#callsite(autofill(loc))
+pub fn khwasan_realloc(Int64, Int64, loc~ : SourceLoc) -> Int64 raise KhwasanError
+
+pub fn native_memory_available() -> Bool
+
+pub fn parse_bool(String) -> Bool
+
+pub fn parse_int64(String) -> Int64
+
+pub fn ptr_address(Int64) -> Int64
+
+pub fn ptr_offset(Int64, Int64) -> Int64
+
+pub fn ptr_tag(Int64) -> Int32
+
+pub fn ptr_with_tag(Int64, Int32) -> Int64
+
+pub fn reserved_tag(Int32) -> Int32
+
+pub fn round_down_to(Int64, Int64) -> Int64
+
+pub fn round_up_to(Int64, Int64) -> Int64
+
+pub fn runtime() -> Runtime
+
+pub fn tag_space(Int32) -> Int32
+
+pub fn tagged_ptr(Int64, Int32) -> Int64
+
+pub fn usable_tag_count(Int32) -> Int32
+
+// Errors
+pub(all) suberror KhwasanError {
+  KhwasanError(ErrorReport)
+}
+
+pub(all) suberror OptionsError {
+  OptionsError(String)
+}
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum AccessKind {
+  Read
+  Write
+  Unknown
+}
+pub fn AccessKind::to_string(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) enum BugKind {
+  TagMismatch
+  OutOfBounds
+  UseAfterFree
+  WildPointer
+  UseAfterPoison
+  DoubleFree
+  InvalidFree
+  InvalidAllocationSize
+  OutOfMemory
+  ContainerOverflow
+  NegativeSizeParam
+  MemcpyParamOverlap
+  AllocDeallocMismatch
+  DirectLeak
+}
+pub fn BugKind::name(Self) -> String
+
+#derive(@debug.Debug)
+pub(all) struct Chunk {
+  alloc_beg : Int64
+  user_beg : Int64
+  user_size : Int64
+  alloc_end : Int64
+  rz_size : Int64
+  alignment : Int64
+  tag : Int32
+  left_poison_tag : Int32
+  right_poison_tag : Int32
+  mut state : ChunkState
+  alloc_stack : Array[Frame]
+  mut free_stack : Array[Frame]?
+  tid : Int32
+  mut prev_tag : Int32
+  mut prev_free_stack : Array[Frame]?
+  mut container_beg : Int64?
+  mut container_end : Int64?
+}
+pub fn Chunk::contains(Self, Int64) -> Bool
+pub fn Chunk::contains_user(Self, Int64) -> Bool
+pub fn Chunk::total_size(Self) -> Int64
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ChunkState {
+  Allocated
+  Quarantined
+  Freed
+}
+
+#derive(@debug.Debug)
+pub(all) struct ErrorReport {
+  kind : BugKind
+  addr : Int64
+  ptr_tag : Int32
+  mem_tag : Int32
+  access_size : Int32
+  access : AccessKind
+  pc : Int64
+  bp : Int64
+  sp : Int64
+  tid : Int32
+  thread_name : String
+  stack : Array[Frame]
+  alloc_stack : Array[Frame]?
+  free_stack : Array[Frame]?
+  address_description : String
+  tag_lines : Array[String]
+  extra : Array[String]
+  text : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Frame {
+  pc : Int64
+  function : String
+  file : String
+  line : Int32
+  column : Int32
+  origin : String
+}
+pub fn Frame::render(Self) -> String
+
+#derive(@debug.Debug)
+pub(all) struct Options {
+  mut tag_bits : Int32
+  mut granule_size : Int64
+  mut redzone : Int32
+  mut max_redzone : Int32
+  mut quarantine : Bool
+  mut quarantine_size_mb : Int32
+  mut thread_local_quarantine_size_kb : Int32
+  mut halt_on_error : Bool
+  mut abort_on_error : Bool
+  mut detect_leaks : Bool
+  mut malloc_context_size : Int32
+  mut verbosity : Int32
+  mut log_path : String
+  mut print_summary : Bool
+  mut print_legend : Bool
+  mut tag_backend : TagBackend
+  mut tag_backend_auto : Bool
+  mut exitcode : Int32
+  mut suppressions : Array[String]
+}
+pub fn Options::apply(Self, String) -> Unit raise OptionsError
+pub fn Options::default() -> Self
+pub fn Options::help_text(Self) -> String
+pub fn Options::is_suppressed(Self, BugKind) -> Bool
+pub fn Options::parse(Self, String) -> Unit raise OptionsError
+pub fn Options::quarantine_bytes(Self) -> Int64
+pub fn Options::set(Self, String, String) -> Bool
+pub fn Options::thread_local_quarantine_bytes(Self) -> Int64
+pub fn Options::validate(Self) -> Unit raise OptionsError
+
+pub struct Runtime {
+  mut options : Options
+  mut tags : TagMap
+  mut chunks : Map[Int64, Chunk]
+  mut user_index : Map[Int64, Int64]
+  mut sorted_begs : Array[Int64]
+  mut chunks_dirty : Bool
+  mut free_lists : Map[Int64, Array[Int64]]
+  mut quarantine : Array[Chunk]
+  mut quarantine_bytes : Int64
+  mut thread_quarantine : Map[Int32, Array[Chunk]]
+  mut thread_quarantine_bytes : Map[Int32, Int64]
+  mut frames : Array[Frame]
+  mut symbols : Map[Int64, Frame]
+  mut reports : Array[ErrorReport]
+  mut output : Array[String]
+  mut error_callback : ((ErrorReport) -> Unit)?
+  mut death_callback : (() -> Unit)?
+  mut initialized : Bool
+  mut deactivated : Bool
+  mut in_report : Bool
+  mut mte_enabled : Bool
+  mut used_tags : Array[Int32]
+  mut stats : Stats
+}
+pub fn Runtime::add_symbol(Self, Int64, String, String, Int32, column? : Int32, origin? : String) -> Unit
+#callsite(autofill(loc))
+pub fn Runtime::allocate(Self, Int64, alignment? : Int64, zeroed? : Bool, loc~ : SourceLoc) -> Int64 raise KhwasanError
+pub fn Runtime::allocated_size(Self, Int64) -> Int64
+pub fn Runtime::annotate_container(Self, Int64, Int64, Int64) -> Unit raise KhwasanError
+pub fn Runtime::backend_name(Self) -> String
+pub fn Runtime::capture_fatal_stack(Self) -> Array[Frame]
+pub fn Runtime::capture_stack(Self) -> Array[Frame]
+pub fn Runtime::capture_stack_with_loc(Self, SourceLoc, String) -> Array[Frame]
+#callsite(autofill(loc))
+pub fn Runtime::check_access(Self, Int64, Int64, AccessKind, loc~ : SourceLoc) -> Unit raise KhwasanError
+#callsite(autofill(loc))
+pub fn Runtime::check_address(Self, Int64, Int64, AccessKind, loc~ : SourceLoc) -> Unit raise KhwasanError
+pub fn Runtime::check_leaks(Self) -> Unit
+#callsite(autofill(loc))
+pub fn Runtime::checked_read(Self, Int64, Int32, loc~ : SourceLoc) -> Int64 raise KhwasanError
+#callsite(autofill(loc))
+pub fn Runtime::checked_write(Self, Int64, Int32, Int64, loc~ : SourceLoc) -> Unit raise KhwasanError
+pub fn Runtime::chunk_at(Self, Int64) -> Chunk?
+pub fn Runtime::clear_container(Self, Int64) -> Unit
+pub fn Runtime::compute_redzone(Self, Int64) -> Int64
+pub fn Runtime::container_bounds(Self, Int64) -> (Int64, Int64)?
+pub fn Runtime::count_realloc(Self) -> Unit
+#callsite(autofill(loc))
+pub fn Runtime::deallocate(Self, Int64, loc~ : SourceLoc) -> Unit raise KhwasanError
+pub fn Runtime::drain_all_quarantines(Self) -> Unit
+pub fn Runtime::drain_thread_quarantine(Self, Int32) -> Unit
+pub fn Runtime::enforce_quarantine_limit(Self) -> Unit
+pub fn Runtime::find_chunk(Self, Int64) -> Chunk?
+pub fn Runtime::frame_depth(Self) -> Int32
+pub fn Runtime::init(Self) -> Unit raise OptionsError
+pub fn Runtime::init_with(Self, String) -> Unit raise OptionsError
+pub fn Runtime::is_accessible(Self, Int64) -> Bool
+pub fn Runtime::is_container_overflow(Self, Int64, Int64) -> Bool
+pub fn Runtime::is_deactivated(Self) -> Bool
+pub fn Runtime::is_initialized(Self) -> Bool
+pub fn Runtime::is_poisoned(Self, Int64) -> Bool
+pub fn Runtime::live_chunk_count(Self) -> Int32
+#callsite(autofill(loc))
+pub fn Runtime::load_u16(Self, Int64, loc~ : SourceLoc) -> Int32 raise KhwasanError
+#callsite(autofill(loc))
+pub fn Runtime::load_u32(Self, Int64, loc~ : SourceLoc) -> UInt32 raise KhwasanError
+#callsite(autofill(loc))
+pub fn Runtime::load_u64(Self, Int64, loc~ : SourceLoc) -> UInt64 raise KhwasanError
+#callsite(autofill(loc))
+pub fn Runtime::load_u8(Self, Int64, loc~ : SourceLoc) -> Byte raise KhwasanError
+#callsite(autofill(loc))
+pub fn Runtime::memcpy(Self, Int64, Int64, Int64, loc~ : SourceLoc) -> Unit raise KhwasanError
+#callsite(autofill(loc))
+pub fn Runtime::memmove(Self, Int64, Int64, Int64, loc~ : SourceLoc) -> Unit raise KhwasanError
+#callsite(autofill(loc))
+pub fn Runtime::memset(Self, Int64, Int32, Int64, loc~ : SourceLoc) -> Unit raise KhwasanError
+pub fn Runtime::new() -> Self
+#callsite(autofill(loc))
+pub fn Runtime::new_buffer(Self, Int64, loc~ : SourceLoc) -> TaggedBuffer raise KhwasanError
+pub fn Runtime::options(Self) -> Options
+pub fn Runtime::output(Self) -> Array[String]
+pub fn Runtime::pick_tag(Self, Int32) -> Int32
+pub fn Runtime::poison(Self, Int64, Int64) -> Unit
+pub fn Runtime::pop_frame(Self) -> Unit
+pub fn Runtime::print_tag_map(Self, Int64) -> String
+pub fn Runtime::purge_quarantine(Self) -> Unit
+pub fn Runtime::push_frame(Self, String, Int32, String, column? : Int32, origin? : String) -> Unit
+pub fn Runtime::quarantine_count(Self) -> Int32
+pub fn Runtime::reconcile_released(Self) -> Unit
+pub fn Runtime::recycle_chunk(Self, Chunk) -> Unit
+pub fn Runtime::report_error(Self, BugKind, Int64, Int32, AccessKind, extra? : Array[String], ptr_tag? : Int32, mem_tag? : Int32, stack? : Array[Frame]) -> Unit raise KhwasanError
+pub fn Runtime::reports(Self) -> Array[ErrorReport]
+pub fn Runtime::reset(Self) -> Unit
+pub fn Runtime::set_deactivated(Self, Bool) -> Unit
+pub fn Runtime::set_death_callback(Self, () -> Unit) -> Unit
+pub fn Runtime::set_error_report_callback(Self, (ErrorReport) -> Unit) -> Unit
+pub fn Runtime::stats(Self) -> Stats
+#callsite(autofill(loc))
+pub fn Runtime::store_u16(Self, Int64, Int32, loc~ : SourceLoc) -> Unit raise KhwasanError
+#callsite(autofill(loc))
+pub fn Runtime::store_u32(Self, Int64, UInt32, loc~ : SourceLoc) -> Unit raise KhwasanError
+#callsite(autofill(loc))
+pub fn Runtime::store_u64(Self, Int64, UInt64, loc~ : SourceLoc) -> Unit raise KhwasanError
+#callsite(autofill(loc))
+pub fn Runtime::store_u8(Self, Int64, Byte, loc~ : SourceLoc) -> Unit raise KhwasanError
+pub fn Runtime::symbolize(Self, Int64) -> Frame?
+pub fn Runtime::tag_map(Self) -> TagMap
+pub fn Runtime::tag_of(Self, Int64) -> Int32
+pub fn Runtime::unpoison(Self, Int64, Int64) -> Unit
+pub fn[T] Runtime::with_frame(Self, String, Int32, String, () -> T) -> T
+
+#derive(@debug.Debug)
+pub(all) struct Stats {
+  mut n_alloc : Int64
+  mut n_free : Int64
+  mut n_realloc : Int64
+  mut n_errors : Int64
+  mut n_leaks : Int64
+  mut n_tag_mismatches : Int64
+  mut n_oob : Int64
+  mut n_uaf : Int64
+  mut n_wild : Int64
+  mut n_poison : Int64
+  mut n_quarantine_puts : Int64
+  mut n_quarantine_drains : Int64
+  mut live_bytes : Int64
+  mut peak_live_bytes : Int64
+  mut total_allocated_bytes : Int64
+  mut quarantine_bytes : Int64
+  mut max_quarantine_bytes : Int64
+  mut n_tags_used : Int64
+}
+pub fn Stats::new() -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum TagBackend {
+  Software
+  HardwareMte
+}
+pub fn TagBackend::parse(String) -> Self?
+
+pub struct TagMap {
+  pages : Map[Int64, TagPage]
+  granule : Int64
+}
+pub fn TagMap::clear_range(Self, Int64, Int64) -> Unit
+pub fn TagMap::dump_lines(Self, Int64, Int64, rows? : Int32, cols? : Int32) -> Array[String]
+pub fn TagMap::get_accessible(Self, Int64) -> Int32
+pub fn TagMap::get_tag(Self, Int64) -> Int32
+pub fn TagMap::granules_per_page(Self) -> Int64
+pub fn TagMap::is_tracked(Self, Int64) -> Bool
+pub fn TagMap::new(Int64) -> Self
+pub fn TagMap::poison_range(Self, Int64, Int64, Int32) -> Unit
+pub fn TagMap::set_granule(Self, Int64, Int32, Int32) -> Unit
+pub fn TagMap::unpoison_range(Self, Int64, Int64, Int32) -> Unit
+
+pub(all) struct TagPage {
+  tags : FixedArray[Byte]
+  accs : FixedArray[Byte]
+}
+
+pub struct TaggedBuffer {
+  ptr : Int64
+  size : Int64
+  watcher : @nativemem.Guard
+}
+pub fn TaggedBuffer::address(Self) -> Int64
+#callsite(autofill(loc))
+pub fn TaggedBuffer::copy_from(Self, Int64, Self, Int64, Int64, loc~ : SourceLoc) -> Unit raise KhwasanError
+#callsite(autofill(loc))
+pub fn TaggedBuffer::fill(Self, Int64, Int32, Int64, loc~ : SourceLoc) -> Unit raise KhwasanError
+#callsite(autofill(loc))
+pub fn TaggedBuffer::free(Self, loc~ : SourceLoc) -> Unit raise KhwasanError
+#callsite(autofill(loc))
+pub fn TaggedBuffer::get_u32(Self, Int64, loc~ : SourceLoc) -> UInt32 raise KhwasanError
+#callsite(autofill(loc))
+pub fn TaggedBuffer::get_u64(Self, Int64, loc~ : SourceLoc) -> UInt64 raise KhwasanError
+#callsite(autofill(loc))
+pub fn TaggedBuffer::get_u8(Self, Int64, loc~ : SourceLoc) -> Byte raise KhwasanError
+pub fn TaggedBuffer::length(Self) -> Int64
+pub fn TaggedBuffer::pointer_at(Self, Int64) -> Int64
+pub fn TaggedBuffer::raw_address(Self) -> Int64
+#callsite(autofill(loc))
+pub fn TaggedBuffer::set_u32(Self, Int64, UInt32, loc~ : SourceLoc) -> Unit raise KhwasanError
+#callsite(autofill(loc))
+pub fn TaggedBuffer::set_u64(Self, Int64, UInt64, loc~ : SourceLoc) -> Unit raise KhwasanError
+#callsite(autofill(loc))
+pub fn TaggedBuffer::set_u8(Self, Int64, Byte, loc~ : SourceLoc) -> Unit raise KhwasanError
+pub fn TaggedBuffer::tag(Self) -> Int32
+#callsite(autofill(loc))
+pub fn TaggedBuffer::to_string(Self, loc~ : SourceLoc) -> String raise KhwasanError
+
+// Type aliases
+pub type StackTrace = Array[Frame]
+
+pub type TaggedPtr = Int64
+
+// Traits

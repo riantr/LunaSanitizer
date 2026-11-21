@@ -1,0 +1,11 @@
+import {
+  "riantr/moonbit_sanitizer/src/leaksanitizer",
+}
+
+supported_targets = "-all+native"
+
+pkgtype(kind: "executable")
+
+options(
+  link: { "native": { "cc-flags": "/Oy-", "cc-link-flags": "/DEBUG" } },
+)

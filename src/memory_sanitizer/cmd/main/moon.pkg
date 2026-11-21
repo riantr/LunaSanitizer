@@ -1,0 +1,8 @@
+import {
+  "moonbitlang/core/env",
+  "riantr/moonbit_sanitizer/src/memory_sanitizer/base",
+  "riantr/moonbit_sanitizer/src/memory_sanitizer/driver",
+  "riantr/moonbit_sanitizer/src/memory_sanitizer/examples",
+}
+
+pkgtype(kind: "executable")

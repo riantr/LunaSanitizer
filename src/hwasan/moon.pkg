@@ -1,0 +1,8 @@
+import {
+  "riantr/moonbit_sanitizer/src/hwasan/internal/nativemem",
+  "moonbitlang/core/env",
+}
+
+options(
+  targets: { "native_ffi_wbtest.mbt": [ "native", "llvm" ] },
+)

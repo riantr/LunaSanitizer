@@ -1,0 +1,13 @@
+{
+  "module": "tsan/tsan",
+  "version": "0.1.0",
+  "target": "native",
+  "pid": 46064,
+  "races": 83,
+  "reports": 3,
+  "by_kind": {
+    "data race": 1,
+    "potential deadlock": 1,
+    "thread leak": 1
+  }
+}

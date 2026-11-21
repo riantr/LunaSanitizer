@@ -1,0 +1,49 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "riantr/moonbit_sanitizer/src/driver"
+
+import {
+  "riantr/moonbit_sanitizer/src/dataflowsanitizer/taint",
+}
+
+// Values
+pub fn family() -> Array[Sanitizer]
+
+pub async fn fetch(String) -> String
+
+pub fn is_coordinate(String) -> Bool
+
+pub fn load_policy(String?) -> @taint.Policy
+
+pub fn parse_options(Array[String]) -> Options
+
+pub fn print_family() -> Unit
+
+pub async fn run(Array[String]) -> Int32
+
+pub fn scan(String, String, @taint.Policy, Bool) -> Int32
+
+pub fn split_coordinate(String) -> (String, String)
+
+pub fn usage() -> String
+
+// Errors
+
+// Types and methods
+pub(all) struct Options {
+  mut target : String
+  mut config : String?
+  mut as_json : Bool
+  mut list : Bool
+  mut help : Bool
+}
+
+pub(all) struct Sanitizer {
+  name : String
+  detects : String
+  targets : String
+  run : String
+}
+
+// Type aliases
+
+// Traits

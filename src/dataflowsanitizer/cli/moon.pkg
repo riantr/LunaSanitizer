@@ -1,0 +1,9 @@
+import {
+  "moonbitlang/x/sys",
+  "moonbitlang/core/env",
+  "moonbitlang/x/fs",
+  "riantr/moonbit_sanitizer/src/dataflowsanitizer/analysis",
+  "riantr/moonbit_sanitizer/src/dataflowsanitizer/taint",
+  "riantr/moonbit_sanitizer/src/dataflowsanitizer/project",
+  "riantr/moonbit_sanitizer/src/dataflowsanitizer/report",
+}

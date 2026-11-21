@@ -1,0 +1,30 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "riantr/moonbit_sanitizer/src/memory_sanitizer/driver"
+
+import {
+  "moonbitlang/core/debug",
+  "riantr/moonbit_sanitizer/src/memory_sanitizer/base",
+}
+
+// Values
+pub fn run(String, file? : String, options? : @base.Options) -> Outcome
+
+// Errors
+
+// Types and methods
+#derive(@debug.Debug)
+pub(all) struct Outcome {
+  ok : Bool
+  compile_error : String
+  status : Int32
+  value : UInt64
+  output : String
+  report : String
+  count : Int32
+  steps : Int32
+  abort_reason : String
+}
+
+// Type aliases
+
+// Traits

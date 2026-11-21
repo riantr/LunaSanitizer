@@ -1,0 +1,19 @@
+import {
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/env",
+  "riantr/moonbit_sanitizer/src/ubsan" @u,
+}
+
+// `moonbitlang/core/async/fs` has no js or wasm-gc implementation of
+// `read_text` / `write_text`, so this executable only builds for wasm and
+// native. Naming the supported set makes check/test on the other backends
+// SKIP this package instead of failing.
+
+supported_targets = "+wasm+native"
+
+pkgtype(kind: "executable")
+
+options(
+  "allow-experimental-packages": true,
+)

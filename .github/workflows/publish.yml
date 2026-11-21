@@ -1,0 +1,158 @@
+# Publish riantr/moonbit_sanitizer to mooncakes.io.
+#
+# There is ONE module, so there is ONE publish. The root package and every
+# package under src/ are sub-packages of it (they have a moon.pkg and no
+# moon.mod), so the registry shows them as children. Publishing them
+# separately would create duplicate top-level entries that cannot be undone.
+#
+# The root package is an executable on purpose: `moonx
+# riantr/moonbit_sanitizer@latest <target>` resolves the ROOT package, and
+# with no root executable it fails with "Prebuilt wasm asset does not exist".
+#
+# The authentication mechanism is not an environment variable. `moon publish`
+# reads $HOME/.moon/credentials.json, so the secret is written there, used, and
+# removed by a trap on the way out -- including on failure.
+#
+# `moon publish` exits 255 both when it cannot authenticate and when the
+# registry rejects it, so the secret is checked for emptiness first; otherwise
+# the two are indistinguishable in the log.
+#
+# TO ENABLE: set the secret under
+#     Settings -> Secrets and variables -> Actions
+# as MOONCAKES_RIANTR_TOKEN. The publish step fails fast and loudly when it is
+# absent, by design -- a silent skip would look like a successful release.
+#
+# The secret's VALUE is the whole contents of ~/.moon/credentials.json, not the
+# bare token. The step below writes the secret verbatim into that path, and the
+# file is a JSON object with two fields:
+#
+#     { "token": "<...>", "username": "riantr" }
+#
+# so pasting only the token writes an invalid credentials.json and moon publish
+# then fails with the same opaque exit 255 as a genuine rejection. Copy the file
+# (it lands there after `moon login`), not one field of it.
+#
+# To cut a release:
+#   1. set version in moon.mod
+#   2. sync every version reference in README.md
+#   3. commit and push to github
+#   4. git tag -a v<version> -m "..." && git push origin v<version>
+#
+# Step 4 is what triggers this. A tag pushed to another remote alone does
+# nothing.
+
+name: publish
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      FORCE_COLOR: 1
+      SECRET: ${{ secrets.MOONCAKES_RIANTR_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Install moon
+        run: |
+          set -euo pipefail
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.moon/bin:$PATH"
+          command -v moon >/dev/null || {
+            echo "::error::moon is still not on PATH after the install script"
+            exit 1
+          }
+          moon version --all
+
+      - name: Resolve the registry index
+        run: moon update
+
+      - name: moon.mod must agree with the tag
+        # moon publish takes the version from moon.mod, not from the tag. If
+        # they disagree the module is published under a version the tag does
+        # not name, and the tag then points at a release that does not exist.
+        run: |
+          set -euo pipefail
+          want="${GITHUB_REF_NAME#v}"
+          got=$(sed -n 's/^version = "\(.*\)"$/\1/p' moon.mod)
+          if [ "$got" != "$want" ]; then
+            echo "::error file=moon.mod::version is '$got', tag says '$want'."
+            exit 1
+          fi
+          echo "ok  moon.mod  version=$got"
+
+      - name: There must be exactly one module
+        # The shape is asserted rather than a hard-coded list of paths, so a
+        # layout change has to change this workflow on purpose instead of
+        # quietly publishing a different set of packages.
+        run: |
+          set -euo pipefail
+          n=$(find . -name moon.mod -not -path "./_build/*" \
+                -not -path "./.mooncakes/*" | wc -l)
+          if [ "$n" -ne 1 ]; then
+            echo "::error::found $n moon.mod files; this workflow publishes the"
+            echo "single root module. If the layout changed, update this workflow"
+            echo "on purpose rather than letting it publish the wrong set."
+            exit 1
+          fi
+          echo "ok  exactly one module at the repository root"
+
+      - name: The root package must be an executable
+        # Without a root executable, `moonx riantr/moonbit_sanitizer@latest`
+        # fails with "Prebuilt wasm asset does not exist" -- the registry
+        # holds no prebuilt wasm for this module. The root package is what
+        # makes the module runnable straight from the registry.
+        run: |
+          set -euo pipefail
+          if ! grep -q 'pkgtype(kind: "executable")' moon.pkg; then
+            echo "::error file=moon.pkg::the root package is not an executable;"
+            echo "the module would not be runnable with moonx."
+            exit 1
+          fi
+          echo "ok  root package is an executable"
+
+      - name: Gate
+        # Same commands as gate.yml. The wasm build is the one that must pass
+        # here: it is the target mooncakes compiles server-side into the
+        # artifact that moonx downloads.
+        run: |
+          moon fmt --check
+          moon check --target all
+          moon test --target wasm
+          moon test --target native
+          moon build --target wasm
+          moon build --target native
+
+      - name: Publish to Mooncakes
+        run: |
+          if [ -z "$SECRET" ]; then
+            echo "::error::MOONCAKES_RIANTR_TOKEN is not set on this repository."
+            echo "moon publish cannot authenticate. Nothing was published."
+            exit 1
+          fi
+          mkdir -p "$HOME/.moon"
+          printf '%s' "$SECRET" > "$HOME/.moon/credentials.json"
+          trap 'rm -f "$HOME/.moon/credentials.json"' EXIT
+          moon publish
+
+      - name: Create GitHub Release
+        run: |
+          gh release create "${GITHUB_REF_NAME}" \
+            --title "moonbit_sanitizer ${GITHUB_REF_NAME#v}" \
+            --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

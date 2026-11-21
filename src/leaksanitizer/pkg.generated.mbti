@@ -1,0 +1,77 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/leaksanitizer"
+
+// Values
+pub fn add_suppression(String) -> Unit
+
+pub fn address_of(Ptr) -> Int64
+
+pub fn calloc(Int64, Int64) -> Ptr
+
+pub fn check() -> Int32
+
+pub fn clear_suppressions() -> Unit
+
+pub fn detect_leaks() -> Bool
+
+pub fn disable() -> Unit
+
+pub fn enable() -> Unit
+
+pub fn exit_code() -> Int32
+
+pub fn free(Ptr) -> Unit
+
+pub fn is_enabled() -> Bool
+
+pub fn live_bytes() -> Int32
+
+pub fn live_count() -> Int32
+
+pub fn malloc(Int64) -> Ptr
+
+pub fn max_leaks() -> Int32
+
+pub fn print_report() -> Bool
+
+pub fn print_suppressions() -> Bool
+
+pub fn realloc(Ptr, Int64) -> Ptr
+
+pub fn report_managed() -> Bool
+
+pub fn report_objects() -> Bool
+
+pub fn reset() -> Unit
+
+pub fn set_option(String, String) -> Unit
+
+pub fn strdup(String) -> Ptr
+
+pub fn suppressed_count() -> Int32
+
+pub fn suppression_count() -> Int32
+
+#callsite(autofill(loc))
+pub fn[A] track(A, size? : Int64, loc~ : SourceLoc) -> Tracked[A]
+
+pub fn[A] untrack(Tracked[A]) -> A
+
+pub fn verbosity() -> Int32
+
+// Errors
+
+// Types and methods
+type Guard
+
+type Ptr
+
+pub struct Tracked[A] {
+  value : A
+  watcher : Guard
+}
+pub fn[A] Tracked::value(Self[A]) -> A
+
+// Type aliases
+
+// Traits

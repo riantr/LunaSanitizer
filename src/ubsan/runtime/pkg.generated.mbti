@@ -1,0 +1,332 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "riantr/moonbit_sanitizer/src/ubsan/runtime"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn expand_group(String) -> Array[CheckKind]?
+
+pub fn format_real(Double) -> String
+
+pub fn glob_match(String, String) -> Bool
+
+pub let global : Runtime
+
+pub fn resolve_check_name(String) -> Array[CheckKind]
+
+pub let ty_bool : TypeInfo
+
+pub let ty_double : TypeInfo
+
+pub let ty_float : TypeInfo
+
+pub let ty_int : TypeInfo
+
+pub let ty_long : TypeInfo
+
+pub let ty_schar : TypeInfo
+
+pub let ty_short : TypeInfo
+
+pub let ty_uchar : TypeInfo
+
+pub let ty_uint : TypeInfo
+
+pub let ty_ulong : TypeInfo
+
+pub let ty_ushort : TypeInfo
+
+// Errors
+
+// Types and methods
+pub(all) enum Check {
+  IntegerOverflow(IntOp, Value, Value, TypeInfo)
+  NegateOverflow(Value, TypeInfo)
+  DivremOverflow(Value, Value, TypeInfo)
+  IntegerDivideByZero
+  ShiftOutOfBounds(ShiftIssue, Value, Value, TypeInfo)
+  FloatCastOverflow(Value, TypeInfo)
+  FloatDivideByZero
+  ImplicitUnsignedTruncation(Value, TypeInfo, Value, TypeInfo)
+  ImplicitSignedTruncation(Value, TypeInfo, Value, TypeInfo)
+  ImplicitSignChange(Value, TypeInfo, Value, TypeInfo)
+  ImplicitBitfieldConversion(Value, TypeInfo, Value, TypeInfo)
+  TypeMismatch(TypeCheckKind, UInt64, TypeInfo, Int32, TypeInfo?)
+  OutOfBounds(Value, TypeInfo)
+  LocalOutOfBounds(Value, TypeInfo)
+  InvalidValueLoad(Value, TypeInfo)
+  FunctionTypeMismatch(String, TypeInfo)
+  PointerOverflow(PointerOverflowKind, UInt64, UInt64)
+  InvalidBuiltin(String)
+  MissingReturn
+  Unreachable
+  VlaBoundNotPositive(Value)
+  NonNullArg(Int32)
+  NonNullReturn
+  NullabilityArg(Int32)
+  NullabilityAssign(TypeInfo)
+  NullabilityReturn
+}
+pub fn Check::kind(Self) -> CheckKind
+pub fn Check::message(Self) -> String
+pub fn Check::notes(Self) -> Array[String]
+
+#derive(Eq)
+pub(all) enum CheckKind {
+  Alignment
+  Bool
+  Builtin
+  ArrayBounds
+  LocalBounds
+  Enum
+  FloatCastOverflow
+  FloatDivideByZero
+  Function
+  ImplicitUnsignedIntegerTruncation
+  ImplicitSignedIntegerTruncation
+  ImplicitIntegerSignChange
+  ImplicitBitfieldConversion
+  IntegerDivideByZero
+  NonnullAttribute
+  Null
+  NullabilityArg
+  NullabilityAssign
+  NullabilityReturn
+  ObjectSize
+  PointerOverflow
+  Return
+  ReturnsNonnullAttribute
+  ShiftBase
+  ShiftExponent
+  UnsignedShiftBase
+  SignedIntegerOverflow
+  Unreachable
+  UnsignedIntegerOverflow
+  VlaBound
+  Vptr
+}
+pub fn CheckKind::all() -> Array[Self]
+pub fn CheckKind::equal(Self, Self) -> Bool
+pub fn CheckKind::name(Self) -> String
+pub fn CheckKind::not_equal(Self, Self) -> Bool
+
+pub(all) struct CheckSet {
+  enabled : Map[String, Bool]
+}
+pub fn CheckSet::all() -> Self
+pub fn CheckSet::contains(Self, CheckKind) -> Bool
+pub fn CheckSet::disable(Self, CheckKind) -> Unit
+pub fn CheckSet::empty() -> Self
+pub fn CheckSet::enable(Self, CheckKind) -> Unit
+pub fn CheckSet::enabled_kinds(Self) -> Array[CheckKind]
+pub fn CheckSet::parse(String) -> Self
+pub fn CheckSet::undefined() -> Self
+
+#derive(Eq)
+pub(all) struct Frame {
+  function : String
+  loc : Loc
+}
+pub fn Frame::equal(Self, Self) -> Bool
+pub fn Frame::make(String, Loc) -> Self
+pub fn Frame::not_equal(Self, Self) -> Bool
+
+#derive(Eq)
+pub(all) enum IntOp {
+  Add
+  Sub
+  Mul
+}
+pub fn IntOp::equal(Self, Self) -> Bool
+pub fn IntOp::not_equal(Self, Self) -> Bool
+pub fn IntOp::symbol(Self) -> String
+
+#derive(Eq)
+pub(all) struct Loc {
+  file : String
+  line : Int32
+  column : Int32
+  module_name : String
+}
+pub fn Loc::equal(Self, Self) -> Bool
+pub fn Loc::from_source(SourceLoc) -> Self
+pub fn Loc::make(String, Int32, Int32) -> Self
+pub fn Loc::not_equal(Self, Self) -> Bool
+pub fn Loc::output(Self, &Logger) -> Unit
+pub fn Loc::parse(String) -> Self?
+pub fn Loc::parse_repr(String) -> Self?
+pub fn Loc::strip_path_components(Self, Int32) -> Self
+pub fn Loc::to_string(Self) -> String
+pub fn Loc::unknown() -> Self
+pub impl Show for Loc
+
+pub(all) struct Options {
+  mut halt_on_error : Bool
+  mut print_stacktrace : Bool
+  mut print_summary : Bool
+  mut report_error_type : Bool
+  mut silence_unsigned_overflow : Bool
+  mut symbolize : Bool
+  mut dedup : Bool
+  mut log_path : String?
+  mut suppressions_path : String?
+  mut strip_path_components : Int32
+  mut suppressions : Array[Suppression]
+  mut no_recover : CheckSet
+  mut trap : CheckSet
+  mut ignore_overflow_patterns : Array[String]
+  mut unknown_flags : Array[String]
+}
+pub fn Options::add_suppressions(Self, String) -> Unit
+pub fn Options::default() -> Self
+pub fn Options::is_suppressed(Self, CheckKind, Loc, String) -> Bool
+pub fn Options::parse(String) -> Self
+
+#derive(Eq)
+pub(all) enum PointerOverflowKind {
+  ZeroOffsetToNull
+  NonZeroOffsetToNull
+  NonNullToNull
+  AdditionOverflow
+  SubtractionOverflow
+  IndexOverflow
+}
+pub fn PointerOverflowKind::equal(Self, Self) -> Bool
+pub fn PointerOverflowKind::not_equal(Self, Self) -> Bool
+
+pub(all) struct Runtime {
+  options : Options
+  checks : CheckSet
+  mut sink : Sink
+  mut reported : Map[String, Int32]
+  mut counts : Map[String, Int32]
+  mut frames : Array[Frame]
+  mut error_count : Int32
+  mut halted : Bool
+  mut on_halt : (Int32) -> Unit
+}
+pub fn Runtime::captured_lines(Self) -> Array[String]
+pub fn Runtime::count_of(Self, CheckKind) -> Int32
+pub fn Runtime::current_function(Self) -> String
+pub fn Runtime::enabled(Self, CheckKind) -> Bool
+pub fn Runtime::error_count(Self) -> Int32
+pub fn Runtime::from_env() -> Self
+pub fn Runtime::hits_at(Self, CheckKind, Loc) -> Int32
+pub fn Runtime::is_halted(Self) -> Bool
+pub fn Runtime::new(Options, CheckSet) -> Self
+pub fn Runtime::pop_frame(Self) -> Unit
+pub fn Runtime::push_frame(Self, Frame) -> Unit
+pub fn Runtime::report(Self, Check, Loc) -> Unit
+pub fn Runtime::reset(Self) -> Unit
+pub fn Runtime::set_on_halt(Self, (Int32) -> Unit) -> Unit
+pub fn Runtime::set_sink(Self, Sink) -> Unit
+
+#derive(Eq)
+pub(all) enum ShiftIssue {
+  ExponentNegative
+  ExponentTooLarge
+  BaseNegative
+  BaseOverflow
+}
+pub fn ShiftIssue::equal(Self, Self) -> Bool
+pub fn ShiftIssue::not_equal(Self, Self) -> Bool
+
+pub(all) enum Sink {
+  Stderr
+  Memory(Array[String])
+  Custom((String) -> Unit)
+}
+
+#derive(Eq)
+pub(all) struct Suppression {
+  check : String
+  pattern : String
+}
+pub fn Suppression::equal(Self, Self) -> Bool
+pub fn Suppression::not_equal(Self, Self) -> Bool
+
+#derive(Eq)
+pub(all) enum TypeCheckKind {
+  ReferenceBinding
+  MemberAccess
+  MemberCall
+  ConstructorCall
+  DowncastPointer
+  DowncastReference
+  Upcast
+  UpcastToVirtualBase
+  NonnullAssign
+}
+pub fn TypeCheckKind::equal(Self, Self) -> Bool
+pub fn TypeCheckKind::is_cast(Self) -> Bool
+pub fn TypeCheckKind::not_equal(Self, Self) -> Bool
+pub fn TypeCheckKind::prefix(Self) -> String
+
+#derive(Eq)
+pub(all) struct TypeInfo {
+  name : String
+  kind : TypeKind
+  bit_width : Int32
+  is_signed : Bool
+}
+pub fn TypeInfo::array_of(Self, Int32) -> Self
+pub fn TypeInfo::boolean() -> Self
+pub fn TypeInfo::enumeration(String) -> Self
+pub fn TypeInfo::equal(Self, Self) -> Bool
+pub fn TypeInfo::floating(String, Int32) -> Self
+pub fn TypeInfo::function_type(String) -> Self
+pub fn TypeInfo::integer(String, Int32, Bool) -> Self
+pub fn TypeInfo::is_integer(Self) -> Bool
+pub fn TypeInfo::is_unsigned(Self) -> Bool
+pub fn TypeInfo::not_equal(Self, Self) -> Bool
+pub fn TypeInfo::pointer_to(Self) -> Self
+pub fn TypeInfo::signed_max(Self) -> Int64
+pub fn TypeInfo::signed_min(Self) -> Int64
+pub fn TypeInfo::structure(String) -> Self
+pub fn TypeInfo::unsigned_max(Self) -> UInt64
+pub fn TypeInfo::void_type() -> Self
+
+#derive(Eq)
+pub(all) enum TypeKind {
+  Integer
+  Float
+  Pointer
+  Bool
+  Enum
+  Struct
+  Function
+  Void
+}
+pub fn TypeKind::equal(Self, Self) -> Bool
+pub fn TypeKind::not_equal(Self, Self) -> Bool
+
+#derive(Eq)
+pub(all) enum Value {
+  Signed(Int64)
+  Unsigned(UInt64)
+  Real(Double)
+  Address(UInt64)
+}
+pub fn Value::equal(Self, Self) -> Bool
+pub fn Value::not_equal(Self, Self) -> Bool
+pub fn Value::of_address(UInt64) -> Self
+pub fn Value::of_byte(Byte) -> Self
+pub fn Value::of_double(Double) -> Self
+pub fn Value::of_float(Float) -> Self
+pub fn Value::of_int(Int32) -> Self
+pub fn Value::of_int16(Int16) -> Self
+pub fn Value::of_int64(Int64) -> Self
+pub fn Value::of_uint(UInt32) -> Self
+pub fn Value::of_uint16(UInt16) -> Self
+pub fn Value::of_uint64(UInt64) -> Self
+pub fn Value::output(Self, &Logger) -> Unit
+pub fn Value::to_repr(Self) -> @debug.Repr
+pub fn Value::to_string(Self) -> String
+pub impl Show for Value
+pub impl @debug.Debug for Value
+
+// Type aliases
+
+// Traits

@@ -1,0 +1,18 @@
+// KernelHWAddressSanitizer tags every pointer with a random tag and compares
+// the tag in the pointer with the tag in the shadow memory. That model needs
+// real process addresses: on wasm the tagged pointer is a simulated address
+// and every access is reported as a wild pointer, so the package -- and its
+// 54 tests -- only mean something natively.
+//
+// The standalone repository declared `preferred_target = "native"` for the
+// same reason. Naming the supported set here makes check/test on the other
+// backends SKIP this package instead of failing.
+supported_targets = "-all+native"
+
+import {
+  "riantr/moonbit_sanitizer/src/khwasan/internal/nativemem",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/env",
+}
+
+max_concurrent_tests = 1

@@ -1,0 +1,109 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "riantr/moonbit_sanitizer/src/rtsan/internal/nativemem"
+
+// Values
+pub fn abort_process() -> Unit
+
+pub fn atomic_cas32(Int64, Int64, Int64) -> Int64
+
+pub fn atomic_cas64(Int64, Int64, Int64) -> Int64
+
+pub fn atomic_exchange16(Int64, Int64) -> Int64
+
+pub fn atomic_exchange32(Int64, Int64) -> Int64
+
+pub fn atomic_exchange64(Int64, Int64) -> Int64
+
+pub fn atomic_exchange8(Int64, Int64) -> Int64
+
+pub fn atomic_fetch_add32(Int64, Int64) -> Int64
+
+pub fn atomic_fetch_add64(Int64, Int64) -> Int64
+
+pub fn atomic_load16(Int64) -> Int64
+
+pub fn atomic_load32(Int64) -> Int64
+
+pub fn atomic_load64(Int64) -> Int64
+
+pub fn atomic_load8(Int64) -> Int64
+
+pub fn available() -> Bool
+
+pub fn capture_stack(Int32) -> Array[Int64]
+
+pub fn checks_suspended() -> Bool
+
+pub fn disable() -> Unit
+
+pub fn disable_depth() -> Int32
+
+pub fn enable() -> Unit
+
+pub fn enter_realtime() -> Unit
+
+pub fn exit_process(Int32) -> Unit
+
+pub fn exit_realtime() -> Unit
+
+pub fn file_append(Int64, Int64, Int64, Int64) -> Int64
+
+pub fn file_read(Int64, Int64, Int64, Int64) -> Int64
+
+pub fn free(Int64) -> Unit
+
+pub fn getpid() -> Int64
+
+pub fn hook_register(FuncRef[(Int64) -> Int64]) -> Unit
+
+pub fn hook_unregister() -> Unit
+
+pub fn in_realtime() -> Bool
+
+pub fn malloc(Int64) -> Int64
+
+pub fn mutex_bind(Int64, Int64) -> Int32
+
+pub fn mutex_create() -> Int64
+
+pub fn mutex_destroy(Int64) -> Unit
+
+pub fn mutex_lock(Int64) -> Unit
+
+pub fn mutex_native(Int64) -> Int64
+
+pub fn mutex_unlock(Int64) -> Unit
+
+pub fn now_ms() -> Int64
+
+pub fn read(Int64, Int32) -> Int64
+
+pub fn realtime_depth() -> Int32
+
+pub fn set_fast_unwind(Bool) -> Unit
+
+pub fn set_suppressed(Bool) -> Unit
+
+pub fn sleep_ms(Int64) -> Unit
+
+pub fn symbolize(Int64) -> String
+
+pub fn syslog_raw(Int64, Int64) -> Unit
+
+pub fn thread_callback_register(FuncRef[(Int64) -> Int64]) -> Unit
+
+pub fn thread_join(Int64) -> Int32
+
+pub fn thread_start(Int64) -> Int64
+
+pub fn tid() -> Int64
+
+pub fn write(Int64, Int32, Int64) -> Unit
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

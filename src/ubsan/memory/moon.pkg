@@ -1,0 +1,8 @@
+import {
+  "riantr/moonbit_sanitizer/src/ubsan/runtime",
+}
+
+// A C-like address space. MoonBit has no raw pointers, so the pointer-class
+// checks (null, alignment, bounds, object-size, pointer-overflow, vptr) are
+// modelled against real objects with a base, a size, an alignment and backing
+// bytes. Loads and stores below actually read and write those bytes.

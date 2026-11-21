@@ -1,0 +1,8 @@
+import {
+  "riantr/moonbit_sanitizer/src/rtsan/internal/nativemem",
+  "moonbitlang/core/env",
+  "moonbitlang/core/ref",
+  "moonbitlang/core/encoding/utf8",
+}
+
+max_concurrent_tests = 1

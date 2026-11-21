@@ -1,0 +1,5 @@
+import {
+  "riantr/moonbit_sanitizer/src/memtag",
+}
+
+pkgtype(kind: "executable")

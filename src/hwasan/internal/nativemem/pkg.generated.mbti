@@ -1,0 +1,63 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "riantr/moonbit_sanitizer/src/hwasan/internal/nativemem"
+
+// Values
+pub fn aligned_alloc(Int64, Int64) -> Int64
+
+pub fn aligned_free(Int64) -> Unit
+
+pub fn available() -> Bool
+
+pub fn calloc(Int64, Int64) -> Int64
+
+pub fn cmdline(Int64, Int64) -> Int64
+
+pub fn copy(Int64, Int64, Int64) -> Unit
+
+pub fn file_append(Int64, Int64, Int64, Int64) -> Int64
+
+pub fn fill(Int64, Int32, Int64) -> Unit
+
+pub fn fp() -> Int64
+
+pub fn free(Int64) -> Unit
+
+pub fn getpid() -> Int64
+
+pub fn malloc(Int64) -> Int64
+
+pub fn move(Int64, Int64, Int64) -> Unit
+
+pub fn page_size() -> Int64
+
+pub fn probe(Int64) -> Bool
+
+pub fn read(Int64, Int32) -> Int64
+
+pub fn realloc(Int64, Int64) -> Int64
+
+pub fn release(Int64, Int64) -> Bool
+
+pub fn reserve(Int64, Int64) -> Int64
+
+pub fn sleep(Int64) -> Unit
+
+pub fn sp() -> Int64
+
+pub fn stack_hi() -> Int64
+
+pub fn stack_lo() -> Int64
+
+pub fn tid() -> Int64
+
+pub fn usable_size(Int64) -> Int64
+
+pub fn write(Int64, Int32, Int64) -> Unit
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

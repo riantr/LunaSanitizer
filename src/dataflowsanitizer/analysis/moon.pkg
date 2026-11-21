@@ -1,0 +1,10 @@
+import {
+  "moonbitlang/parser/syntax",
+  "moonbitlang/lexer/basic",
+  "moonbitlang/core/list",
+  "riantr/moonbit_sanitizer/src/dataflowsanitizer/taint",
+}
+
+import {
+  "moonbitlang/parser",
+} for "test"

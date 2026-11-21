@@ -1,0 +1,28 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "riantr/moonbit_sanitizer/src/memory_sanitizer/examples"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn all() -> Array[Example]
+
+pub fn find(String) -> Example?
+
+pub fn names() -> Array[String]
+
+// Errors
+
+// Types and methods
+#derive(@debug.Debug)
+pub(all) struct Example {
+  name : String
+  title : String
+  source : String
+  expect : String
+}
+
+// Type aliases
+
+// Traits

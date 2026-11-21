@@ -1,0 +1,155 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "riantr/moonbit_sanitizer/src/memory_sanitizer/base"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub const ALIGN : Int32 = 16
+
+pub const GLOBALS_BASE : Int32 = 0x100
+
+pub const GLOBALS_END : Int32 = 0x4000
+
+pub const HEAP_BASE : Int32 = 0x4000
+
+pub const HEAP_END : Int32 = 0xC0000
+
+pub const NO_ORIGIN : Int32 = -1
+
+pub const NULL_GUARD_END : Int32 = 0x100
+
+pub const SPACE_SIZE : Int32 = 0x100000
+
+pub const STACK_BASE : Int32 = 0xC0000
+
+pub const STACK_END : Int32 = 0x100000
+
+pub fn region_of(Int32) -> Region
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum AllocKind {
+  Heap
+  Stack
+  Global
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct AllocMeta {
+  id : Int32
+  base : Int32
+  size : Int32
+  reserved_base : Int32
+  reserved_end : Int32
+  kind : AllocKind
+  name : String
+  mut state : AllocState
+  alloc_stack : Array[Frame]
+  mut free_stack : Array[Frame]
+  mut origin : Int32
+}
+pub fn AllocMeta::contains(Self, Int32) -> Bool
+pub fn AllocMeta::in_redzone(Self, Int32) -> Bool
+
+#derive(Eq, @debug.Debug)
+pub(all) enum AllocState {
+  Live
+  Freed
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ErrorKind {
+  UseOfUninitializedValue(UninitUse)
+  HeapBufferOverflow
+  HeapBufferUnderflow
+  StackBufferOverflow
+  GlobalBufferOverflow
+  UseAfterFree
+  StackUseAfterReturn
+  DoubleFree
+  InvalidFree
+  NullDereference
+  WildAccess
+  MemoryLeak
+  DivisionByZero
+}
+pub fn ErrorKind::is_uninit(Self) -> Bool
+pub fn ErrorKind::tag(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Frame {
+  func : String
+  loc : Loc
+}
+pub fn Frame::format(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Loc {
+  file : String
+  line : Int32
+  col : Int32
+}
+pub fn Loc::at(String, Int32, Int32) -> Self
+pub fn Loc::format(Self) -> String
+pub fn Loc::unknown() -> Self
+
+pub(all) struct Options {
+  mut halt_on_error : Bool
+  mut track_origins : Bool
+  mut report_shadow_bytes : Bool
+  mut detect_leaks : Bool
+  mut redzone : Int32
+  mut quarantine_size : Int32
+  mut max_reports : Int32
+  mut max_call_depth : Int32
+  mut step_limit : Int32
+}
+pub fn Options::default() -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Origin {
+  id : Int32
+  kind : OriginKind
+  stack : Array[Frame]
+  prev : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum OriginKind {
+  HeapAllocation
+  StackAllocation
+  GlobalVariable
+  UninitStore
+  Propagation
+}
+pub fn OriginKind::describe(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Region {
+  Null
+  Globals
+  Heap
+  Stack
+  Unmapped
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum UninitUse {
+  Branch
+  PointerDereference
+  ArrayIndex
+  SyscallArg
+  ReturnValue
+  Divisor
+  FunctionPointer
+}
+pub fn UninitUse::describe(Self) -> String
+
+// Type aliases
+pub type Addr = Int32
+
+// Traits

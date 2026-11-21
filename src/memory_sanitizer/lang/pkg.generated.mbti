@@ -1,0 +1,192 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "riantr/moonbit_sanitizer/src/memory_sanitizer/lang"
+
+import {
+  "moonbitlang/core/debug",
+  "riantr/moonbit_sanitizer/src/memory_sanitizer/base",
+  "riantr/moonbit_sanitizer/src/memory_sanitizer/ir",
+}
+
+// Values
+pub const PTR_BITS : Int32 = 64
+
+pub fn common_type(CType, CType) -> CType
+
+pub fn compile(TranslationUnit) -> @ir.Program raise CompileError
+
+pub fn compile_error(String, @base.Loc) -> CompileError
+
+pub fn compile_source(String, file? : String) -> @ir.Program raise CompileError
+
+pub fn const_eval(Expr) -> UInt64 raise CompileError
+
+pub fn fail(String, @base.Loc) -> Unit raise CompileError
+
+pub fn parse(String, file? : String) -> TranslationUnit raise CompileError
+
+pub fn tokenize(String, file? : String) -> Array[Token] raise CompileError
+
+// Errors
+pub(all) suberror CompileError {
+  Msg(String)
+}
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum BinOp {
+  Add
+  Sub
+  Mul
+  Div
+  Mod
+  Shl
+  Shr
+  Lt
+  Le
+  Gt
+  Ge
+  Eq
+  Ne
+  BAnd
+  BOr
+  BXor
+  LAnd
+  LOr
+}
+pub fn BinOp::is_comparison(Self) -> Bool
+pub fn BinOp::is_logical(Self) -> Bool
+pub fn BinOp::symbol(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) enum CType {
+  Void
+  Int(Int32, Bool)
+  Ptr(CType)
+  Arr(CType, Int32)
+}
+pub fn CType::decay(Self) -> Self
+pub fn CType::format(Self) -> String
+pub fn CType::is_integer(Self) -> Bool
+pub fn CType::is_pointer(Self) -> Bool
+pub fn CType::is_signed(Self) -> Bool
+pub fn CType::pointee(Self) -> Self
+pub fn CType::promote(Self) -> Self
+pub fn CType::size(Self) -> Int32
+pub fn CType::width(Self) -> Int32
+
+#derive(@debug.Debug)
+pub(all) struct Declarator {
+  name : String
+  ty : CType
+  init : Initializer?
+  loc : @base.Loc
+}
+
+#derive(@debug.Debug)
+pub(all) struct Expr {
+  node : ExprNode
+  loc : @base.Loc
+}
+
+#derive(@debug.Debug)
+pub(all) enum ExprNode {
+  Num(UInt64, CType)
+  Str(Bytes)
+  Var(String)
+  Un(UnOp, Expr)
+  Bin(BinOp, Expr, Expr)
+  Set(Expr, Expr)
+  Compound(BinOp, Expr, Expr)
+  Ternary(Expr, Expr, Expr)
+  Call(String, Array[Expr])
+  Subscript(Expr, Expr)
+  Cast(CType, Expr)
+  SizeOfType(CType)
+  SizeOfExpr(Expr)
+}
+
+#derive(@debug.Debug)
+pub(all) struct Function {
+  name : String
+  ret : CType
+  params : Array[Param]
+  body : Array[Stmt]?
+  loc : @base.Loc
+}
+
+#derive(@debug.Debug)
+pub(all) enum Initializer {
+  Single(Expr)
+  List(Array[Expr])
+}
+
+#derive(@debug.Debug)
+pub(all) struct Param {
+  name : String
+  ty : CType
+}
+
+#derive(@debug.Debug)
+pub(all) struct Stmt {
+  node : StmtNode
+  loc : @base.Loc
+}
+
+#derive(@debug.Debug)
+pub(all) enum StmtNode {
+  Empty
+  ExprStmt(Expr)
+  Decl(Array[Declarator])
+  Block(Array[Stmt])
+  If(Expr, Stmt, Stmt?)
+  While(Expr, Stmt)
+  DoWhile(Stmt, Expr)
+  For(Stmt?, Expr?, Expr?, Stmt)
+  Return(Expr?)
+  Break
+  Continue
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum TokKind {
+  Ident
+  Number
+  CharLit
+  StringLit
+  Punct
+  Eof
+}
+
+#derive(@debug.Debug)
+pub(all) struct Token {
+  kind : TokKind
+  text : String
+  num : UInt64
+  str : Bytes
+  ty : CType
+  loc : @base.Loc
+}
+
+#derive(@debug.Debug)
+pub(all) struct TranslationUnit {
+  funcs : Array[Function]
+  globals : Array[Declarator]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum UnOp {
+  Neg
+  Plus
+  LNot
+  BNot
+  Deref
+  AddrOf
+  PreInc
+  PreDec
+  PostInc
+  PostDec
+}
+
+// Type aliases
+
+// Traits

@@ -1,0 +1,746 @@
+///|
+/// | The state of one analysis of one function body.
+pub(all) struct Ctx {
+  analyzer : Analyzer
+  mut env : Env
+  mut findings : Array[Finding]
+  mut return_taint : TaintInfo
+  mut injections : Array[Injection]
+  mut current : String
+}
+
+///|
+/// | A tainted value that is handed over to a parameter of a known function.
+pub(all) struct Injection {
+  callee : String
+  index : Int32
+  taint : TaintInfo
+}
+
+///|
+/// | The prefix used by the symbolic labels the summary computation relies
+/// on.
+pub const SYMBOLIC_PREFIX : String = "@@param:"
+
+///|
+/// | The names a call site can be matched against, from the most specific to
+/// the least specific.
+pub fn callee_candidates(e : Expr) -> Array[Array[String]] {
+  match e {
+    Ident(id~, loc=_) =>
+      match id.name {
+        LongIdent::Ident(name~) => [[name]]
+        LongIdent::Dot(pkg~, id=name) => [[pkg, name], [name]]
+      }
+    Method(type_name~, method_name~, loc=_) => {
+      let method_value = method_name.name
+      match type_name.name {
+        LongIdent::Ident(name~) => [[name, method_value], [method_value]]
+        LongIdent::Dot(pkg~, id=name) =>
+          [[pkg, name, method_value], [name, method_value], [method_value]]
+      }
+    }
+    Field(record=_, accessor~, loc=_) =>
+      match accessor {
+        Accessor::Label(label) => [[label.name]]
+        _ => []
+      }
+    _ => []
+  }
+}
+
+///|
+fn taint_of_args(args : @list.List[Argument], ctx : Ctx) -> Array[TaintInfo] {
+  let out : Array[TaintInfo] = []
+  for arg in args {
+    out.push(ctx.eval(arg.value))
+  }
+  out
+}
+
+///|
+/// | Records a finding when a tainted value reaches a sink.
+fn report_sink(
+  ctx : Ctx,
+  sink : SinkSpec,
+  arg_taints : Array[TaintInfo],
+  loc : Location,
+  receiver : TaintInfo?,
+) -> Unit {
+  let indices = if sink.args.is_empty() {
+    let all : Array[Int32] = []
+    for i in 0..<arg_taints.length() {
+      all.push(i)
+    }
+    all
+  } else {
+    sink.args
+  }
+  for i in indices {
+    if i >= 0 && i < arg_taints.length() {
+      let taint = arg_taints[i]
+      if !taint.is_empty() {
+        ctx.findings.push({
+          sink: sink.pattern,
+          sink_label: sink.label,
+          severity: sink.severity,
+          loc,
+          argument: i,
+          taints: taint.marks.copy(),
+          steps: taint.steps.copy(),
+          function: ctx.current,
+        })
+      }
+    }
+  }
+  match receiver {
+    Some(taint) =>
+      if !taint.is_empty() && sink.args.is_empty() {
+        ctx.findings.push({
+          sink: sink.pattern,
+          sink_label: sink.label,
+          severity: sink.severity,
+          loc,
+          argument: -1,
+          taints: taint.marks.copy(),
+          steps: taint.steps.copy(),
+          function: ctx.current,
+        })
+      }
+    None => ()
+  }
+}
+
+///|
+/// | Evaluates a call expression: it looks for sources, sinks and sanitizers,
+/// applies the summary of the callee and returns the taint of the result.
+fn Ctx::eval_apply(
+  ctx : Ctx,
+  func : Expr,
+  args : @list.List[Argument],
+  loc : Location,
+) -> TaintInfo {
+  let func_taint = ctx.eval(func)
+  let arg_taints = taint_of_args(args, ctx)
+  let candidates = callee_candidates(func)
+  let callee = ctx.analyzer.find_function(candidates)
+  // A tainted argument of a known function taints the matching parameter.
+  match callee {
+    Some(f) =>
+      for i in 0..<arg_taints.length() {
+        if !arg_taints[i].is_empty() {
+          ctx.injections.push({
+            callee: f.key,
+            index: i,
+            taint: arg_taints[i].with_step(loc),
+          })
+        }
+      }
+    None => ()
+  }
+  // A sink is reported whatever the result of the call is.
+  match ctx.analyzer.policy.sink_for(candidates) {
+    Some(sink) => report_sink(ctx, sink, arg_taints, loc, None)
+    None => ()
+  }
+  let result = ctx.result_taint(candidates, callee, arg_taints, loc)
+  TaintInfo::union(result, func_taint)
+}
+
+///|
+/// | The taint of the value produced by a call.
+fn Ctx::result_taint(
+  ctx : Ctx,
+  candidates : Array[Array[String]],
+  callee : FunctionInfo?,
+  arg_taints : Array[TaintInfo],
+  loc : Location,
+) -> TaintInfo {
+  let mut result = TaintInfo::empty()
+  match ctx.analyzer.policy.source_for(candidates) {
+    Some(label) =>
+      result = TaintInfo::union(result, TaintInfo::single(label, loc))
+    None =>
+      match ctx.analyzer.policy.sanitizer_for(candidates) {
+        Some(sanitizer) => {
+          let first = if arg_taints.is_empty() {
+            TaintInfo::empty()
+          } else {
+            arg_taints[0]
+          }
+          result = if sanitizer.clears.is_empty() {
+            TaintInfo::empty()
+          } else {
+            first.without_labels(sanitizer.clears)
+          }
+        }
+        None =>
+          match callee {
+            Some(f) => {
+              let summary = ctx.analyzer.summary_of(f.key)
+              for i in summary.taint_params {
+                if i >= 0 && i < arg_taints.length() {
+                  result = TaintInfo::union(result, arg_taints[i])
+                }
+              }
+              result = TaintInfo::union(result, summary.return_taint)
+            }
+            None =>
+              if ctx.analyzer.policy.propagate_args_to_result {
+                for taint in arg_taints {
+                  result = TaintInfo::union(result, taint)
+                }
+              }
+          }
+      }
+  }
+  result
+}
+
+///|
+/// | Evaluates a method call. The receiver is checked as well when the sink
+/// does not restrict the arguments it cares about.
+fn Ctx::eval_dot_apply(
+  ctx : Ctx,
+  receiver : Expr,
+  method_name : Label,
+  args : @list.List[Argument],
+  loc : Location,
+) -> TaintInfo {
+  let receiver_taint = ctx.eval(receiver)
+  let arg_taints = taint_of_args(args, ctx)
+  let candidates = [[method_name.name]]
+  let callee = ctx.analyzer.find_function(candidates)
+  match callee {
+    Some(f) =>
+      for i in 0..<arg_taints.length() {
+        if !arg_taints[i].is_empty() {
+          ctx.injections.push({
+            callee: f.key,
+            index: i,
+            taint: arg_taints[i].with_step(loc),
+          })
+        }
+      }
+    None => ()
+  }
+  match ctx.analyzer.policy.sink_for(candidates) {
+    Some(sink) => report_sink(ctx, sink, arg_taints, loc, Some(receiver_taint))
+    None => ()
+  }
+  let result = ctx.result_taint(candidates, callee, arg_taints, loc)
+  TaintInfo::union(result, receiver_taint)
+}
+
+///|
+/// | Evaluates an expression and returns the taint it carries.
+pub fn Ctx::eval(ctx : Ctx, e : Expr) -> TaintInfo {
+  match e {
+    Apply(func~, args~, loc~) => ctx.eval_apply(func, args, loc)
+    DotApply(
+      self=receiver,
+      method_name=method_value,
+      args~,
+      return_self=_,
+      loc~,
+    ) => ctx.eval_dot_apply(receiver, method_value, args, loc)
+    Ident(id~, loc=_) => ctx.lookup_var(id)
+    Constant(c=_, loc=_) => TaintInfo::empty()
+    Interp(elems~, loc=_) => ctx.eval_interp(elems)
+    BytesInterp(elems~, loc=_) => ctx.eval_interp(elems)
+    MultilineString(elems~, loc=_) => {
+      let mut result = TaintInfo::empty()
+      for elem in elems {
+        match elem {
+          MultilineStringElem::String(_) => ()
+          MultilineStringElem::Interp(interps) =>
+            result = TaintInfo::union(result, ctx.eval_interp(interps))
+        }
+      }
+      result
+    }
+    Infix(op=_, lhs~, rhs~, loc=_) =>
+      TaintInfo::union(ctx.eval(lhs), ctx.eval(rhs))
+    Unary(op=_, expr~, loc=_) => ctx.eval(expr)
+    Array(exprs~, is_iter=_, loc=_) => {
+      let mut result = TaintInfo::empty()
+      for expr in exprs {
+        result = TaintInfo::union(result, ctx.eval(expr))
+      }
+      result
+    }
+    ArraySpread(elems~, is_iter=_, loc=_) => {
+      let mut result = TaintInfo::empty()
+      for elem in elems {
+        match elem {
+          SpreadableElem::Regular(expr) =>
+            result = TaintInfo::union(result, ctx.eval(expr))
+          SpreadableElem::Spread(expr~, loc=_) =>
+            result = TaintInfo::union(result, ctx.eval(expr))
+        }
+      }
+      result
+    }
+    ArrayGet(array~, index=_, loc=_) => ctx.eval(array)
+    ArrayGetSlice(array~, start_index=_, end_index=_, index_loc=_, loc=_) =>
+      ctx.eval(array)
+    ArraySet(array~, index=_, value~, loc=_) => {
+      let array_taint = ctx.eval(array)
+      let value_taint = ctx.eval(value)
+      ctx.record_field_taint(array, value_taint)
+      TaintInfo::union(array_taint, value_taint)
+    }
+    ArrayAugmentedSet(op=_, array~, index=_, value~, loc=_) => {
+      let array_taint = ctx.eval(array)
+      let value_taint = ctx.eval(value)
+      ctx.record_field_taint(array, value_taint)
+      TaintInfo::union(array_taint, value_taint)
+    }
+    Constraint(expr~, ty=_, loc=_) => ctx.eval(expr)
+    Constr(constr=_, loc=_) => TaintInfo::empty()
+    LabelledBlock(label=_, body~, loc=_) => ctx.eval(body)
+    While(loop_cond~, loop_body~, while_else~, label=_, loc=_) => {
+      ignore(ctx.eval(loop_cond))
+      let saved = ctx.env
+      ctx.env = Env::copy(saved)
+      ignore(ctx.eval(loop_body))
+      let after = ctx.env
+      ctx.env = Env::merge(saved, after)
+      match while_else {
+        Some(e) => ctx.eval(e)
+        None => TaintInfo::empty()
+      }
+    }
+    Function(func=_, loc=_) => TaintInfo::empty()
+    If(cond~, ifso~, ifnot~, loc=_) => {
+      ignore(ctx.eval(cond))
+      let saved = ctx.env
+      ctx.env = Env::copy(saved)
+      let then_taint = ctx.eval(ifso)
+      let then_env = ctx.env
+      ctx.env = Env::copy(saved)
+      let else_taint = match ifnot {
+        Some(e) => ctx.eval(e)
+        None => TaintInfo::empty()
+      }
+      let else_env = ctx.env
+      ctx.env = Env::merge(then_env, else_env)
+      TaintInfo::union(then_taint, else_taint)
+    }
+    Guard(cond~, otherwise=_, body~, exclamation=_, guard_loc=_, loc=_) => {
+      let cond_taint = ctx.eval(cond)
+      TaintInfo::union(cond_taint, ctx.eval(body))
+    }
+    Is(expr~, pat=_, loc=_) => ctx.eval(expr)
+    RegexMatch(expr~, pat=_, bindings=_, loc=_) => ctx.eval(expr)
+    Defer(expr~, body~, loc=_) =>
+      TaintInfo::union(ctx.eval(expr), ctx.eval(body))
+    ErrDefer(expr~, body~, loc=_) =>
+      TaintInfo::union(ctx.eval(expr), ctx.eval(body))
+    LetFn(name~, func~, body~, loc=_) => {
+      ctx.analyzer.note_local_function(name.name, func)
+      ctx.env = Env::copy(ctx.env)
+      Env::set(ctx.env, name.name, TaintInfo::empty())
+      ctx.eval(body)
+    }
+    LetAnd(bindings~, body~, loc=_) => {
+      for binding in bindings {
+        let (binder, _, func) = binding
+        ctx.analyzer.note_local_function(binder.name, func)
+      }
+      ctx.eval(body)
+    }
+    Let(pattern~, expr~, body~, loc~) => {
+      let taint = ctx.eval(expr)
+      ctx.bind_pattern(pattern, taint.with_step(loc))
+      ctx.eval(body)
+    }
+    Sequence(exprs~, last_expr~, loc=_) => {
+      for expr in exprs {
+        ignore(ctx.eval(expr))
+      }
+      ctx.eval(last_expr)
+    }
+    Tuple(exprs~, loc=_) => {
+      let mut result = TaintInfo::empty()
+      for expr in exprs {
+        result = TaintInfo::union(result, ctx.eval(expr))
+      }
+      result
+    }
+    Record(type_name=_, fields~, trailing=_, loc=_) => {
+      let mut result = TaintInfo::empty()
+      for field in fields {
+        result = TaintInfo::union(result, ctx.eval(field.expr))
+      }
+      result
+    }
+    RecordUpdate(type_name=_, record~, fields~, loc=_) => {
+      let mut result = ctx.eval(record)
+      for field in fields {
+        result = TaintInfo::union(result, ctx.eval(field.expr))
+      }
+      result
+    }
+    Field(record~, accessor~, loc=_) => {
+      let record_taint = ctx.eval(record)
+      match accessor {
+        Accessor::Label(label) =>
+          TaintInfo::union(record_taint, ctx.field_taint(record, label.name))
+        _ => record_taint
+      }
+    }
+    Method(type_name=_, method_name=_, loc=_) => TaintInfo::empty()
+    As(expr~, trait_=_, loc=_) => ctx.eval(expr)
+    Mutate(record~, accessor=_, field~, augmented_by=_, loc=_) => {
+      let record_taint = ctx.eval(record)
+      let field_taint = ctx.eval(field)
+      ctx.record_field_taint(record, field_taint)
+      TaintInfo::union(record_taint, field_taint)
+    }
+    Match(expr~, cases~, match_loc=_, loc=_) => ctx.eval_match(expr, cases)
+    LexScan(streaming=_, strategy=_, expr~, match_loc=_, cases=_, loc=_) =>
+      ctx.eval(expr)
+    LetMut(binder~, ty=_, expr~, body~, loc=_) => {
+      let taint = ctx.eval(expr)
+      Env::set(ctx.env, binder.name, taint)
+      ctx.eval(body)
+    }
+    Pipe(lhs~, rhs~, loc=_) => TaintInfo::union(ctx.eval(lhs), ctx.eval(rhs))
+    RevPipe(lhs~, rhs~, loc=_) => TaintInfo::union(ctx.eval(lhs), ctx.eval(rhs))
+    Assign(var_~, expr~, augmented_by~, loc~) => {
+      let taint = ctx.eval(expr)
+      let name = var_name(var_)
+      let new_taint = match augmented_by {
+        Some(_) => TaintInfo::union(Env::get(ctx.env, name), taint)
+        None => taint
+      }
+      Env::set(ctx.env, name, new_taint.with_step(loc))
+      new_taint
+    }
+    Hole(loc=_, kind=_) => TaintInfo::empty()
+    Return(return_value~, loc=_) => {
+      let taint = match return_value {
+        Some(value) => ctx.eval(value)
+        None => TaintInfo::empty()
+      }
+      ctx.return_taint = TaintInfo::union(ctx.return_taint, taint)
+      taint
+    }
+    Raise(err_value~, loc=_) => ctx.eval(err_value)
+    Quantifier(kind=_, binder=_, binder_ty=_, body~, loc=_) => ctx.eval(body)
+    Implies(lhs~, rhs~, loc=_) => TaintInfo::union(ctx.eval(lhs), ctx.eval(rhs))
+    ProofAssert(expr~, loc=_) => ctx.eval(expr)
+    ProofLet(binder=_, expr~, loc=_) => ctx.eval(expr)
+    Unit(loc=_, faked=_) => TaintInfo::empty()
+    Break(arg=_, label=_, loc=_) => TaintInfo::empty()
+    Continue(args~, label=_, loc=_) => {
+      let mut result = TaintInfo::empty()
+      for arg in args {
+        result = TaintInfo::union(result, ctx.eval(arg))
+      }
+      result
+    }
+    For(
+      binders~,
+      condition~,
+      continue_block~,
+      body~,
+      for_else~,
+      where_clause=_,
+      label=_,
+      loc=_,
+    ) => {
+      for binder in binders {
+        let (binder_name, init) = binder
+        let taint = ctx.eval(init)
+        Env::set(ctx.env, binder_name.name, taint)
+      }
+      match condition {
+        Some(cond) => ignore(ctx.eval(cond))
+        None => ()
+      }
+      for binder in continue_block {
+        let (binder_name, init) = binder
+        let taint = ctx.eval(init)
+        Env::set(ctx.env, binder_name.name, taint)
+      }
+      let saved = ctx.env
+      ctx.env = Env::copy(saved)
+      ignore(ctx.eval(body))
+      let after = ctx.env
+      ctx.env = Env::merge(saved, after)
+      match for_else {
+        Some(e) => ctx.eval(e)
+        None => TaintInfo::empty()
+      }
+    }
+    ForEach(
+      patterns~,
+      expr~,
+      init~,
+      continue_block~,
+      body~,
+      else_block~,
+      where_clause=_,
+      label=_,
+      loc=_,
+    ) => {
+      let taint = ctx.eval(expr)
+      for pattern in patterns {
+        ctx.bind_pattern(pattern, taint)
+      }
+      for binder in init {
+        let (binder_name, init_expr) = binder
+        let init_taint = ctx.eval(init_expr)
+        Env::set(ctx.env, binder_name.name, init_taint)
+      }
+      for binder in continue_block {
+        let (binder_name, init_expr) = binder
+        let init_taint = ctx.eval(init_expr)
+        Env::set(ctx.env, binder_name.name, init_taint)
+      }
+      let saved = ctx.env
+      ctx.env = Env::copy(saved)
+      ignore(ctx.eval(body))
+      let after = ctx.env
+      ctx.env = Env::merge(saved, after)
+      match else_block {
+        Some(e) => ctx.eval(e)
+        None => TaintInfo::empty()
+      }
+    }
+    Try(
+      body~,
+      catch_=catch_cases,
+      try_else=_,
+      has_try=_,
+      try_loc=_,
+      catch_loc=_,
+      else_loc=_,
+      loc=_,
+    ) => {
+      let body_taint = ctx.eval(body)
+      let saved = ctx.env
+      let mut merged = Env::copy(saved)
+      for branch in catch_cases {
+        ctx.env = Env::copy(saved)
+        ctx.bind_pattern(branch.pattern, TaintInfo::empty())
+        match branch.guard_ {
+          Some(guard_cond) => ignore(ctx.eval(guard_cond))
+          None => ()
+        }
+        ignore(ctx.eval(branch.body))
+        merged = Env::merge(merged, ctx.env)
+      }
+      ctx.env = merged
+      body_taint
+    }
+    ListComprehension(kind~, guard_~, body~, is_iter=_, loc=_) => {
+      let mut result = ctx.eval(body)
+      match guard_ {
+        Some(g) => result = TaintInfo::union(result, ctx.eval(g))
+        None => ()
+      }
+      match kind {
+        ListComprehensionKind::Foreach(patterns~, expr~, init~, continue_block~) => {
+          let taint = ctx.eval(expr)
+          for pattern in patterns {
+            ctx.bind_pattern(pattern, taint)
+          }
+          for binder in init {
+            let (binder_name, init_expr) = binder
+            Env::set(ctx.env, binder_name.name, ctx.eval(init_expr))
+          }
+          for binder in continue_block {
+            let (binder_name, init_expr) = binder
+            Env::set(ctx.env, binder_name.name, ctx.eval(init_expr))
+          }
+        }
+        ListComprehensionKind::For(
+          binders~,
+          condition~,
+          continue_block~,
+          for_loc=_,
+        ) => {
+          for binder in binders {
+            let (binder_name, init) = binder
+            Env::set(ctx.env, binder_name.name, ctx.eval(init))
+          }
+          match condition {
+            Some(cond) => ignore(ctx.eval(cond))
+            None => ()
+          }
+          for binder in continue_block {
+            let (binder_name, init) = binder
+            Env::set(ctx.env, binder_name.name, ctx.eval(init))
+          }
+        }
+      }
+      result
+    }
+    TryOperator(body~, kind=_, try_loc=_, loc=_) => ctx.eval(body)
+    Map(elems~, loc=_) => {
+      let mut result = TaintInfo::empty()
+      for elem in elems {
+        result = TaintInfo::union(result, ctx.eval(elem.expr))
+      }
+      result
+    }
+    Group(expr~, group=_, loc=_) => ctx.eval(expr)
+    TemplateWriting(expr~, template=_, is_conditional=_, loc=_) =>
+      ctx.eval(expr)
+    StaticAssert(asserts=_, body=body_) => ctx.eval(body_)
+  }
+}
+
+///|
+/// | Evaluates the interpolated parts of a string.
+fn Ctx::eval_interp(ctx : Ctx, elems : @list.List[InterpElem]) -> TaintInfo {
+  let mut result = TaintInfo::empty()
+  for elem in elems {
+    match elem {
+      InterpElem::Literal(repr=_, loc=_) => ()
+      InterpElem::Expr(expr~, loc=_) =>
+        result = TaintInfo::union(result, ctx.eval(expr))
+      InterpElem::Source(source) =>
+        result = TaintInfo::union(result, ctx.lookup_source(source.source))
+    }
+  }
+  result
+}
+
+///|
+/// | The taint of a variable referenced by an interpolated source.
+fn Ctx::lookup_source(ctx : Ctx, source : String) -> TaintInfo {
+  match source.find(".") {
+    Some(index) => Env::get(ctx.env, source[:index].to_owned())
+    None => Env::get(ctx.env, source)
+  }
+}
+
+///|
+/// | Evaluates a `match` expression. The taint of every branch is merged back
+/// into the environment.
+fn Ctx::eval_match(
+  ctx : Ctx,
+  scrutinee : Expr,
+  cases : @list.List[Case],
+) -> TaintInfo {
+  let scrutinee_taint = ctx.eval(scrutinee)
+  let saved = ctx.env
+  let mut merged = Env::copy(saved)
+  let mut result = TaintInfo::empty()
+  for branch in cases {
+    ctx.env = Env::copy(saved)
+    ctx.bind_pattern(branch.pattern, scrutinee_taint)
+    match branch.guard_ {
+      Some(guard_cond) => ignore(ctx.eval(guard_cond))
+      None => ()
+    }
+    let taint = ctx.eval(branch.body)
+    result = TaintInfo::union(result, taint)
+    merged = Env::merge(merged, ctx.env)
+  }
+  ctx.env = merged
+  result
+}
+
+///|
+/// | The taint of a variable reference.
+pub fn Ctx::lookup_var(ctx : Ctx, v : Var) -> TaintInfo {
+  match v.name {
+    LongIdent::Ident(name~) => Env::get(ctx.env, name)
+    LongIdent::Dot(pkg~, id=name) => {
+      let qualified = "\{pkg}.\{name}"
+      match ctx.env.vars.get(qualified) {
+        Some(t) => t
+        None => Env::get(ctx.env, name)
+      }
+    }
+  }
+}
+
+///|
+/// | The taint of a field of a record.
+pub fn Ctx::field_taint(ctx : Ctx, record : Expr, field : String) -> TaintInfo {
+  match record {
+    Ident(id~, loc=_) => {
+      let name = var_name(id)
+      Env::get(ctx.env, "\{name}.\{field}")
+    }
+    _ => TaintInfo::empty()
+  }
+}
+
+///|
+/// | Records the taint of a field or of an element of a mutable container.
+pub fn Ctx::record_field_taint(
+  ctx : Ctx,
+  target : Expr,
+  taint : TaintInfo,
+) -> Unit {
+  match target {
+    Ident(id~, loc=_) => {
+      let name = var_name(id)
+      let existing = Env::get(ctx.env, name)
+      Env::set(ctx.env, name, TaintInfo::union(existing, taint))
+    }
+    _ => ()
+  }
+}
+
+///|
+/// | Binds every variable of a pattern to the taint of the matched value.
+pub fn Ctx::bind_pattern(
+  ctx : Ctx,
+  pattern : Pattern,
+  taint : TaintInfo,
+) -> Unit {
+  match pattern {
+    Pattern::Var(binder) => Env::set(ctx.env, binder.name, taint)
+    Pattern::Alias(pat~, alias_=alias_name, loc=_) => {
+      Env::set(ctx.env, alias_name.name, taint)
+      ctx.bind_pattern(pat, taint)
+    }
+    Pattern::Tuple(pats~, loc=_) =>
+      for pat in pats {
+        ctx.bind_pattern(pat, taint)
+      }
+    Pattern::Array(pats=ArrayPatterns::Closed(items), loc=_) =>
+      for item in items {
+        match item {
+          ArrayPattern::Pattern(pat) => ctx.bind_pattern(pat, taint)
+          _ => ()
+        }
+      }
+    Pattern::Array(pats=ArrayPatterns::Open(items, _, _), loc=_) =>
+      for item in items {
+        match item {
+          ArrayPattern::Pattern(pat) => ctx.bind_pattern(pat, taint)
+          _ => ()
+        }
+      }
+    Pattern::Record(fields~, is_closed=_, loc=_) =>
+      for field in fields {
+        ctx.bind_pattern(field.pattern, taint)
+      }
+    Pattern::Constr(constr=_, args~, is_open=_, ..) =>
+      match args {
+        Some(items) =>
+          for item in items {
+            ctx.bind_pattern(item.pat, taint)
+          }
+        None => ()
+      }
+    Pattern::Or(pat1~, pat2~, loc=_) => {
+      ctx.bind_pattern(pat1, taint)
+      ctx.bind_pattern(pat2, taint)
+    }
+    Pattern::With(pat~, bindings=_, loc=_) => ctx.bind_pattern(pat, taint)
+    Pattern::Constraint(pat~, ty=_, loc=_) => ctx.bind_pattern(pat, taint)
+    Pattern::SpecialConstr(binder~, args=_, loc=_) =>
+      Env::set(ctx.env, binder.name, taint)
+    _ => ()
+  }
+}

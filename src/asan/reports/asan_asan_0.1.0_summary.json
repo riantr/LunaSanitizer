@@ -1,0 +1,23 @@
+{
+  "module": "asan/asan",
+  "version": "0.1.0",
+  "report": "reports/asan_asan_0.1.0.md",
+  "files": 24,
+  "functions": 592,
+  "statements": 4150,
+  "unsupported_statements": 1064,
+  "trace_events": 4838,
+  "steps": 267,
+  "elapsed_ms": 105,
+  "dead_code": 6,
+  "unreachable": 1,
+  "infinite_loop": 1,
+  "taint_sinks": 0,
+  "range_vars": 2,
+  "level": 1,
+  "abstract_findings": 0,
+  "vcs_proved": 0,
+  "vcs_failed": 0,
+  "vcs_unknown": 0,
+  "slices": 0
+}

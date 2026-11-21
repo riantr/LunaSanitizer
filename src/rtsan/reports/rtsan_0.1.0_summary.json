@@ -1,0 +1,12 @@
+{
+  "module": "rtsan/rtsan",
+  "version": "0.1.0",
+  "target": "native",
+  "pid": 45848,
+  "violations": 7,
+  "reports": 7,
+  "by_kind": {
+    "unsafe-library-call": 6,
+    "blocking-call": 1
+  }
+}

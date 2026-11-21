@@ -1,0 +1,25 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "riantr/moonbit_sanitizer/src/dataflowsanitizer/cli"
+
+// Values
+pub fn parse_options(Array[String]) -> Options
+
+pub fn program_arguments() -> Array[String]
+
+pub fn run() -> Int32
+
+pub fn usage() -> String
+
+// Errors
+
+// Types and methods
+pub(all) struct Options {
+  mut path : String
+  mut config : String?
+  mut as_json : Bool
+  mut help : Bool
+}
+
+// Type aliases
+
+// Traits

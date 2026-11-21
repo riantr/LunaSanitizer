@@ -1,0 +1,936 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "riantr/moonbit_sanitizer/src/asan"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub const ALLOCATOR_SIZE : Int64 = 0x40000000000
+
+pub const ALLOCATOR_SPACE : Int64 = 0x600000000000
+
+pub const ALLOCA_LEFT_MAGIC : Int32 = 0xca
+
+pub const ALLOCA_REDZONE_SIZE : Int64 = 32
+
+pub const ALLOCA_RIGHT_MAGIC : Int32 = 0xcb
+
+pub const ARRAY_COOKIE_MAGIC : Int32 = 0xac
+
+pub const ARRAY_COOKIE_SIZE : Int64 = 16
+
+pub const CONTAINER_OVERFLOW_MAGIC : Int32 = 0xfc
+
+pub const DEFAULT_SHADOW_OFFSET : Int64 = 0x7fff8000
+
+pub const GLOBAL_REDZONE_MAGIC : Int32 = 0xf9
+
+pub const HEAP_FREE_MAGIC : Int32 = 0xfd
+
+pub const HEAP_LEFT_REDZONE_MAGIC : Int32 = 0xfa
+
+pub const HEAP_RIGHT_REDZONE_MAGIC : Int32 = 0xfb
+
+pub const HIGH_MEM_BEG : Int64 = 0x10007fff8000
+
+pub const HIGH_MEM_END : Int64 = 0x7fffffffffff
+
+pub const HIGH_SHADOW_BEG : Int64 = 0x02008fff7000
+
+pub const HIGH_SHADOW_END : Int64 = 0x10007fff7fff
+
+pub const INITIALIZATION_ORDER_MAGIC : Int32 = 0xf6
+
+pub const INTERNAL_HEAP_MAGIC : Int32 = 0xfe
+
+pub const INTRA_OBJECT_REDZONE_MAGIC : Int32 = 0xbb
+
+pub const LOW_MEM_BEG : Int64 = 0x000000000000
+
+pub const LOW_MEM_END : Int64 = 0x00007fff7fff
+
+pub const LOW_SHADOW_BEG : Int64 = 0x00007fff8000
+
+pub const LOW_SHADOW_END : Int64 = 0x00008fff6fff
+
+pub const MAX_ALLOWED_MALLOC_SIZE : Int64 = 1099511627776
+
+pub const MAX_CLASS_SIZE : Int64 = 131072
+
+pub const NUM_SIZE_CLASSES : Int32 = 88
+
+pub const SHADOW_ADDRESSABLE : Int32 = 0x00
+
+pub const SHADOW_GAP_BEG : Int64 = 0x00008fff7000
+
+pub const SHADOW_GAP_END : Int64 = 0x02008fff6fff
+
+pub const SHADOW_GRANULARITY : Int64 = 8
+
+pub const SHADOW_SCALE : Int32 = 3
+
+pub const STACK_AFTER_RETURN_MAGIC : Int32 = 0xf5
+
+pub const STACK_AFTER_SCOPE_MAGIC : Int32 = 0xf8
+
+pub const STACK_LEFT_REDZONE_MAGIC : Int32 = 0xf1
+
+pub const STACK_MID_REDZONE_MAGIC : Int32 = 0xf2
+
+pub const STACK_PARTIAL_REDZONE_MAGIC : Int32 = 0xf4
+
+pub const STACK_RIGHT_REDZONE_MAGIC : Int32 = 0xf3
+
+pub const USER_POISONED_MAGIC : Int32 = 0xf7
+
+pub fn __asan_addr_is_in_fake_stack(Int64, Int64) -> Int32
+
+pub fn __asan_address_is_poisoned(Int64) -> Bool
+
+pub fn __asan_after_dynamic_init() -> Unit
+
+pub fn __asan_alloca_poison(Int64, Int64) -> Unit
+
+pub fn __asan_allocas_unpoison(Int64, Int64) -> Unit
+
+pub fn __asan_at_exit() -> Unit raise AsanError
+
+pub fn __asan_before_dynamic_init(String) -> Unit
+
+pub fn __asan_describe_address(Int64) -> String
+
+pub fn __asan_get_alloc_stack(Int64, Int32) -> (Array[Frame], Int32)
+
+pub fn __asan_get_current_fake_stack() -> Int64
+
+pub fn __asan_get_current_thread_id() -> Int32
+
+pub fn __asan_get_free_stack(Int64, Int32) -> (Array[Frame], Int32)
+
+pub fn __asan_get_shadow_address(Int64) -> Int64
+
+pub fn __asan_handle_no_return() -> Unit
+
+pub fn __asan_init() -> Unit raise OptionsError
+
+pub fn __asan_load1(Int64) -> Int32 raise AsanError
+
+pub fn __asan_load16(Int64) -> Int64 raise AsanError
+
+pub fn __asan_load2(Int64) -> Int32 raise AsanError
+
+pub fn __asan_load4(Int64) -> Int32 raise AsanError
+
+pub fn __asan_load8(Int64) -> Int64 raise AsanError
+
+pub fn __asan_loadN(Int64, Int64) -> FixedArray[Byte] raise AsanError
+
+pub fn __asan_memcpy(Int64, Int64, Int64) -> Int64 raise AsanError
+
+pub fn __asan_memmove(Int64, Int64, Int64) -> Int64 raise AsanError
+
+pub fn __asan_memset(Int64, Int32, Int64) -> Int64 raise AsanError
+
+pub fn __asan_option_detect_stack_use_after_return() -> Int32
+
+pub fn __asan_poison_memory_region(Int64, Int64) -> Unit
+
+pub fn __asan_poison_stack_memory(Int64, Int64) -> Unit
+
+pub fn __asan_print_shadow_memory(Int64) -> String
+
+pub fn __asan_region_is_poisoned(Int64, Int64) -> Int64
+
+pub fn __asan_register_globals(Array[GlobalSpec]) -> Array[GlobalDesc] raise AsanError
+
+pub fn __asan_report_load1(Int64) -> Unit raise AsanError
+
+pub fn __asan_report_load16(Int64) -> Unit raise AsanError
+
+pub fn __asan_report_load2(Int64) -> Unit raise AsanError
+
+pub fn __asan_report_load4(Int64) -> Unit raise AsanError
+
+pub fn __asan_report_load8(Int64) -> Unit raise AsanError
+
+pub fn __asan_report_loadN(Int64, Int32) -> Unit raise AsanError
+
+pub fn __asan_report_store1(Int64) -> Unit raise AsanError
+
+pub fn __asan_report_store16(Int64) -> Unit raise AsanError
+
+pub fn __asan_report_store2(Int64) -> Unit raise AsanError
+
+pub fn __asan_report_store4(Int64) -> Unit raise AsanError
+
+pub fn __asan_report_store8(Int64) -> Unit raise AsanError
+
+pub fn __asan_report_storeN(Int64, Int32) -> Unit raise AsanError
+
+pub fn __asan_set_death_callback(() -> Unit) -> Unit
+
+pub fn __asan_set_error_report_callback((ErrorReport) -> Unit) -> Unit
+
+pub fn __asan_set_shadow_00(Int64, Int64) -> Unit
+
+pub fn __asan_set_shadow_f1(Int64, Int64) -> Unit
+
+pub fn __asan_set_shadow_f2(Int64, Int64) -> Unit
+
+pub fn __asan_set_shadow_f3(Int64, Int64) -> Unit
+
+pub fn __asan_set_shadow_f5(Int64, Int64) -> Unit
+
+pub fn __asan_set_shadow_f8(Int64, Int64) -> Unit
+
+pub fn __asan_set_shadow_fa(Int64, Int64) -> Unit
+
+pub fn __asan_set_shadow_fb(Int64, Int64) -> Unit
+
+pub fn __asan_set_shadow_fd(Int64, Int64) -> Unit
+
+pub fn __asan_stack_free_n(Int64, Int64) -> Unit
+
+pub fn __asan_stack_malloc_0(Int64) -> Int64
+
+pub fn __asan_stack_malloc_1(Int64) -> Int64
+
+pub fn __asan_stack_malloc_2(Int64) -> Int64
+
+pub fn __asan_stack_malloc_3(Int64) -> Int64
+
+pub fn __asan_stack_malloc_n(Int32, Int64) -> Int64
+
+pub fn __asan_store1(Int64, Int32) -> Unit raise AsanError
+
+pub fn __asan_store16(Int64, Int64) -> Unit raise AsanError
+
+pub fn __asan_store2(Int64, Int32) -> Unit raise AsanError
+
+pub fn __asan_store4(Int64, Int32) -> Unit raise AsanError
+
+pub fn __asan_store8(Int64, Int64) -> Unit raise AsanError
+
+pub fn __asan_storeN(Int64, FixedArray[Byte]) -> Unit raise AsanError
+
+pub fn __asan_unpoison_memory_region(Int64, Int64) -> Unit
+
+pub fn __asan_unpoison_stack_memory(Int64, Int64) -> Unit
+
+pub fn __asan_unregister_globals(Int64) -> Unit
+
+pub fn __asan_version_mismatch_check_v6() -> Int32
+
+pub fn __lsan_disable() -> Unit
+
+pub fn __lsan_do_leak_check() -> LeakReport raise AsanError
+
+pub fn __lsan_do_recoverable_leak_check() -> Int32 raise AsanError
+
+pub fn __lsan_enable() -> Unit
+
+pub fn __lsan_ignore_interceptors() -> Unit
+
+pub fn __lsan_is_turned_off() -> Bool
+
+pub fn __lsan_register_root_region(Int64, Int64) -> Unit
+
+pub fn __lsan_unignore_interceptors() -> Unit
+
+pub fn __lsan_unregister_root_region(Int64, Int64) -> Unit
+
+pub fn __sanitizer_annotate_contiguous_container(Int64, Int64, Int64, Int64) -> Unit raise AsanError
+
+pub fn __sanitizer_annotate_double_ended_contiguous_container(Int64, Int64, Int64, Int64, Int64, Int64) -> Unit raise AsanError
+
+pub fn __sanitizer_contiguous_container_find_bad_address(Int64, Int64, Int64) -> Int64
+
+pub fn __sanitizer_finish_switch_fiber(Int64, Int64, Int64) -> Unit
+
+pub fn __sanitizer_get_allocated_size(Int64) -> Int64
+
+pub fn __sanitizer_get_ownership(Int64) -> Bool
+
+pub fn __sanitizer_poison_intra_object_region(Int64, Int64) -> Unit
+
+pub fn __sanitizer_print_memory_profile() -> String
+
+pub fn __sanitizer_print_stack_trace() -> String
+
+pub fn __sanitizer_set_report_path(String) -> Unit
+
+pub fn __sanitizer_start_switch_fiber(Int64, Int64, Int64) -> Unit
+
+pub fn __sanitizer_unpoison_intra_object_region(Int64, Int64) -> Unit
+
+pub fn asan_calloc(Int64, Int64) -> Int64 raise AsanError
+
+pub fn asan_free(Int64) -> Unit raise AsanError
+
+pub fn asan_malloc(Int64) -> Int64 raise AsanError
+
+pub fn asan_realloc(Int64, Int64) -> Int64 raise AsanError
+
+pub fn bug_kind_of_shadow(Int32) -> BugKind
+
+pub fn describe_shadow_value(Int32) -> String
+
+pub fn hex(Int64) -> String
+
+pub fn is_app_memory(Int64) -> Bool
+
+pub fn is_shadow_gap(Int64) -> Bool
+
+pub fn mem_to_shadow(Int64) -> Int64
+
+pub fn native_memory_available() -> Bool
+
+pub fn round_down_to(Int64, Int64) -> Int64
+
+pub fn round_up_to(Int64, Int64) -> Int64
+
+pub fn runtime() -> Runtime
+
+pub fn shadow_legend() -> Array[String]
+
+pub fn shadow_to_mem(Int64) -> Int64
+
+pub fn size_class_capacity(Int32) -> Int64
+
+pub fn size_class_id(Int64) -> Int32
+
+// Errors
+pub(all) suberror AsanError {
+  AsanError(ErrorReport)
+}
+
+pub(all) suberror OptionsError {
+  OptionsError(String)
+}
+
+// Types and methods
+#derive(Eq, Show, @debug.Debug)
+pub(all) enum AccessKind {
+  Read
+  Write
+  Unknown
+}
+pub fn AccessKind::to_string(Self) -> String
+
+#derive(Eq, Show, @debug.Debug)
+pub(all) enum AllocKind {
+  Malloc
+  Calloc
+  Realloc
+  New
+  NewArray
+  Mmap
+  Stack
+  Global
+  External
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum BugKind {
+  HeapBufferOverflow
+  HeapBufferUnderflow
+  HeapUseAfterFree
+  StackBufferOverflow
+  StackBufferUnderflow
+  StackUseAfterReturn
+  StackUseAfterScope
+  GlobalBufferOverflow
+  DynamicStackBufferOverflow
+  ContainerOverflow
+  IntraObjectOverflow
+  UseAfterPoison
+  InitializationOrderFiasco
+  AllocDeallocMismatch
+  NewDeleteTypeMismatch
+  DoubleFree
+  InvalidFree
+  InvalidAllocationSize
+  InvalidAlignedAlloc
+  CallocOverflow
+  OutOfMemory
+  MemcpyParamOverlap
+  StrncatParamOverlap
+  StringPlusMem
+  NegativeSizeParam
+  InvalidPointerPair
+  Segv
+  StackOverflow
+  UnknownCrash
+  DirectLeak
+  IndirectLeak
+  OdrViolation
+}
+pub fn BugKind::name(Self) -> String
+
+#derive(@debug.Debug)
+pub(all) struct Chunk {
+  alloc_beg : Int64
+  user_beg : Int64
+  user_size : Int64
+  rounded_size : Int64
+  alloc_end : Int64
+  rz_size : Int64
+  alignment : Int64
+  alloc_kind : AllocKind
+  mut state : ChunkState
+  alloc_stack : Array[Frame]
+  mut free_stack : Array[Frame]?
+  tid : Int32
+  has_array_cookie : Bool
+  mut container_beg : Int64?
+  mut container_end : Int64?
+  mut realloc_from : Int64?
+}
+pub fn Chunk::contains(Self, Int64) -> Bool
+pub fn Chunk::contains_user(Self, Int64) -> Bool
+pub fn Chunk::total_size(Self) -> Int64
+
+#derive(Eq, Show, @debug.Debug)
+pub(all) enum ChunkState {
+  Allocated
+  Quarantined
+  Freed
+}
+
+#derive(Eq, Show, @debug.Debug)
+pub(all) enum DeallocKind {
+  Free
+  Delete
+  DeleteArray
+  Munmap
+  StackReturn
+  ScopeExit
+  GlobalUnregister
+}
+
+#derive(@debug.Debug)
+pub(all) struct ErrorReport {
+  kind : BugKind
+  addr : Int64
+  access_size : Int32
+  access : AccessKind
+  pc : Int64
+  bp : Int64
+  sp : Int64
+  tid : Int32
+  thread_name : String
+  stack : Array[Frame]
+  alloc_stack : Array[Frame]?
+  free_stack : Array[Frame]?
+  address_description : String
+  shadow_lines : Array[String]
+  extra : Array[String]
+  text : String
+}
+
+pub struct FakeStack {
+  pools : Map[Int32, Array[Int64]]
+  live : Array[Int64]
+  base : Int64
+  size_log : Int32
+  mut next_slot : Int64
+}
+pub fn FakeStack::new(Int64, Int32) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Frame {
+  pc : Int64
+  function : String
+  file : String
+  line : Int32
+  column : Int32
+  module : String
+}
+pub fn Frame::render(Self) -> String
+
+#derive(@debug.Debug)
+pub(all) struct GlobalDesc {
+  name : String
+  module : String
+  beg : Int64
+  size : Int64
+  region_beg : Int64
+  region_end : Int64
+  file : String
+  line : Int32
+  mut initialized : Bool
+  mut registered : Bool
+}
+
+#derive(@debug.Debug)
+pub(all) struct GlobalSpec {
+  name : String
+  module : String
+  size : Int64
+  file : String
+  line : Int32
+}
+
+#derive(@debug.Debug)
+pub(all) struct LeakRecord {
+  addr : Int64
+  size : Int32
+  direct : Bool
+  stack : Array[Frame]
+  ref_count : Int32
+}
+
+#derive(@debug.Debug)
+pub(all) struct LeakReport {
+  leaks : Array[LeakRecord]
+  total_bytes : Int32
+  direct_bytes : Int32
+  indirect_bytes : Int32
+  suppressed_bytes : Int32
+  text : String
+}
+
+#derive(@debug.Debug)
+pub(all) struct LocalDesc {
+  name : String
+  beg : Int64
+  size : Int64
+  mut in_scope : Bool
+}
+
+#derive(Eq, Show, @debug.Debug)
+pub(all) enum MemoryMode {
+  Portable
+  Native
+}
+
+#derive(@debug.Debug)
+pub(all) struct Options {
+  mut quarantine_size_mb : Int32
+  mut thread_local_quarantine_size_kb : Int32
+  mut redzone : Int32
+  mut max_redzone : Int32
+  mut halt_on_error : Bool
+  mut abort_on_error : Bool
+  mut detect_leaks : Bool
+  mut leak_check_at_exit : Bool
+  mut allocator_may_return_null : Bool
+  mut allow_user_segv_handler : Bool
+  mut use_sigaltstack : Bool
+  mut detect_stack_use_after_return : Bool
+  mut detect_stack_use_after_scope : Bool
+  mut check_initialization_order : Bool
+  mut strict_init_order : Bool
+  mut detect_invalid_pointer_pairs : Int32
+  mut strict_string_checks : Bool
+  mut detect_odr_violation : Int32
+  mut intercept_tls_get_addr : Bool
+  mut replace_intrin : Bool
+  mut replace_str : Bool
+  mut detect_container_overflow : Bool
+  mut alloc_dealloc_mismatch : Bool
+  mut new_delete_type_mismatch : Bool
+  mut max_malloc_fill_size : Int32
+  mut malloc_fill_byte : Int32
+  mut free_fill_byte : Int32
+  mut max_free_fill_size : Int32
+  mut malloc_context_size : Int32
+  mut log_path : String
+  mut verbosity : Int32
+  mut strip_path_prefix : String
+  mut symbolize : Bool
+  mut external_symbolizer_path : String
+  mut fast_unwind_on_fatal : Bool
+  mut fast_unwind_on_check : Bool
+  mut fast_unwind_on_malloc : Bool
+  mut handle_segv : Bool
+  mut handle_sigbus : Bool
+  mut handle_sigill : Bool
+  mut handle_abort : Bool
+  mut handle_sigfpe : Bool
+  mut print_summary : Bool
+  mut print_legend : Bool
+  mut print_stats : Bool
+  mut print_module_map : Int32
+  mut print_cmdline : Bool
+  mut atexit : Bool
+  mut sleep_before_dying : Int32
+  mut sleep_after_init : Int32
+  mut mmap_limit_mb : Int32
+  mut hard_rss_limit_mb : Int32
+  mut soft_rss_limit_mb : Int32
+  mut heap_profile : Bool
+  mut unmap_shadow_on_exit : Bool
+  mut protect_shadow_gap : Bool
+  mut no_huge_pages_for_shadow : Bool
+  mut full_address_space : Bool
+  mut poison_heap : Bool
+  mut poison_stack : Bool
+  mut poison_globals : Bool
+  mut poison_partial : Bool
+  mut poison_array_cookie : Bool
+  mut allow_reexec : Bool
+  mut start_deactivated : Bool
+  mut exitcode : Int32
+  mut log_to_syslog : Bool
+  mut color : String
+  mut help : Bool
+  mut min_uar_stack_size_log : Int32
+  mut max_uar_stack_size_log : Int32
+  mut uar_noreplace : Bool
+  mut detect_leaks_suppressed : Bool
+  mut resolution : Int32
+  mut lsan_use_stacks : Bool
+  mut lsan_use_globals : Bool
+  mut lsan_use_tls : Bool
+  mut lsan_max_leaks : Int32
+  mut lsan_report_objects : Bool
+  mut lsan_exitcode : Int32
+  mut print_suppressions : Bool
+  mut leak_suppressions : Array[String]
+  mut suppressions : Array[String]
+  mut included_files : Array[String]
+}
+pub fn Options::apply(Self, String) -> Unit raise OptionsError
+pub fn Options::default() -> Self
+pub fn Options::help_text() -> String
+pub fn Options::is_suppressed(Self, BugKind) -> Bool
+pub fn Options::parse(String) -> Self raise OptionsError
+pub fn Options::quarantine_bytes(Self) -> Int64
+pub fn Options::set(Self, String, String) -> Bool raise OptionsError
+pub fn Options::thread_local_quarantine_bytes(Self) -> Int64
+pub fn Options::validate(Self) -> Unit raise OptionsError
+
+#derive(Eq, Show, @debug.Debug)
+pub(all) enum RootKind {
+  Stack
+  Globals
+  Tls
+  Registers
+  User
+}
+
+#derive(@debug.Debug)
+pub(all) struct RootRegion {
+  name : String
+  beg : Int64
+  size : Int64
+  kind : RootKind
+}
+
+pub struct Runtime {
+  mut options : Options
+  mut shadow : Shadow
+  mut mem : VirtualMemory
+  mut chunks : Map[Int64, Chunk]
+  mut user_index : Map[Int64, Int64]
+  mut sorted_begs : Array[Int64]
+  mut chunks_dirty : Bool
+  mut next_primary : Int64
+  mut next_secondary : Int64
+  mut free_lists : Map[Int64, Array[Int64]]
+  mut quarantine : Array[Chunk]
+  mut quarantine_bytes : Int64
+  mut thread_quarantine : Map[Int32, Array[Chunk]]
+  mut thread_quarantine_bytes : Map[Int32, Int64]
+  mut threads : Map[Int32, ThreadInfo]
+  mut next_unique_thread_id : Int64
+  mut frames : Array[Frame]
+  mut stack_frames : Map[Int64, StackFrameDesc]
+  mut sorted_frames : Array[Int64]
+  mut frames_dirty : Bool
+  mut fake_stacks : Map[Int32, FakeStack]
+  mut next_stack_region : Int64
+  mut globals : Map[Int64, GlobalDesc]
+  mut sorted_globals : Array[Int64]
+  mut globals_dirty : Bool
+  mut global_init_order : Array[Int64]
+  mut next_global_region : Int64
+  mut dynamic_init_running : Bool
+  mut dynamic_init_module : String
+  mut lsan_roots : Array[RootRegion]
+  mut lsan_disabled : Bool
+  mut lsan_ignore_interceptors : Int32
+  mut reports : Array[ErrorReport]
+  mut output : Array[String]
+  mut error_callback : ((ErrorReport) -> Unit)?
+  mut death_callback : (() -> Unit)?
+  mut symbols : Map[Int64, Frame]
+  mut initialized : Bool
+  mut deactivated : Bool
+  mut in_report : Bool
+  mut in_allocator : Bool
+  mut stats : Stats
+  mut last_leak_report : LeakReport?
+  mut exit_hook_ran : Bool
+}
+pub fn Runtime::add_symbol(Self, Int64, String, String, Int32, module? : String) -> Unit
+pub fn Runtime::address_is_poisoned(Self, Int64) -> Bool
+pub fn Runtime::after_dynamic_init(Self) -> Unit
+pub fn Runtime::aligned_alloc(Self, Int64, Int64) -> Int64 raise AsanError
+pub fn Runtime::alloca_poison(Self, Int64, Int64) -> Unit
+pub fn Runtime::allocas_unpoison(Self, Int64, Int64) -> Unit
+pub fn Runtime::allocate(Self, Int64, AllocKind, alignment? : Int64, zeroed? : Bool, array_cookie? : Bool) -> Int64 raise AsanError
+pub fn Runtime::allocated_size(Self, Int64) -> Int64
+pub fn Runtime::annotate_contiguous_container(Self, Int64, Int64, Int64, Int64) -> Unit raise AsanError
+pub fn Runtime::annotate_double_ended_contiguous_container(Self, Int64, Int64, Int64, Int64, Int64, Int64) -> Unit raise AsanError
+pub fn Runtime::at_exit(Self) -> Unit raise AsanError
+pub fn Runtime::bcmp(Self, Int64, Int64, Int64) -> Int32 raise AsanError
+pub fn Runtime::bcopy(Self, Int64, Int64, Int64) -> Unit raise AsanError
+pub fn Runtime::before_dynamic_init(Self, String) -> Unit
+pub fn Runtime::build_report(Self, BugKind, Int64, Int32, AccessKind, extra? : Array[String]) -> ErrorReport
+pub fn Runtime::bzero(Self, Int64, Int64) -> Unit raise AsanError
+pub fn Runtime::calloc(Self, Int64, Int64) -> Int64 raise AsanError
+pub fn Runtime::capture_fatal_stack(Self) -> Array[Frame]
+pub fn Runtime::capture_stack(Self) -> Array[Frame]
+pub fn Runtime::check_access(Self, Int64, Int32, AccessKind) -> Unit raise AsanError
+pub fn Runtime::check_global_read(Self, Int64, Int32) -> Unit raise AsanError
+pub fn Runtime::check_io_buffer(Self, Int64, Int64, AccessKind) -> Unit raise AsanError
+pub fn Runtime::check_range(Self, Int64, Int64, AccessKind) -> Unit raise AsanError
+pub fn Runtime::checked_read(Self, Int64, Int32) -> Int64 raise AsanError
+pub fn Runtime::checked_write(Self, Int64, Int32, Int64) -> Unit raise AsanError
+pub fn Runtime::chunk_at(Self, Int64) -> Chunk?
+pub fn Runtime::compute_redzone(Self, Int64) -> Int64
+pub fn Runtime::contiguous_container_find_bad_address(Self, Int64, Int64, Int64) -> Int64
+pub fn Runtime::current_bp(Self) -> Int64
+pub fn Runtime::current_sp(Self) -> Int64
+pub fn Runtime::current_thread(Self) -> ThreadInfo
+pub fn Runtime::current_tid(Self) -> Int32
+pub fn Runtime::deallocate(Self, Int64, DeallocKind) -> Unit raise AsanError
+pub fn Runtime::describe_address(Self, Int64) -> String
+pub fn Runtime::do_leak_check(Self) -> LeakReport raise AsanError
+pub fn Runtime::do_recoverable_leak_check(Self) -> Int32 raise AsanError
+pub fn Runtime::drain_all_quarantines(Self) -> Unit
+pub fn Runtime::drain_thread_quarantine(Self, Int32) -> Unit
+pub fn Runtime::explicit_bzero(Self, Int64, Int64) -> Unit raise AsanError
+pub fn Runtime::find_chunk(Self, Int64) -> Chunk?
+pub fn Runtime::find_global(Self, Int64) -> GlobalDesc?
+pub fn Runtime::find_stack_frame(Self, Int64) -> StackFrameDesc?
+pub fn Runtime::free(Self, Int64) -> Unit raise AsanError
+pub fn Runtime::get_alloc_stack(Self, Int64, Int32) -> (Array[Frame], Int32)
+pub fn Runtime::get_free_stack(Self, Int64, Int32) -> (Array[Frame], Int32)
+pub fn Runtime::global_count(Self) -> Int32
+pub fn Runtime::handle_no_return(Self) -> Unit
+pub fn Runtime::init(Self) -> Unit raise OptionsError
+pub fn Runtime::init_with(Self, String) -> Unit raise OptionsError
+pub fn Runtime::is_container_overflow(Self, Int64) -> Bool
+pub fn Runtime::is_deactivated(Self) -> Bool
+pub fn Runtime::is_initialized(Self) -> Bool
+pub fn Runtime::last_leak_report(Self) -> LeakReport?
+pub fn Runtime::live_chunk_count(Self) -> Int32
+pub fn Runtime::live_thread_count(Self) -> Int32
+pub fn Runtime::load1(Self, Int64) -> Int32 raise AsanError
+pub fn Runtime::load16(Self, Int64) -> Int64 raise AsanError
+pub fn Runtime::load2(Self, Int64) -> Int32 raise AsanError
+pub fn Runtime::load4(Self, Int64) -> Int32 raise AsanError
+pub fn Runtime::load8(Self, Int64) -> Int64 raise AsanError
+pub fn Runtime::loadN(Self, Int64, Int64) -> FixedArray[Byte] raise AsanError
+pub fn Runtime::local_address(Self, StackFrameDesc, String) -> Int64?
+pub fn Runtime::lsan_disable(Self) -> Unit
+pub fn Runtime::lsan_enable(Self) -> Unit
+pub fn Runtime::lsan_ignore_interceptors(Self) -> Unit
+pub fn Runtime::lsan_is_turned_off(Self) -> Bool
+pub fn Runtime::lsan_register_root_region(Self, Int64, Int64, name? : String) -> Unit
+pub fn Runtime::lsan_unignore_interceptors(Self) -> Unit
+pub fn Runtime::lsan_unregister_root_region(Self, Int64, Int64) -> Unit
+pub fn Runtime::malloc(Self, Int64) -> Int64 raise AsanError
+pub fn Runtime::malloc_usable_size(Self, Int64) -> Int64
+pub fn Runtime::mark_global_initialized(Self, Int64) -> Unit raise AsanError
+pub fn Runtime::memchr(Self, Int64, Int32, Int64) -> Int64 raise AsanError
+pub fn Runtime::memcmp(Self, Int64, Int64, Int64) -> Int32 raise AsanError
+pub fn Runtime::memcpy(Self, Int64, Int64, Int64) -> Int64 raise AsanError
+pub fn Runtime::memmove(Self, Int64, Int64, Int64) -> Int64 raise AsanError
+pub fn Runtime::memory(Self) -> VirtualMemory
+pub fn Runtime::memset(Self, Int64, Int32, Int64) -> Int64 raise AsanError
+pub fn Runtime::new(MemoryMode) -> Self
+pub fn Runtime::operator_delete(Self, Int64) -> Unit raise AsanError
+pub fn Runtime::operator_delete_array(Self, Int64) -> Unit raise AsanError
+pub fn Runtime::operator_new(Self, Int64) -> Int64 raise AsanError
+pub fn Runtime::operator_new_array(Self, Int64) -> Int64 raise AsanError
+pub fn Runtime::options(Self) -> Options
+pub fn Runtime::output(Self) -> Array[String]
+pub fn Runtime::owns(Self, Int64) -> Bool
+pub fn Runtime::poison_container(Self, Int64, Int64, Int64) -> Unit raise AsanError
+pub fn Runtime::poison_intra_object_region(Self, Int64, Int64) -> Unit
+pub fn Runtime::poison_memory_region(Self, Int64, Int64) -> Unit
+pub fn Runtime::poison_stack_memory(Self, Int64, Int64) -> Unit
+pub fn Runtime::pop_frame(Self) -> Unit
+pub fn Runtime::print_shadow_memory(Self, Int64) -> String
+pub fn Runtime::purge_quarantine(Self) -> Unit
+pub fn Runtime::push_frame(Self, String, Int32, String, column? : Int32, module? : String) -> Unit
+pub fn Runtime::quarantine_count(Self) -> Int32
+pub fn Runtime::realloc(Self, Int64, Int64) -> Int64 raise AsanError
+pub fn Runtime::region_is_poisoned(Self, Int64, Int64) -> Int64
+pub fn Runtime::register_current_thread(Self) -> ThreadInfo
+pub fn Runtime::register_global(Self, GlobalSpec) -> GlobalDesc raise AsanError
+pub fn Runtime::register_globals(Self, Array[GlobalSpec]) -> Array[GlobalDesc] raise AsanError
+pub fn Runtime::register_thread(Self, Int32, String, Int64, Int64) -> ThreadInfo
+pub fn Runtime::render_leak_report(Self, Array[LeakRecord], Int32, Int32, Int32, Int32) -> String
+pub fn Runtime::render_module_map(Self) -> String
+pub fn Runtime::render_report(Self, ErrorReport) -> String
+pub fn Runtime::render_stack(Self, Array[Frame]) -> String
+pub fn Runtime::render_stats(Self) -> String
+pub fn Runtime::report_error(Self, BugKind, Int64, Int32, AccessKind, extra? : Array[String]) -> Unit raise AsanError
+pub fn Runtime::report_loadN(Self, Int64, Int32) -> Unit raise AsanError
+pub fn Runtime::report_storeN(Self, Int64, Int32) -> Unit raise AsanError
+pub fn Runtime::report_string_plus_mem(Self, Int64, Int64) -> Unit raise AsanError
+pub fn Runtime::reports(Self) -> Array[ErrorReport]
+pub fn Runtime::reset(Self) -> Unit
+pub fn Runtime::scope_enter(Self, Int64, String) -> Unit
+pub fn Runtime::scope_exit(Self, Int64, String) -> Unit
+pub fn Runtime::set_deactivated(Self, Bool) -> Unit
+pub fn Runtime::set_death_callback(Self, () -> Unit) -> Unit
+pub fn Runtime::set_error_report_callback(Self, (ErrorReport) -> Unit) -> Unit
+pub fn Runtime::set_shadow(Self, Int64, Int64, Int32) -> Unit
+pub fn Runtime::set_thread_name(Self, Int32, String) -> Unit
+pub fn Runtime::shadow(Self) -> Shadow
+pub fn Runtime::stack_allocate(Self, Array[(String, Int64)], String, String, Int32) -> StackFrameDesc raise AsanError
+pub fn Runtime::stack_deallocate(Self, Int64) -> Unit
+pub fn Runtime::stack_frame_count(Self) -> Int32
+pub fn Runtime::stack_free(Self, Int64, Int64) -> Unit
+pub fn Runtime::stack_malloc(Self, Int32, Int64) -> Int64
+pub fn Runtime::stats(Self) -> Stats
+pub fn Runtime::store1(Self, Int64, Int32) -> Unit raise AsanError
+pub fn Runtime::store16(Self, Int64, Int64) -> Unit raise AsanError
+pub fn Runtime::store2(Self, Int64, Int32) -> Unit raise AsanError
+pub fn Runtime::store4(Self, Int64, Int32) -> Unit raise AsanError
+pub fn Runtime::store8(Self, Int64, Int64) -> Unit raise AsanError
+pub fn Runtime::storeN(Self, Int64, FixedArray[Byte]) -> Unit raise AsanError
+pub fn Runtime::strcasecmp(Self, Int64, Int64) -> Int32 raise AsanError
+pub fn Runtime::strcat(Self, Int64, Int64) -> Int64 raise AsanError
+pub fn Runtime::strchr(Self, Int64, Int32) -> Int64 raise AsanError
+pub fn Runtime::strcmp(Self, Int64, Int64) -> Int32 raise AsanError
+pub fn Runtime::strcpy(Self, Int64, Int64) -> Int64 raise AsanError
+pub fn Runtime::strlen(Self, Int64) -> Int64 raise AsanError
+pub fn Runtime::strncasecmp(Self, Int64, Int64, Int64) -> Int32 raise AsanError
+pub fn Runtime::strncat(Self, Int64, Int64, Int64) -> Int64 raise AsanError
+pub fn Runtime::strncmp(Self, Int64, Int64, Int64) -> Int32 raise AsanError
+pub fn Runtime::strncpy(Self, Int64, Int64, Int64) -> Int64 raise AsanError
+pub fn Runtime::strnlen(Self, Int64, Int64) -> Int64 raise AsanError
+pub fn Runtime::strrchr(Self, Int64, Int32) -> Int64 raise AsanError
+pub fn Runtime::strstr(Self, Int64, Int64) -> Int64 raise AsanError
+pub fn Runtime::symbolize(Self, Int64) -> Frame?
+pub fn Runtime::unpoison_container(Self, Int64, Int64) -> Unit raise AsanError
+pub fn Runtime::unpoison_intra_object_region(Self, Int64, Int64) -> Unit
+pub fn Runtime::unpoison_memory_region(Self, Int64, Int64) -> Unit
+pub fn Runtime::unpoison_stack_memory(Self, Int64, Int64) -> Unit
+pub fn Runtime::unregister_global(Self, Int64) -> Unit
+pub fn Runtime::unregister_thread(Self, Int32) -> Unit
+pub fn[T] Runtime::with_frame(Self, String, Int32, String, () -> T raise) -> T raise
+pub fn[T] Runtime::with_stack_frame(Self, Array[(String, Int64)], String, String, Int32, (StackFrameDesc) -> T raise AsanError) -> T raise AsanError
+
+#derive(@debug.Debug)
+pub struct SanitizedBuffer {
+  beg : Int64
+  size : Int64
+  owned : Bool
+}
+pub fn SanitizedBuffer::address(Self) -> Int64
+pub fn SanitizedBuffer::copy_from(Self, Self) -> Unit raise AsanError
+pub fn SanitizedBuffer::fill(Self, Int32) -> Unit raise AsanError
+pub fn SanitizedBuffer::free(Self) -> Unit raise AsanError
+pub fn SanitizedBuffer::get(Self, Int64) -> Int32 raise AsanError
+pub fn SanitizedBuffer::length(Self) -> Int64
+pub fn SanitizedBuffer::new(Int64) -> Self raise AsanError
+pub fn SanitizedBuffer::read(Self, Int64, Int32) -> Int64 raise AsanError
+pub fn SanitizedBuffer::set(Self, Int64, Int32) -> Unit raise AsanError
+pub fn SanitizedBuffer::slice(Self, Int64, Int64) -> Self
+pub fn SanitizedBuffer::to_string(Self) -> String raise AsanError
+pub fn SanitizedBuffer::wrap(Int64, Int64) -> Self
+pub fn SanitizedBuffer::write(Self, Int64, Int32, Int64) -> Unit raise AsanError
+pub fn SanitizedBuffer::write_string(Self, String) -> Unit raise AsanError
+
+pub struct Shadow {
+  pages : Map[Int64, FixedArray[Byte]]
+  mut poison_partial : Bool
+}
+pub fn Shadow::address_is_poisoned(Self, Int64) -> Bool
+pub fn Shadow::clear(Self) -> Unit
+pub fn Shadow::dump_lines(Self, Int64) -> Array[String]
+pub fn Shadow::get(Self, Int64) -> Int32
+pub fn Shadow::get_by_shadow_addr(Self, Int64) -> Int32
+pub fn Shadow::new() -> Self
+pub fn Shadow::page_count(Self) -> Int32
+pub fn Shadow::poison_region(Self, Int64, Int64, Int32) -> Unit
+pub fn Shadow::region_is_poisoned(Self, Int64, Int64) -> Int64?
+pub fn Shadow::set(Self, Int64, Int32) -> Unit
+pub fn Shadow::unpoison_region(Self, Int64, Int64) -> Unit
+
+#derive(@debug.Debug)
+pub(all) struct StackFrameDesc {
+  base : Int64
+  size : Int64
+  function : String
+  file : String
+  line : Int32
+  tid : Int32
+  locals : Array[LocalDesc]
+  mut returned : Bool
+  fake : Bool
+  mut fake_slot : Int64
+}
+
+#derive(@debug.Debug)
+pub(all) struct Stats {
+  mut n_malloc : Int64
+  mut n_calloc : Int64
+  mut n_realloc : Int64
+  mut n_free : Int64
+  mut n_new : Int64
+  mut n_delete : Int64
+  mut n_stack_frames : Int64
+  mut n_globals : Int64
+  mut n_quarantine_puts : Int64
+  mut n_quarantine_drains : Int64
+  mut n_errors : Int64
+  mut n_leaks : Int64
+  mut live_bytes : Int64
+  mut peak_live_bytes : Int64
+  mut total_allocated_bytes : Int64
+  mut quarantine_bytes : Int64
+  mut max_quarantine_bytes : Int64
+}
+pub fn Stats::new() -> Self
+
+#derive(@debug.Debug)
+pub(all) struct ThreadInfo {
+  id : Int32
+  mut name : String
+  mut stack_lo : Int64
+  mut stack_hi : Int64
+  creation_stack : Array[Frame]
+  mut alive : Bool
+  unique_id : Int64
+}
+
+pub struct VirtualMemory {
+  mode : MemoryMode
+  storage : Map[Int64, FixedArray[Byte]]
+  mapped : Map[Int64, Unit]
+  mut mapped_bytes : Int64
+  mut peak_bytes : Int64
+}
+pub fn VirtualMemory::copy(Self, Int64, Int64, Int64) -> Unit
+pub fn VirtualMemory::fill(Self, Int64, Int64, Int32) -> Unit
+pub fn VirtualMemory::is_mapped(Self, Int64) -> Bool
+pub fn VirtualMemory::is_mapped_range(Self, Int64, Int64) -> Bool
+pub fn VirtualMemory::map_region(Self, Int64, Int64) -> Unit
+pub fn VirtualMemory::mapped_bytes(Self) -> Int64
+pub fn VirtualMemory::mode(Self) -> MemoryMode
+pub fn VirtualMemory::move(Self, Int64, Int64, Int64) -> Unit
+pub fn VirtualMemory::new(MemoryMode) -> Self
+pub fn VirtualMemory::peak_bytes(Self) -> Int64
+pub fn VirtualMemory::read(Self, Int64, Int32) -> Int64
+pub fn VirtualMemory::read8(Self, Int64) -> Int32
+pub fn VirtualMemory::read_bytes(Self, Int64, Int64) -> FixedArray[Byte]
+pub fn VirtualMemory::read_cstring(Self, Int64, Int64) -> (FixedArray[Byte], Bool)
+pub fn VirtualMemory::unmap_region(Self, Int64, Int64) -> Unit
+pub fn VirtualMemory::write(Self, Int64, Int32, Int64) -> Unit
+pub fn VirtualMemory::write8(Self, Int64, Int32) -> Unit
+pub fn VirtualMemory::write_bytes(Self, Int64, FixedArray[Byte]) -> Unit
+
+// Type aliases
+pub type StackTrace = Array[Frame]
+
+// Traits

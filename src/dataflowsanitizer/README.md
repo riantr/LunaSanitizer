@@ -1,0 +1,212 @@
+# DataFlowSanitizer
+
+A taint analysis engine (data flow sanitizer) for [MoonBit](https://moonbitlang.com).
+
+It tracks data from *sources* of untrusted input (standard input, command line
+arguments, environment variables, network payloads, …) to *sinks* where that
+data becomes dangerous (shell commands, SQL queries, file paths, templates),
+and reports every flow it finds together with the path the data travelled.
+
+The engine is written in MoonBit and is built on top of the official
+[`moonbitlang/parser`](https://github.com/moonbitlang/parser) package, so it
+understands the full MoonBit grammar.
+
+## Quick start
+
+```bash
+# build everything
+moon build
+
+# analyse a project
+moon run cmd/main path/to/project
+
+# machine readable output
+moon run cmd/main path/to/project --json
+
+# use a custom policy
+moon run cmd/main path/to/project --config policy.json
+
+# the usage message (the `--` keeps moon from eating the flag)
+moon run cmd/main -- --help
+```
+
+The command exits with `0` when no flow reaches a sink, `1` when at least one
+flow was found and `2` when the tool could not run (bad arguments, unreadable
+policy). That makes it usable as a CI gate.
+
+Sample output:
+
+```
+app.mbt:11:3: critical: tainted data reaches the sink 'exec' (command) [argument 0]
+    in function run_command
+    taint 'stdin' originates at app.mbt:6:3
+    flows through app.mbt:16:3
+    flows through app.mbt:17:3
+```
+
+## Packages
+
+| Package    | Purpose                                                          |
+| ---------- | ---------------------------------------------------------------- |
+| `taint`    | the taint lattice, the policy (sources, sinks, sanitizers) and the JSON policy loader |
+| `analysis` | the static engine: AST walking, intra-procedural propagation, inter-procedural summaries |
+| `project`  | discovery of MoonBit files and parsing them into analysable units  |
+| `report`   | rendering of the findings as text or JSON                          |
+| `runtime`  | a small dynamic taint tracker for use inside MoonBit programs       |
+| `cli`      | the command line interface: options, usage, policy loading         |
+| `cmd/main` | the executable, a thin wrapper around `cli`                        |
+
+## How the analysis works
+
+### 1. Parsing
+
+`project::load` walks a directory tree, skips `_build`, `.mooncakes`, `.git`,
+`target` and `node_modules`, and parses every `.mbt` file with
+`@parser.parse_string`. Each file becomes a `CodeUnit` that knows its package
+name (the directory it lives in) and its top level items.
+
+### 2. The taint model
+
+A value carries a `TaintInfo`: a set of `TaintMark`s (a label plus the
+location where the taint entered the program) and the list of locations the
+value flowed through. The lattice is simple: taint is a set of labels, a
+sanitizer removes labels, a union adds them.
+
+The policy says which calls are sources, sinks and sanitizers:
+
+* a **source** call produces values tainted with a label (`read_line` →
+  `stdin`),
+* a **sink** call is reported when one of its arguments carries taint,
+* a **sanitizer** call removes taint from its result. `escape_html` removes
+  every label, `parse_int` removes every label too, while a sanitizer with an
+  explicit `clears` list only removes the labels it names.
+
+Patterns are dotted paths with globs: `exec` matches any call named `exec`,
+`fs.read_file` matches the `read_file` function of the `fs` package,
+`read_file*` matches every function whose name starts with `read_file`, and
+`**` matches any number of path segments.
+
+### 3. Intra-procedural propagation
+
+Every function body is walked expression by expression, in source order, with
+an environment that maps variables to their taint:
+
+* assignments and `let` bindings propagate the taint of the right hand side,
+  and record the location as a propagation step,
+* string concatenation, interpolation, tuples, arrays, records, field access,
+  pattern matching and `for`/`while` loops all propagate the taint of their
+  operands,
+* branches are analysed separately and their environments are merged, so a
+  value tainted in only one branch is still reported (the analysis is
+  path-insensitive inside a function, and flow-sensitive in the order of the
+  statements).
+
+### 4. Inter-procedural analysis
+
+Two fixpoint computations run over the call graph:
+
+1. **Summaries.** Each function is analysed with *symbolic* parameters: the
+   first parameter carries the label `@@param:0`, the second `@@param:1`, and
+   so on. The labels that reach the return value tell which parameters flow
+   into the result. This is repeated until the summaries stop changing, which
+   also handles recursion.
+2. **Parameter seeds.** Each function is analysed again, this time with the
+   taint that really reaches its parameters, collected from the call sites.
+   When a call site passes a tainted argument to a known function, that
+   argument is recorded as tainted for the matching parameter, and the fix
+   point is repeated until nothing changes.
+
+A call to a function whose summary says that parameter `i` reaches the return
+value therefore propagates the taint of the argument to the result, and a
+value that is tainted inside a callee is reported at the sink of the callee
+with the origin of the taint in the caller.
+
+### 5. Reporting
+
+Every tainted value that reaches a sink produces a `Finding` with the sink,
+its severity, the location of the call, the index of the offending argument,
+the taint labels with their origin and the propagation path. Findings can be
+rendered as text or as JSON.
+
+## Policy files
+
+```json
+{
+  "extend_default": true,
+  "sources": [
+    { "pattern": "http.body", "label": "http" }
+  ],
+  "sinks": [
+    { "pattern": "db.query", "label": "sql", "severity": "critical", "args": [0] }
+  ],
+  "sanitizers": [
+    { "pattern": "escape_html", "clears": ["http"] }
+  ],
+  "propagate_args_to_result": true
+}
+```
+
+* `extend_default` (default `true`) keeps the built-in rules and adds yours;
+  set it to `false` to start from an empty policy,
+* `args` restricts a sink to the given argument indexes; without it every
+  argument of the call is checked,
+* `severity` is one of `info`, `low`, `medium`, `high`, `critical`,
+* `propagate_args_to_result` decides whether the taint of the arguments of an
+  unknown function is assumed to reach its result.
+
+## Runtime tracking
+
+`runtime` offers a small dynamic tracker for programs that want to check
+their inputs at runtime:
+
+```moonbit
+import "moonbitlang/dataflowsanitizer/runtime"
+
+fn main {
+  let name = runtime.mark(read_line(), runtime.SOURCE_STDIN)
+  if runtime.check_sink("command", name) {
+    println("refusing to run a command built from user input")
+  }
+}
+```
+
+The runtime tracker keys the taint on the *content* of the value, because
+MoonBit has no hook on the copies of a value. It is therefore a best effort
+tracker: it is precise for values that are not duplicated, and it is meant to
+complement the static analysis, not to replace it. The `Tainted[T]` wrapper
+carries the taint explicitly and is exact.
+
+## Design decisions and limitations
+
+* **The official parser is used instead of a hand written one.** It keeps the
+  tool in sync with the language and avoids a second, incomplete grammar.
+* **Path-insensitive inside a function, path-sensitive between statements.**
+  The analysis reports a flow as soon as some path reaches the sink, which
+  favours finding real problems over being minimal.
+* **Unknown functions propagate their arguments to their result.** This is
+  the usual assumption of taint analysers for dynamically typed languages; it
+  can be switched off with `propagate_args_to_result`.
+* **The receiver of a method call is only checked when the sink does not
+  restrict the arguments it cares about.**
+* **Object fields are tracked by name.** `x.field` is tainted when `x` is,
+  and a field assignment taints the enclosing variable.
+* **No type inference.** The analysis is purely syntactic: it does not know
+  that a value is a `String`, only that it is tainted.
+* **Dynamic taint tracking is content based** and therefore best effort, as
+  described above.
+
+## Tests
+
+```bash
+moon test
+```
+
+The suite covers the taint model and the pattern matching, the analysis
+(source to sink, sanitizers, branches, tuples, records, arrays, matches,
+interpolation, function boundaries, flow direction), the project loader, the
+reporters and the command line interface.
+
+`test/fixtures/vulnerable` holds a deliberately vulnerable MoonBit program and
+`test/fixtures/safe` a benign one; the end to end tests check that the
+vulnerable program raises four findings (and that the flow protected by
+`escape_html` raises none) while the benign one raises none.

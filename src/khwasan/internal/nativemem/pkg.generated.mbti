@@ -1,0 +1,74 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "riantr/moonbit_sanitizer/src/khwasan/internal/nativemem"
+
+// Values
+pub fn aligned_alloc(Int64, Int64) -> Int64
+
+pub fn aligned_free(Int64) -> Unit
+
+pub fn available() -> Bool
+
+pub fn calloc(Int64, Int64) -> Int64
+
+pub fn copy(Int64, Int64, Int64) -> Unit
+
+pub fn drain_released(Int64, Int64) -> Int64
+
+pub fn file_append(String, Bytes) -> Int64
+
+pub fn fill(Int64, Int32, Int64) -> Unit
+
+pub fn flush_cycles() -> Unit
+
+pub fn fp() -> Int64
+
+pub fn free(Int64) -> Unit
+
+pub fn get_tag(Int64) -> Int64
+
+pub fn getpid() -> Int64
+
+pub fn have_mte() -> Bool
+
+pub fn make_guard(Int64) -> Guard
+
+pub fn malloc(Int64) -> Int64
+
+pub fn mem_move(Int64, Int64, Int64) -> Unit
+
+pub fn mte_enable() -> Bool
+
+pub fn page_size() -> Int64
+
+pub fn probe(Int64) -> Bool
+
+pub fn random() -> Int64
+
+pub fn read(Int64, Int32) -> Int64
+
+pub fn realloc(Int64, Int64) -> Int64
+
+pub fn set_tag(Int64, Int32) -> Unit
+
+pub fn sp() -> Int64
+
+pub fn stack_hi() -> Int64
+
+pub fn stack_lo() -> Int64
+
+pub fn tid() -> Int64
+
+pub fn usable_size(Int64) -> Int64
+
+pub fn write(Int64, Int32, Int64) -> Unit
+
+// Errors
+
+// Types and methods
+pub struct Guard {
+  dummy : Int32
+}
+
+// Type aliases
+
+// Traits
