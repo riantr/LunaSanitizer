@@ -55,15 +55,18 @@ pub fn callee_candidates(e : Expr) -> Array[Array[String]] {
 /// | `fs.remove(p)` offers `fs.remove` and not only `remove`: the import
 /// | syntax that is used today writes a package call exactly like a method
 /// | call, and without the receiver a qualified rule could never match it.
-pub fn dot_candidates(receiver : Expr, method : String) -> Array[Array[String]] {
+pub fn dot_candidates(
+  receiver : Expr,
+  method_value : String,
+) -> Array[Array[String]] {
   match receiver {
     Ident(id~, loc=_) =>
       match id.name {
-        LongIdent::Ident(name~) => [[name, method], [method]]
+        LongIdent::Ident(name~) => [[name, method_value], [method_value]]
         LongIdent::Dot(pkg~, id=name) =>
-          [[pkg, name, method], [name, method], [method]]
+          [[pkg, name, method_value], [name, method_value], [method_value]]
       }
-    _ => [[method]]
+    _ => [[method_value]]
   }
 }
 
