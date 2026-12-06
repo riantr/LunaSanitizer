@@ -16,7 +16,7 @@
 // exist" -- the registry holds no prebuilt wasm for this module.
 name = "riantr/LunaSanitizer"
 
-version = "0.1.0"
+version = "0.1.1"
 
 readme = "README.md"
 
@@ -47,7 +47,7 @@ description = "The MoonBit sanitizer family in one module: AddressSanitizer, Thr
 preferred_target = "wasm"
 
 import {
-  "moonbitlang/async@0.22.10",
+  "moonbitlang/async@0.22.11",
   "moonbitlang/lexer@0.4.5",
   "moonbitlang/parser@0.4.10",
   "moonbitlang/x@0.5.10",
