@@ -5,12 +5,17 @@ using @taint {type Policy}
 /// | Run the family's static analysis over a directory and print the report.
 ///
 /// | The output lines are the ones a QA harness greps for: `TARGET`,
-/// | `SCANNED`, `PARSE_ERRORS`, `FINDINGS` and `SUMMARY`. They are stable on
-/// | purpose -- a peer check that reads this module's output must not have to
-/// | parse prose.
+/// | `SCANNED`, `PARSED`, `PARSE_ERRORS`, `FINDINGS` and `SUMMARY`. They are
+/// | stable on purpose -- a peer check that reads this module's output must
+/// | not have to parse prose.
+///
+/// | `SCANNED` is the number of files found, `PARSED` the number of them that
+/// | were read in full. A scan that could not read every file says so in
+/// | `SUMMARY` instead of calling itself clean: a project whose files failed
+/// | to parse has NOT been shown to be free of taint flows.
 ///
 /// | Returns the exit code: 0 when the target is clean, 1 when the scan found
-/// | something.
+/// | something, 3 when the scan was clean but could not read every file.
 pub fn scan(
   target : String,
   directory : String,
@@ -18,27 +23,51 @@ pub fn scan(
   as_json : Bool,
 ) -> Int32 {
   println("TARGET\t\{target}")
-  println("SOURCE\t\{directory}")
+  println("SOURCE\t\{@project.normalize_root(directory)}")
   let project = @project.load(directory)
   for error in project.errors {
     println("PARSE_ERROR\t\{error}")
   }
-  println("SCANNED\t\{project.units.length()} file(s)")
+  println("SCANNED\t\{project.total()} file(s)")
+  println("PARSED\t\{project.parsed()} file(s)")
   println("PARSE_ERRORS\t\{project.errors.length()}")
   let findings = @analysis.analyze(project.units, policy)
+  let incomplete = project.incomplete()
   if as_json {
     println(@report.format_json(findings))
   } else if findings.is_empty() {
-    println("no taint flow reaches a sink")
+    if incomplete == 0 {
+      println("no taint flow reaches a sink")
+    } else {
+      println(
+        "no taint flow reaches a sink in the \{project.parsed()} file(s) that could be read in full",
+      )
+    }
   } else {
     println(@report.format_findings(findings))
   }
   println("FINDINGS\t\{findings.length()}")
   if findings.is_empty() {
-    println("SUMMARY\tclean: no taint flow reaches a sink")
-    0
+    if incomplete == 0 {
+      println("SUMMARY\tclean: no taint flow reaches a sink")
+    } else {
+      println(
+        "SUMMARY\tincomplete: \{incomplete} file(s) could not be read in full; no taint flow reaches a sink in the rest",
+      )
+    }
+    if incomplete == 0 {
+      0
+    } else {
+      3
+    }
   } else {
-    println("SUMMARY\t\{findings.length()} finding(s)")
+    if incomplete == 0 {
+      println("SUMMARY\t\{findings.length()} finding(s)")
+    } else {
+      println(
+        "SUMMARY\t\{findings.length()} finding(s); \{incomplete} file(s) could not be read in full",
+      )
+    }
     1
   }
 }

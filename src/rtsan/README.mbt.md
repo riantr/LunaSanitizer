@@ -9,8 +9,8 @@ RealtimeSanitizer（RTSan）检测的是**实时安全违规**：在必须按时
 
 MoonBit 没有属性、没有编译器插桩、没有可移植的栈回溯，本库在 MoonBit 现有能力
 范围内把这些检测**真的做出来**：实时上下文由用户显式标出，不实时安全的调用由
-原生桥拦截（包括 MoonBit 垃圾收集器自己发出的分配），报告按 compiler-rt 的
-格式输出。
+原生桥拦截（包括 MoonBit 垃圾收集器自己发出的分配，见[拦截层](#拦截层)里关于
+各平台分配器的说明），报告按 compiler-rt 的格式输出。
 
 ## 快速开始
 
@@ -66,6 +66,17 @@ SUMMARY: RealtimeSanitizer: unsafe-library-call src/rtsan/cmd/main/main.mbt:46:3
 垃圾收集器的分配是最容易被忽略的一类违规：源码里看不到 `malloc`，但
 `arr = arr + [x]` 在实时上下文里就会分配内存。这一层靠替换进程的分配器实现，
 因此**没有显式标注的分配同样会被发现**。
+
+不过这层拦截看到的是 **C 分配器**，而 MoonBit 运行时给垃圾收集器用的分配器
+取决于工具链：Windows 的运行时用 C 分配器，Linux 的运行时默认用 mimalloc，
+而 mimalloc 不走 C 的 `malloc`，替换不了。Linux 上要让垃圾收集器的分配也进入
+拦截层，需要把运行时切回 C 分配器：
+
+```sh
+MOONBIT_ALLOCATOR=system moon run cmd/main
+```
+
+本仓库的 CI 就是这样跑原生测试的：断言保持原样，不因为平台不同而放松。
 
 ### 阻塞调用
 
@@ -164,7 +175,7 @@ SUMMARY: RealtimeSanitizer: unsafe-library-call src/rtsan/cmd/main/main.mbt:46:3
 | 拦截互斥量 | `@rtsan.mutex_lock` / `mutex_unlock` |
 | 拦截睡眠 | `@rtsan.sleep_ms` |
 | 拦截线程创建 | `@rtsan.spawn` |
-| 捕获垃圾收集器的分配 | 同上（分配器替换） |
+| 捕获垃圾收集器的分配 | 同上（分配器替换）；运行时用 mimalloc 的平台上需 `MOONBIT_ALLOCATOR=system` |
 | `function-name-matches` 抑制 | 支持 |
 | `call-stack-contains` 抑制 | 支持（逻辑栈） |
 | `RTSAN_OPTIONS` | 支持上游的全部选项 |

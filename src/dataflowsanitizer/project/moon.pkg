@@ -1,4 +1,5 @@
 import {
+  "moonbitlang/lexer/basic",
   "moonbitlang/parser",
   "moonbitlang/x/fs",
   "riantr/LunaSanitizer/src/dataflowsanitizer/analysis",

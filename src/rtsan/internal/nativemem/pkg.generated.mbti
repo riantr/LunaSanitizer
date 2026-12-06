@@ -60,6 +60,8 @@ pub fn hook_unregister() -> Unit
 
 pub fn in_realtime() -> Bool
 
+pub fn intercept_count() -> Int64
+
 pub fn malloc(Int64) -> Int64
 
 pub fn mutex_bind(Int64, Int64) -> Int32

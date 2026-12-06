@@ -54,6 +54,7 @@ test "native: a scoped disabler hides an allocation" {
 #cfg(target="native")
 test "native: the garbage collector of MoonBit is intercepted too" {
   fresh_native()
+  let before = @rtsan.intercepted_count()
   @rtsan.enter_realtime()
   let mut values = []
   let mut i = 0
@@ -62,6 +63,10 @@ test "native: the garbage collector of MoonBit is intercepted too" {
     i = i + 1
   }
   @rtsan.exit_realtime()
+  let after = @rtsan.intercepted_count()
+  println(
+    "RTSAN_DIAG\tintercepted \{before} -> \{after}\treports=\{@rtsan.report_count()}",
+  )
   assert_true(@rtsan.report_count() > 0)
 }
 

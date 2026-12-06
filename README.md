@@ -61,17 +61,34 @@ The scan prints stable, greppable lines. This is a real run against
 `riantr/moonbit_doubleML@0.164.71`:
 
 ```
-TARGET	riantr/moonbit_doubleML@latest
-SOURCE	C:\Users\31379\AppData\Local\Temp\luna_sanitizer.36004.613406b9/.repos/riantr/moonbit_doubleML/0.164.71
+TARGET	riantr/moonbit_doubleML@0.164.71
+SOURCE	C:/Users/31379/AppData/Local/Temp/luna_sanitizer.38052.2404da24/.repos/riantr/moonbit_doubleML/0.164.71
 SCANNED	220 file(s)
+PARSED	220 file(s)
 PARSE_ERRORS	0
 no taint flow reaches a sink
 FINDINGS	0
 SUMMARY	clean: no taint flow reaches a sink
 ```
 
+`SCANNED` is the number of files found in the target, `PARSED` the number of
+them that were read in full. A file the analyser could not read is reported
+with the position of the problem and counted as not covered. This is an
+excerpt from a real scan:
+
+```
+PARSE_ERROR	.../moonbit_ZeroPath/payloads.mbt:593:13: Unexpected token package, you may expect `true`, `false`, char, int, b'...', float, double, `-`, b"...", string, `_`, id (lowercase start), `extend`, `@pkg.id`, id (uppercase start), `&`, `(`, `[`, `{`.
+SCANNED	16 file(s)
+PARSED	15 file(s)
+PARSE_ERRORS	5
+FINDINGS	0
+SUMMARY	incomplete: 1 file(s) could not be read in full; no taint flow reaches a sink in the rest
+```
+
 The exit code is the verdict: `0` clean, `1` findings, `2` the target could
-not be located.
+not be located, `3` the scan found nothing but could not read every file.
+**A target that was not read in full has not been shown to be free of taint
+flows**, so the scan says so instead of calling it clean.
 
 Options:
 
@@ -81,6 +98,20 @@ Options:
 | `--json` | print the findings as JSON |
 | `--list` | list the sanitizers in this module and exit |
 | `-h`, `--help` | show the usage message |
+
+## Known limitations
+
+The analyser reads the target with the `moonbitlang/parser` package, and
+that package is not always as up to date as the `moon` compiler that accepts
+the same code. Two constructs the compiler accepts are still rejected by the
+parser on the registry today:
+
+- `package` used as an identifier (`let package = ...`),
+- the `loop` expression.
+
+A target that uses them is reported with the position of the first
+occurrence, and the scan states that it could not read the file in full.
+The scan never calls such a target clean.
 
 ## Running a single sanitizer
 

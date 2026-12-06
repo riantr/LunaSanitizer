@@ -49,6 +49,6 @@ preferred_target = "wasm"
 import {
   "moonbitlang/async@0.22.10",
   "moonbitlang/lexer@0.4.5",
-  "moonbitlang/parser@0.4.9",
-  "moonbitlang/x@0.5.8",
+  "moonbitlang/parser@0.4.10",
+  "moonbitlang/x@0.5.10",
 }

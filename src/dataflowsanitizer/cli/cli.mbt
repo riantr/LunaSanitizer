@@ -102,6 +102,11 @@ pub fn program_arguments() -> Array[String] {
 
 ///|
 /// | Runs the tool and returns the exit code.
+///
+/// | 0 means the target is clean, 1 means the scan found something and 3
+/// | means the scan found nothing but could not read every file -- a project
+/// | whose files failed to parse has not been shown to be free of taint
+/// | flows, so it must not be reported as clean.
 pub fn run() -> Int32 {
   let options = parse_options(program_arguments())
   if options.help {
@@ -111,20 +116,45 @@ pub fn run() -> Int32 {
   let policy = load_policy(options.config)
   let project = @project.load(options.path)
   for error in project.errors {
-    println("parse error: \{error}")
+    println("PARSE_ERROR\t\{error}")
   }
+  println("SCANNED\t\{project.total()} file(s)")
+  println("PARSED\t\{project.parsed()} file(s)")
+  println("PARSE_ERRORS\t\{project.errors.length()}")
   let findings = @analysis.analyze(project.units, policy)
+  let incomplete = project.incomplete()
   if options.as_json {
     println(@report.format_json(findings))
   } else if findings.is_empty() {
-    println("no taint flow reaches a sink")
+    if incomplete == 0 {
+      println("no taint flow reaches a sink")
+    } else {
+      println(
+        "no taint flow reaches a sink in the \{project.parsed()} file(s) that could be read in full",
+      )
+    }
   } else {
     println(@report.format_findings(findings))
-    println("\{findings.length()} finding(s)")
   }
+  println("FINDINGS\t\{findings.length()}")
   if findings.is_empty() {
-    0
+    if incomplete == 0 {
+      println("SUMMARY\tclean: no taint flow reaches a sink")
+      0
+    } else {
+      println(
+        "SUMMARY\tincomplete: \{incomplete} file(s) could not be read in full; no taint flow reaches a sink in the rest",
+      )
+      3
+    }
   } else {
+    if incomplete == 0 {
+      println("SUMMARY\t\{findings.length()} finding(s)")
+    } else {
+      println(
+        "SUMMARY\t\{findings.length()} finding(s); \{incomplete} file(s) could not be read in full",
+      )
+    }
     1
   }
 }

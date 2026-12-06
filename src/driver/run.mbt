@@ -70,7 +70,8 @@ pub fn parse_options(args : Array[String]) -> Options {
 /// | Run the driver and return the exit code.
 ///
 /// | 0 means the target is clean (or the driver only printed help), 1 means
-/// | the scan found something, 2 means the target could not be located.
+/// | the scan found something, 2 means the target could not be located and 3
+/// | means the scan was clean but could not read every file of the target.
 pub async fn run(args : Array[String]) -> Int32 {
   let options = parse_options(args)
   if options.help {

@@ -397,6 +397,18 @@ pub fn report_count() -> Int32 {
 }
 
 ///|
+/// The number of calls the sanitizer intercepted since the program started.
+///
+/// | Every intercepted call counts, whatever the real-time context was. The
+/// | counter is what tells "the program never reached the interceptor" (the
+/// | runtime routes its allocations where the interceptor does not see them)
+/// | apart from "the interceptor saw the call, but the calling thread was
+/// | not inside a real-time context".
+pub fn intercepted_count() -> Int64 {
+  @nativemem.intercept_count()
+}
+
+///|
 /// The kinds of the reports the sanitizer produced.
 ///
 /// Every entry is one of the numbers `violation_kind_as_int` returns.

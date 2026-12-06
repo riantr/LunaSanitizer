@@ -31,8 +31,14 @@ moon run cmd/main -- --help
 ```
 
 The command exits with `0` when no flow reaches a sink, `1` when at least one
-flow was found and `2` when the tool could not run (bad arguments, unreadable
-policy). That makes it usable as a CI gate.
+flow was found, `2` when the tool could not run (bad arguments, unreadable
+policy) and `3` when no flow was found but the target could not be read in
+full. That makes it usable as a CI gate.
+
+`3` is the exit code that keeps the gate honest. A file the parser could
+not read is not analysed, so a target with such a file has **not** been
+shown to be free of taint flows; the scan says so instead of reporting it
+as clean.
 
 Sample output:
 
@@ -64,6 +70,21 @@ app.mbt:11:3: critical: tainted data reaches the sink 'exec' (command) [argument
 `target` and `node_modules`, and parses every `.mbt` file with
 `@parser.parse_string`. Each file becomes a `CodeUnit` that knows its package
 name (the directory it lives in) and its top level items.
+
+The loader keeps track of what it could **not** read:
+
+* a file the parser rejected is reported with the position of the problem
+  (`file:line:column: message`), so the first position names the construct
+  the parser does not know -- the parser rejects every token it cannot make
+  sense of, and the rest of the cascade sits after it;
+* such a file still becomes a `CodeUnit`, because the parser recovers and
+  returns the part it understood, but it is counted as *not covered*;
+* `Project::total`, `Project::parsed` and `Project::incomplete` report the
+  three numbers, and the scan uses them to decide between "clean" and
+  "incomplete".
+
+The root path is canonicalised to forward slashes, so the paths in the
+report never mix the two separators, whatever the caller spelled the path.
 
 ### 2. The taint model
 

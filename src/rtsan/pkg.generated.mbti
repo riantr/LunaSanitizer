@@ -75,6 +75,8 @@ pub fn initialize() -> Unit raise OptionsError
 
 pub fn initialize_with(Options) -> Unit
 
+pub fn intercepted_count() -> Int64
+
 pub fn interception_available() -> Bool
 
 pub fn join(Thread) -> Unit

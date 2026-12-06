@@ -129,6 +129,9 @@ extern "c" fn raw_realtime_depth() -> Int32 = "mbtsan_realtime_depth"
 extern "c" fn raw_in_realtime() -> Int32 = "mbtsan_in_realtime"
 
 ///|
+extern "c" fn raw_intercept_count() -> Int64 = "mbtsan_intercept_count"
+
+///|
 extern "c" fn raw_disable() -> Unit = "mbtsan_disable"
 
 ///|
@@ -420,6 +423,17 @@ pub fn realtime_depth() -> Int32 {
 /// True when the calling thread is inside a real-time context.
 pub fn in_realtime() -> Bool {
   raw_in_realtime() != 0
+}
+
+///|
+/// The number of calls the bridge has intercepted since the program started.
+///
+/// | The counter counts every intercepted call, whatever the real-time
+/// | context was. It is what tells "the program never reached the
+/// | interceptor" apart from "the interceptor saw the call, but the calling
+/// | thread was not inside a real-time context".
+pub fn intercept_count() -> Int64 {
+  raw_intercept_count()
 }
 
 ///|
