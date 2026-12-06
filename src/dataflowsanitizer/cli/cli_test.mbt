@@ -80,3 +80,56 @@ test "a custom policy narrows the findings" {
     assert_eq(finding.sink, "exec")
   }
 }
+
+///|
+/// | The command line is untrusted input. `moonbitlang/core/env` exposes it
+/// | as `args()`, so the default policy has to name that function: a rule for
+/// | a name the standard library does not have reports nothing at all.
+test "the command line is treated as an untrusted source" {
+  let project = @project.load("test/fixtures/cli_args")
+  assert_eq(project.errors.length(), 0)
+  assert_eq(project.incomplete(), 0)
+  let findings = @analysis.analyze(
+    project.units,
+    @taint.Policy::default_policy(),
+  )
+  assert_eq(findings.length(), 1)
+  assert_eq(findings[0].sink, "read_file*")
+  assert_eq(findings[0].severity, @taint.High)
+  assert_eq(findings[0].taints.length(), 1)
+  assert_eq(findings[0].taints[0].label, "cli")
+}
+
+///|
+/// | A flow that crosses a package boundary, travels through a record field
+/// | and comes back out of a tuple destructuring is reported.
+///
+/// | The shape is the one a scan of a real project produced: the untrusted
+/// | input entered a record in one package, the record was handed to a second
+/// | package, and the field came back out of a tuple before it reached the
+/// | file system in a third. The small fixtures above only ever flowed
+/// | through local variables of a single package, so nothing covered it.
+test "a flow that crosses packages and travels through a record is reported" {
+  let project = @project.load("test/fixtures/flow")
+  assert_eq(project.errors.length(), 0)
+  assert_eq(project.incomplete(), 0)
+  let findings = @analysis.analyze(
+    project.units,
+    @taint.Policy::default_policy(),
+  )
+  // One read of the pack, and the write of the baseline: the path is tainted
+  // twice over, once through the root and once through the baseline text.
+  assert_eq(findings.length(), 3)
+  let sinks : Array[String] = []
+  for finding in findings {
+    sinks.push(finding.sink)
+    assert_eq(finding.severity, @taint.High)
+    assert_eq(finding.taints.length(), 1)
+    assert_eq(finding.taints[0].label, "stdin")
+    assert_true(
+      finding.taints[0].origin.start.fname.has_suffix("server/app.mbt"),
+    )
+  }
+  assert_true(sinks.contains("read_file*"))
+  assert_true(sinks.contains("write_*file*"))
+}

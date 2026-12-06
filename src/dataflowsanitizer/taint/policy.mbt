@@ -221,9 +221,14 @@ pub fn Policy::default_policy() -> Policy {
       { pattern: "read_line", label: "stdin", },
       { pattern: "read_all", label: "stdin", },
       { pattern: "read_to_string", label: "file", },
+      // `moonbitlang/core/env` exposes the command line as `args()`; the
+      // `get_cli_args` / `get_args` names are kept so that user written
+      // wrappers around it are recognised as well.
+      { pattern: "args", label: "cli", },
       { pattern: "get_cli_args", label: "cli", },
       { pattern: "get_args", label: "cli", },
       { pattern: "get_env_var", label: "env", },
+      { pattern: "get_env_vars", label: "env", },
       { pattern: "getenv", label: "env", },
     ],
     sinks: [

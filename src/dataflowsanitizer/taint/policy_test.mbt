@@ -55,6 +55,29 @@ test "default policy recognises sources, sinks and sanitizers" {
 }
 
 ///|
+test "default policy recognises the real core/env sources" {
+  let policy = @taint.Policy::default_policy()
+  // `moonbitlang/core/env` exposes the command line as `args()` and the
+  // environment as `get_env_var()` / `get_env_vars()`; the rule names must
+  // match those, otherwise command line taint is never reported.
+  assert_eq(policy.source_for([["env", "args"], ["args"]]), Some("cli"))
+  assert_eq(policy.source_for([["args"]]), Some("cli"))
+  assert_eq(
+    policy.source_for([["env", "get_env_vars"], ["get_env_vars"]]),
+    Some("env"),
+  )
+  assert_eq(
+    policy.source_for([["env", "get_env_var"], ["get_env_var"]]),
+    Some("env"),
+  )
+  // The wrapper names that never existed in the standard library are kept
+  // for user written helpers around the real ones.
+  assert_eq(policy.source_for([["get_cli_args"]]), Some("cli"))
+  assert_eq(policy.source_for([["get_args"]]), Some("cli"))
+  assert_eq(policy.source_for([["getenv"]]), Some("env"))
+}
+
+///|
 test "taint info unions and filters labels" {
   let position : @basic.Position = {
     fname: "test.mbt",

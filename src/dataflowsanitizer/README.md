@@ -107,6 +107,13 @@ Patterns are dotted paths with globs: `exec` matches any call named `exec`,
 `read_file*` matches every function whose name starts with `read_file`, and
 `**` matches any number of path segments.
 
+The built-in sources use the names `moonbitlang/core` really has: `read_line`
+and `read_all` for the standard input, `args` for the command line, and
+`get_env_var` / `get_env_vars` for the environment. A rule named after a
+function the standard library does not provide matches nothing, so a program
+that reads its arguments is reported as untainted unless the rule names
+`args`.
+
 ### 3. Intra-procedural propagation
 
 Every function body is walked expression by expression, in source order, with
