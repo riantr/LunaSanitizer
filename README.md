@@ -113,6 +113,14 @@ A target that uses them is reported with the position of the first
 occurrence, and the scan states that it could not read the file in full.
 The scan never calls such a target clean.
 
+The rules of the taint analysis match on the *name* of a call. The analyser
+does not know which package a name comes from, so a function of your own
+named `eval` is matched by the `eval` sink, and a method of your own named
+`args` is matched by the `args` source. Every finding carries the taint
+label (`cli`, `env`, `stdin`, …) and the place where the taint entered the
+program, so a match that does not fit can be read off the report and ruled
+out.
+
 ## Running a single sanitizer
 
 Every sanitizer has its own executable package, so it can be run on its own
