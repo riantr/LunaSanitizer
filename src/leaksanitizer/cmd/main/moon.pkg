@@ -7,5 +7,7 @@ supported_targets = "-all+native"
 pkgtype(kind: "executable")
 
 options(
-  link: { "native": { "cc-flags": "/Oy-", "cc-link-flags": "/DEBUG" } },
+  link: {
+    "native": { "cc-flags": "-fno-omit-frame-pointer", "cc-link-flags": "-g" },
+  },
 )

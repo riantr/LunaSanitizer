@@ -17,6 +17,13 @@
  *     object, which is reported through the finalizer of an external object.
  */
 
+/* backtrace() and backtrace_symbols() live in <execinfo.h>, which glibc
+ * declares under _GNU_SOURCE; the toolchain compiles with -std=gnu17, which
+ * does not define it on its own. */
+#ifndef _GNU_SOURCE
+#define _GNU_SOURCE
+#endif
+
 #include "moonbit.h"
 #include "moonbit_runtime.h"
 

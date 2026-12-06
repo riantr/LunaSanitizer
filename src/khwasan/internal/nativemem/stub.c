@@ -12,6 +12,14 @@
  *      tag of a granule lives in the memory controller instead of a side
  *      table.
  */
+/* pthread_getattr_np is a glibc extension: glibc declares it only when
+ * _GNU_SOURCE is defined, and the toolchain compiles with -std=gnu17, which
+ * does not define it on its own. Without this the Linux build fails with an
+ * implicit declaration. */
+#ifndef _GNU_SOURCE
+#define _GNU_SOURCE
+#endif
+
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -24,6 +32,13 @@
 #include <unistd.h>
 #include <pthread.h>
 #include <fcntl.h>
+/* malloc_usable_size lives in <malloc.h> on glibc, malloc_size in
+ * <malloc/malloc.h> on macOS. */
+#if defined(__APPLE__)
+#include <malloc/malloc.h>
+#else
+#include <malloc.h>
+#endif
 #endif
 
 /* ------------------------------------------------------------------ */

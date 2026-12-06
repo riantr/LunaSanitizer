@@ -5,6 +5,14 @@
  * the sanitizer real addresses to poison, real bytes to read and write, and
  * real thread/stack introspection for LeakSanitizer root scanning.
  */
+/* pthread_getattr_np is a glibc extension: glibc declares it only when
+ * _GNU_SOURCE is defined, and the toolchain compiles with -std=gnu17, which
+ * does not define it on its own. Without this the Linux build fails with an
+ * implicit declaration. */
+#ifndef _GNU_SOURCE
+#define _GNU_SOURCE
+#endif
+
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>

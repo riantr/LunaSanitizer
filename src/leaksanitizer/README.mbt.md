@@ -39,8 +39,13 @@ The package only supports the `native` backend, because it needs the C
 interface of the MoonBit runtime.
 
 For the allocation stacks to be complete and symbolised, the executable has to
-be compiled with frame pointers and with debug information. Add the following
-to the `moon.pkg` of the executable package:
+be compiled with frame pointers and with debug information. The flags depend on
+the C toolchain, and `moon.pkg` cannot say "this flag only on Windows": a flag
+that one toolchain does not understand is a hard error for the other. So the
+flags belong to the program that uses the detector, not to this package.
+
+With GCC or clang, add the following to the `moon.pkg` of the executable
+package:
 
 ```moonbit nocheck
 options(
@@ -53,8 +58,7 @@ options(
 )
 ```
 
-On Windows the toolchain uses MSVC, where the same effect is achieved with
-`/Oy-` and `/DEBUG`:
+With MSVC, where the same effect is achieved with `/Oy-` and `/DEBUG`:
 
 ```moonbit nocheck
 options(
@@ -66,6 +70,9 @@ options(
   },
 )
 ```
+
+The demo in this repository (`src/leaksanitizer/cmd/main`) uses the first
+pair, because the module has to build on every platform the CI builds it on.
 
 Without those flags the detector still finds the leaks, but the stack stops
 after the first MoonBit frame and the symbols cannot be resolved. The MoonBit

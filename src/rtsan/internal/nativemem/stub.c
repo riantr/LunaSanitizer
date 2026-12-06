@@ -25,6 +25,19 @@
 #include <string.h>
 #include <stdio.h>
 
+/* exit() and abort() are declared in <stdlib.h>, but that header also
+ * declares the malloc/calloc/realloc/free that this file replaces further
+ * down, and glibc's declarations of those carry attributes that a plain
+ * definition does not match. The two functions are therefore declared here
+ * directly, and <stdlib.h> is left out on purpose. */
+#if defined(__GNUC__)
+void exit(int status) __attribute__((noreturn));
+void abort(void) __attribute__((noreturn));
+#else
+void exit(int status);
+void abort(void);
+#endif
+
 #ifdef _WIN32
 #include <windows.h>
 #else
