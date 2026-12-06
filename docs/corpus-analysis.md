@@ -35,8 +35,8 @@ every measurement, because the live corpus is rewritten while a scan runs.
 | Round | Release | Defect | Evidence | Corpus findings |
 | --- | --- | --- | --- | --- |
 | 1 | 0.1.0 | A file the parser could not read was counted as clean, so a target was "shown" to be free of flows it was never read for. Parse errors had no position. | 16 of 1094 files failed to parse, and the scan still said *clean* | 12 → 12 |
-| 2 | 0.1.1 | The policy named `get_cli_args`, `get_args` and `getenv` — **functions no package has**. The real API of `moonbitlang/core/env` is `args()` and `get_env_vars()`, so command line and environment taint were missed entirely. | The corpus uses `@env.args()` in 45 places; none of them produced a finding | 12 → **250** (+238) |
-| 3 | 0.1.2 | The sink rules named `process.run`, `fs.remove`, `fs.mkdir`, `fs.rename`, `fs.chmod`, `fs.symlink`, `fs.create`, `read_text`, `write_text` — several of them under names no package uses — and the source rule `read_to_string` never existed at all. **Command execution and most path operations were invisible.** On top of that the analyser dropped the package of a method receiver, so a qualified rule could not match the import syntax that is used today. | `@process.run` appears in the corpus; no finding reached it | 250 → **331** (+81) |
+| 2 | 0.1.1 | The policy named `get_cli_args`, `get_args` and `getenv` — **functions no package has**. The real API of `moonbitlang/core/env` is `args()` and `get_env_vars()`, so command line and environment taint were missed entirely. | The corpus uses `env.args()` in 47 places; none of them produced a finding | 12 → **250** (+238) |
+| 3 | 0.1.2 | The sink rules named `process.run`, `fs.remove`, `fs.mkdir`, `fs.rename`, `fs.chmod`, `fs.symlink`, `fs.create`, `read_text`, `write_text` — several of them under names no package uses — and the source rule `read_to_string` never existed at all. **Command execution and most path operations were invisible.** On top of that the analyser dropped the package of a method receiver, so a qualified rule could not match the import syntax that is used today. | `@process.run` appears in the corpus in 8 places; no finding reached it | 250 → **331** (+81) |
 | 4 | 0.1.3 | The HTTP response was not a source at all, and the analyser never evaluated the body of a closure — so **every flow that crossed a closure was invisible**. | 10 closure shapes (capture, parameter, result, local function, `letrec`) all produced 0 findings | 331 → **347** (+16) |
 
 Round 4 is two changes with two different sizes: the HTTP source rules
@@ -81,7 +81,7 @@ the environment, while the severity is the default of the sink.
 | --- | --- |
 | Findings | **347** in 29 projects; 39 projects are clean |
 | Severity | 58 critical, 82 high, 58 medium, 149 low |
-| Taint label | 316 `cli`, 88 `env`, 58 `file`, 11 `stdin` |
+| Taint label | 316 `cli`, 88 `env`, 58 `file`, 11 `stdin` — one finding can carry several labels, so they do not add up to the number of findings |
 | Most frequent sinks | `print*` 149, `render*` 58, `eval` 38, `write_text` 22, `read_text` 18, `process.run` 15, `fs.mkdir` 12, `read_file*` 11 |
 
 The `cli` label dominates because these projects are command line tools: a
