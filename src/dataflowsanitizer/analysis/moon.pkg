@@ -2,7 +2,7 @@ import {
   "moonbitlang/parser/syntax",
   "moonbitlang/lexer/basic",
   "moonbitlang/core/list",
-  "riantr/moonbit_sanitizer/src/dataflowsanitizer/taint",
+  "riantr/LunaSanitizer/src/dataflowsanitizer/taint",
 }
 
 import {

@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "riantr/moonbit_sanitizer/src/memory_sanitizer/base"
+package "riantr/LunaSanitizer/src/memory_sanitizer/base"
 
 import {
   "moonbitlang/core/debug",

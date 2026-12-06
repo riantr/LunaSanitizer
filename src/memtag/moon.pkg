@@ -1,5 +1,5 @@
 import {
-  "riantr/moonbit_sanitizer/src/memtag/internal/nativemem",
+  "riantr/LunaSanitizer/src/memtag/internal/nativemem",
   "moonbitlang/core/env",
   "moonbitlang/core/encoding/utf8",
 }

@@ -28,7 +28,7 @@ into a neighbour and a type confusion are all caught by the same rule.
 ```moonbit nocheck
 ///|
 import {
-  "memtag/memtag",
+  "riantr/LunaSanitizer/memtag",
 }
 
 ///|

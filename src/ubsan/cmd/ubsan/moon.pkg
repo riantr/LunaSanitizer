@@ -2,7 +2,7 @@ import {
   "moonbitlang/core/async",
   "moonbitlang/core/async/fs",
   "moonbitlang/core/env",
-  "riantr/moonbit_sanitizer/src/ubsan" @u,
+  "riantr/LunaSanitizer/src/ubsan" @u,
 }
 
 // `moonbitlang/core/async/fs` has no js or wasm-gc implementation of

@@ -1,9 +1,9 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "riantr/moonbit_sanitizer/src/khwasan"
+package "riantr/LunaSanitizer/src/khwasan"
 
 import {
   "moonbitlang/core/debug",
-  "riantr/moonbit_sanitizer/src/khwasan/internal/nativemem",
+  "riantr/LunaSanitizer/src/khwasan/internal/nativemem",
 }
 
 // Values

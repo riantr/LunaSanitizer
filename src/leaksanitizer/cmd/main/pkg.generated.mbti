@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "moonbitlang/leaksanitizer/cmd/main"
+package "riantr/LunaSanitizer/src/leaksanitizer/cmd/main"
 
 // Values
 

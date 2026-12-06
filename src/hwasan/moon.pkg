@@ -1,5 +1,5 @@
 import {
-  "riantr/moonbit_sanitizer/src/hwasan/internal/nativemem",
+  "riantr/LunaSanitizer/src/hwasan/internal/nativemem",
   "moonbitlang/core/env",
 }
 

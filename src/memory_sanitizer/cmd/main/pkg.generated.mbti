@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "riantr/moonbit_sanitizer/src/memory_sanitizer/cmd/main"
+package "riantr/LunaSanitizer/src/memory_sanitizer/cmd/main"
 
 // Values
 

@@ -92,19 +92,19 @@ A violation is reported like this:
 =================================================================
 ==1234==ERROR: KernelHWAddressSanitizer: out-of-bounds on address 0x...
 READ of size 4 at 0x... thread T1
-    #0 0x0 in khwasan check src/main.mbt:42:3 (khwasan/khwasan)
+    #0 0x0 in khwasan check src/khwasan/cmd/main/main.mbt:33:3 (riantr/LunaSanitizer)
 
 Address 0x... is located 0 bytes to the right of 32-byte region [0x..., 0x...)
 Memory tag of the region is 0x09, pointer tag is 0x0d
 the access starts in a redzone of a 32-byte allocation
 
 allocated by thread T1 here:
-    #0 0x0 in khwasan_malloc src/main.mbt:39:13 (khwasan/khwasan)
+    #0 0x0 in khwasan_malloc src/khwasan/cmd/main/main.mbt:31:13 (riantr/LunaSanitizer)
 
 Tag map around the buggy address:
   =>0x...: 09  09  09  09  0d  0d  0d  0d [09] 09  09  ..  ..  ..  ..  ..  ..
 
-SUMMARY: KernelHWAddressSanitizer: out-of-bounds src/main.mbt:42:3 in khwasan check
+SUMMARY: KernelHWAddressSanitizer: out-of-bounds src/khwasan/cmd/main/main.mbt:33:3 in khwasan check
 =================================================================
 ```
 

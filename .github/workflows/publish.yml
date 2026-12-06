@@ -1,4 +1,4 @@
-# Publish riantr/moonbit_sanitizer to mooncakes.io.
+# Publish riantr/LunaSanitizer to mooncakes.io.
 #
 # There is ONE module, so there is ONE publish. The root package and every
 # package under src/ are sub-packages of it (they have a moon.pkg and no
@@ -6,7 +6,7 @@
 # separately would create duplicate top-level entries that cannot be undone.
 #
 # The root package is an executable on purpose: `moonx
-# riantr/moonbit_sanitizer@latest <target>` resolves the ROOT package, and
+# riantr/LunaSanitizer@latest <target>` resolves the ROOT package, and
 # with no root executable it fails with "Prebuilt wasm asset does not exist".
 #
 # The authentication mechanism is not an environment variable. `moon publish`
@@ -112,7 +112,7 @@ jobs:
           echo "ok  exactly one module at the repository root"
 
       - name: The root package must be an executable
-        # Without a root executable, `moonx riantr/moonbit_sanitizer@latest`
+        # Without a root executable, `moonx riantr/LunaSanitizer@latest`
         # fails with "Prebuilt wasm asset does not exist" -- the registry
         # holds no prebuilt wasm for this module. The root package is what
         # makes the module runnable straight from the registry.
@@ -152,7 +152,7 @@ jobs:
       - name: Create GitHub Release
         run: |
           gh release create "${GITHUB_REF_NAME}" \
-            --title "moonbit_sanitizer ${GITHUB_REF_NAME#v}" \
+            --title "LunaSanitizer ${GITHUB_REF_NAME#v}" \
             --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}

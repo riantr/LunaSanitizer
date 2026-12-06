@@ -1,4 +1,4 @@
-# tsan/tsan
+# riantr/LunaSanitizer/tsan
 
 用 MoonBit 重写的 [ThreadSanitizer](https://github.com/google/sanitizers) 运行时。
 
@@ -25,16 +25,16 @@ fn main raise {
 }
 ```
 
-输出：
+输出（`src/tsan/cmd/main` 的真实输出）：
 
 ```
-WARNING: ThreadSanitizer: data race (pid=44724)
-  Write of size 8 at 0x0000029f463f1d00 by thread worker-B:
-    #0 cmd/main/main.mbt:40:7-40:27@tsan/tsan
-  Previous Write of size 8 at 0x0000029f463f1d00 by thread worker-A:
-    #0 cmd/main/main.mbt:34:7-34:27@tsan/tsan
-  Location is heap block of size 64 at 0x0000029f463f1d00
-SUMMARY: ThreadSanitizer: data race (pid=44724)
+WARNING: ThreadSanitizer: data race (pid=53204)
+  Write of size 8 at 0x000002bb44e232c0 by thread worker-B:
+    #0 src/tsan/cmd/main/main.mbt:40:7-40:27@riantr/LunaSanitizer
+  Previous Write of size 8 at 0x000002bb44e232c0 by thread worker-A:
+    #0 src/tsan/cmd/main/main.mbt:34:7-34:27@riantr/LunaSanitizer
+  Location is heap block of size 64 at 0x000002bb44e232c0
+SUMMARY: ThreadSanitizer: data race (pid=53204)
 ```
 
 ## 核心机制

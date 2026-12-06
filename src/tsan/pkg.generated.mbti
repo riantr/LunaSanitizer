@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "riantr/moonbit_sanitizer/src/tsan"
+package "riantr/LunaSanitizer/src/tsan"
 
 import {
   "moonbitlang/core/debug",

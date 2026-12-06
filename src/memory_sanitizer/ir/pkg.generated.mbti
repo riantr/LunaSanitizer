@@ -1,10 +1,10 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "riantr/moonbit_sanitizer/src/memory_sanitizer/ir"
+package "riantr/LunaSanitizer/src/memory_sanitizer/ir"
 
 import {
   "moonbitlang/core/debug",
-  "riantr/moonbit_sanitizer/src/memory_sanitizer/base",
-  "riantr/moonbit_sanitizer/src/memory_sanitizer/shadow",
+  "riantr/LunaSanitizer/src/memory_sanitizer/base",
+  "riantr/LunaSanitizer/src/memory_sanitizer/shadow",
 }
 
 // Values

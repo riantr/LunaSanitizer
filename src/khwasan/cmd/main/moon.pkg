@@ -3,7 +3,7 @@
 supported_targets = "-all+native"
 
 import {
-  "riantr/moonbit_sanitizer/src/khwasan",
+  "riantr/LunaSanitizer/src/khwasan",
 }
 
 pkgtype(kind: "executable")

@@ -1,6 +1,6 @@
-// The module's ROOT package: the entry point of `riantr/moonbit_sanitizer`.
+// The module's ROOT package: the entry point of `riantr/LunaSanitizer`.
 //
-// It exists so `moonx riantr/moonbit_sanitizer@latest <target>` works without
+// It exists so `moonx riantr/LunaSanitizer@latest <target>` works without
 // naming a package: an unpinned `moonx <module>` resolves the ROOT package,
 // and with no root executable it fails with "Prebuilt wasm asset does not
 // exist" -- the registry holds no prebuilt wasm for this module.
@@ -18,7 +18,7 @@ supported_targets = "+wasm+native"
 pkgtype(kind: "executable")
 
 import {
-  "riantr/moonbit_sanitizer/src/driver",
+  "riantr/LunaSanitizer/src/driver",
   "moonbitlang/async",
   "moonbitlang/core/env",
 }

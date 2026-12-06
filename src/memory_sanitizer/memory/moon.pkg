@@ -1,9 +1,9 @@
 import {
-  "riantr/moonbit_sanitizer/src/memory_sanitizer/base",
-  "riantr/moonbit_sanitizer/src/memory_sanitizer/shadow",
+  "riantr/LunaSanitizer/src/memory_sanitizer/base",
+  "riantr/LunaSanitizer/src/memory_sanitizer/shadow",
 }
 
 import {
-  "riantr/moonbit_sanitizer/src/memory_sanitizer/base",
-  "riantr/moonbit_sanitizer/src/memory_sanitizer/shadow",
+  "riantr/LunaSanitizer/src/memory_sanitizer/base",
+  "riantr/LunaSanitizer/src/memory_sanitizer/shadow",
 } for "test"

@@ -1,7 +1,7 @@
 ///|
-/// The entry point of `riantr/moonbit_sanitizer`.
+/// The entry point of `riantr/LunaSanitizer`.
 ///
-/// `moonx riantr/moonbit_sanitizer@latest <target>` lands here. The root
+/// `moonx riantr/LunaSanitizer@latest <target>` lands here. The root
 /// package is a thin forwarder to `src/driver`, which owns the argument
 /// handling, the registry fetch and the scan itself.
 ///

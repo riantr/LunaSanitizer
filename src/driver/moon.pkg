@@ -1,4 +1,4 @@
-// The unified driver of `riantr/moonbit_sanitizer`.
+// The unified driver of `riantr/LunaSanitizer`.
 //
 // It resolves a QA target (a registry coordinate or a path), fetches a
 // coordinate when needed, and runs the family's static analysis over it.
@@ -10,10 +10,10 @@
 supported_targets = "+wasm+native"
 
 import {
-  "riantr/moonbit_sanitizer/src/dataflowsanitizer/analysis",
-  "riantr/moonbit_sanitizer/src/dataflowsanitizer/project",
-  "riantr/moonbit_sanitizer/src/dataflowsanitizer/report",
-  "riantr/moonbit_sanitizer/src/dataflowsanitizer/taint",
+  "riantr/LunaSanitizer/src/dataflowsanitizer/analysis",
+  "riantr/LunaSanitizer/src/dataflowsanitizer/project",
+  "riantr/LunaSanitizer/src/dataflowsanitizer/report",
+  "riantr/LunaSanitizer/src/dataflowsanitizer/taint",
   "moonbitlang/async/fs" @afs,
   "moonbitlang/async/process",
   "moonbitlang/core/env",

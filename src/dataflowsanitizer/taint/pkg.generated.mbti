@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "riantr/moonbit_sanitizer/src/dataflowsanitizer/taint"
+package "riantr/LunaSanitizer/src/dataflowsanitizer/taint"
 
 import {
   "moonbitlang/core/debug",

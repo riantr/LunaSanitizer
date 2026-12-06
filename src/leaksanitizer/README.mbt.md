@@ -1,4 +1,4 @@
-# moonbitlang/leaksanitizer
+# riantr/LunaSanitizer/leaksanitizer
 
 A LeakSanitizer-style memory leak detector for the MoonBit platform.
 
@@ -12,8 +12,8 @@ LLVM LeakSanitizer, so existing tooling and habits apply.
 ==11260==ERROR: LeakSanitizer: detected memory leaks
 
 Direct leak of 64 byte(s) in 1 object(s) allocated from:
-    #0 0x00007ff7e1978073 in _M0FP211moonbitlang13leaksanitizer6malloc (src/lsan.mbt:31)
-    #1 0x00007ff7e1979fb3 in main (src/main.mbt:5)
+    #0 0x00007ff7e1978073 in _M0FP46riantr13LunaSanitizer3src13leaksanitizer6malloc (src/leaksanitizer/lsan.mbt:31)
+    #1 0x00007ff7e1979fb3 in main (src/leaksanitizer/cmd/main/main.mbt:5)
     #2 0x00007ff7e1986daf in __scrt_common_main_seh
 
 SUMMARY: LeakSanitizer: 64 byte(s) leaked in 1 allocation(s).
@@ -76,7 +76,7 @@ source location of a watched value is always available.
 Add the dependency to `moon.mod`:
 
 ```
-moon add moonbitlang/leaksanitizer
+moon add riantr/LunaSanitizer
 ```
 
 ### Tracking native memory

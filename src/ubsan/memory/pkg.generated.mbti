@@ -1,8 +1,8 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "riantr/moonbit_sanitizer/src/ubsan/memory"
+package "riantr/LunaSanitizer/src/ubsan/memory"
 
 import {
-  "riantr/moonbit_sanitizer/src/ubsan/runtime",
+  "riantr/LunaSanitizer/src/ubsan/runtime",
 }
 
 // Values

@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "riantr/moonbit_sanitizer/src/dataflowsanitizer/cli"
+package "riantr/LunaSanitizer/src/dataflowsanitizer/cli"
 
 // Values
 pub fn parse_options(Array[String]) -> Options

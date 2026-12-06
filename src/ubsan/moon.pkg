@@ -1,6 +1,6 @@
 import {
-  "riantr/moonbit_sanitizer/src/ubsan/memory",
-  "riantr/moonbit_sanitizer/src/ubsan/runtime",
+  "riantr/LunaSanitizer/src/ubsan/memory",
+  "riantr/LunaSanitizer/src/ubsan/runtime",
 }
 
 import {

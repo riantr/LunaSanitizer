@@ -1,11 +1,11 @@
 import {
-  "riantr/moonbit_sanitizer/src/memory_sanitizer/base",
-  "riantr/moonbit_sanitizer/src/memory_sanitizer/lang",
-  "riantr/moonbit_sanitizer/src/memory_sanitizer/vm",
-  "riantr/moonbit_sanitizer/src/memory_sanitizer/report",
+  "riantr/LunaSanitizer/src/memory_sanitizer/base",
+  "riantr/LunaSanitizer/src/memory_sanitizer/lang",
+  "riantr/LunaSanitizer/src/memory_sanitizer/vm",
+  "riantr/LunaSanitizer/src/memory_sanitizer/report",
 }
 
 import {
-  "riantr/moonbit_sanitizer/src/memory_sanitizer/base",
-  "riantr/moonbit_sanitizer/src/memory_sanitizer/examples",
+  "riantr/LunaSanitizer/src/memory_sanitizer/base",
+  "riantr/LunaSanitizer/src/memory_sanitizer/examples",
 } for "test"

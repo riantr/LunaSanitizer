@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "riantr/moonbit_sanitizer/src/tsan/internal/nativemem"
+package "riantr/LunaSanitizer/src/tsan/internal/nativemem"
 
 // Values
 pub fn atomic_cas32(Int64, Int64, Int64) -> Int64

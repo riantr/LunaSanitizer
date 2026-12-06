@@ -17,12 +17,12 @@ You can browse and install extra skills here:
 
 ## This repository
 
-`riantr/moonbit_sanitizer` is ONE module with ONE package per sanitizer. It
+`riantr/LunaSanitizer` is ONE module with ONE package per sanitizer. It
 used to be ten repositories with ten module manifests; they are now ten
 packages under `src/`.
 
 - The repository root is the module. `moon.mod` names it
-  `riantr/moonbit_sanitizer`.
+  `riantr/LunaSanitizer`.
 
 - The root is also a MoonBit **workspace**: `moon.work` lists the single
   member `"."`. A `moon.work` in the same directory as a module takes
@@ -45,7 +45,7 @@ packages under `src/`.
 - `src/driver/` is the unified driver behind the root executable.
 
 - The root package is an executable (`pkgtype(kind: "executable")`) because
-  `moonx riantr/moonbit_sanitizer@latest` resolves the ROOT package. With no
+  `moonx riantr/LunaSanitizer@latest` resolves the ROOT package. With no
   root executable it fails with "Prebuilt wasm asset does not exist" --
   mooncakes holds no prebuilt wasm for this module.
 

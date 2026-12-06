@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "riantr/moonbit_sanitizer/src/memtag/internal/nativemem"
+package "riantr/LunaSanitizer/src/memtag/internal/nativemem"
 
 // Values
 pub fn aligned_alloc(Int64, Int64) -> Int64

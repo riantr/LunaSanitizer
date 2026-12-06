@@ -1,5 +1,5 @@
 import {
-  "riantr/moonbit_sanitizer/src/ubsan/runtime",
+  "riantr/LunaSanitizer/src/ubsan/runtime",
 }
 
 // A C-like address space. MoonBit has no raw pointers, so the pointer-class

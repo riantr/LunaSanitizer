@@ -6,8 +6,8 @@
  * the leak check of the MoonBit program that links the stub.
  *
  * The header only declares the functions; the implementation lives in the
- * native stub of the `moonbitlang/leaksanitizer` package, which has to be
- * imported by the program.
+ * native stub of the `riantr/LunaSanitizer/src/leaksanitizer` package, which
+ * has to be imported by the program.
  */
 
 #ifndef LSAN_H_INCLUDED

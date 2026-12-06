@@ -1,6 +1,6 @@
 import {
   "moonbitlang/x/sys",
-  "riantr/moonbit_sanitizer/src/dataflowsanitizer/cli",
+  "riantr/LunaSanitizer/src/dataflowsanitizer/cli",
 }
 
 pkgtype(kind: "executable")

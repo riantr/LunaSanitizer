@@ -160,7 +160,7 @@ rendered as text or as JSON.
 their inputs at runtime:
 
 ```moonbit
-import "moonbitlang/dataflowsanitizer/runtime"
+import "riantr/LunaSanitizer/dataflowsanitizer/runtime"
 
 fn main {
   let name = runtime.mark(read_line(), runtime.SOURCE_STDIN)

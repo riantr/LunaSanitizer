@@ -10,7 +10,7 @@
 supported_targets = "-all+native"
 
 import {
-  "riantr/moonbit_sanitizer/src/khwasan/internal/nativemem",
+  "riantr/LunaSanitizer/src/khwasan/internal/nativemem",
   "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/env",
 }

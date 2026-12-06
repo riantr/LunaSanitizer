@@ -1,8 +1,8 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "riantr/moonbit_sanitizer/src/driver"
+package "riantr/LunaSanitizer/src/driver"
 
 import {
-  "riantr/moonbit_sanitizer/src/dataflowsanitizer/taint",
+  "riantr/LunaSanitizer/src/dataflowsanitizer/taint",
 }
 
 // Values

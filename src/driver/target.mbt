@@ -66,7 +66,7 @@ pub async fn fetch(coordinate : String) -> String {
   if mod_name == "" {
     return ""
   }
-  let scratch = @afs.tmpdir(prefix="moonbit_sanitizer")
+  let scratch = @afs.tmpdir(prefix="luna_sanitizer")
   let spec = if version == "" { mod_name } else { mod_name + "@" + version }
   let _ = @process.run("moon", ["fetch", spec], cwd=scratch)
   let base = scratch + "/.repos/" + mod_name

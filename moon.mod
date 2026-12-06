@@ -1,4 +1,4 @@
-// Module: riantr/moonbit_sanitizer
+// Module: riantr/LunaSanitizer
 //
 // The MoonBit sanitizer family in ONE module, in the shape of
 // `moonbit-community/rabbita`: a single module manifest, a single README, and
@@ -10,17 +10,17 @@
 // root and cover every sanitizer at once.
 //
 // The ROOT package is a thin executable forwarder to `src/driver`. It exists
-// so that `moonx riantr/moonbit_sanitizer@latest <target>` works without
+// so that `moonx riantr/LunaSanitizer@latest <target>` works without
 // naming a package: an unpinned `moonx <module>` resolves the ROOT package,
 // and with no root executable it fails with "Prebuilt wasm asset does not
 // exist" -- the registry holds no prebuilt wasm for this module.
-name = "riantr/moonbit_sanitizer"
+name = "riantr/LunaSanitizer"
 
 version = "0.1.0"
 
 readme = "README.md"
 
-repository = "https://github.com/riantr/moonbit_sanitizer"
+repository = "https://github.com/riantr/LunaSanitizer"
 
 license = "Apache-2.0"
 

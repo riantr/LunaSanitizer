@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "riantr/moonbit_sanitizer/src/dataflowsanitizer/runtime"
+package "riantr/LunaSanitizer/src/dataflowsanitizer/runtime"
 
 // Values
 pub const SOURCE_CLI : String = "cli"

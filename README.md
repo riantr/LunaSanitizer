@@ -1,4 +1,4 @@
-# riantr/moonbit_sanitizer
+# riantr/LunaSanitizer
 
 The MoonBit sanitizer family in **one module**, in the shape of
 [`moonbit-community/rabbita`](https://mooncakes.io/docs/moonbit-community/rabbita):
@@ -6,7 +6,7 @@ a single module manifest, a single README, and one package per sanitizer.
 
 Ten sanitizers used to live in ten separate repositories with ten separate
 module manifests. They are now ten packages of one module,
-`riantr/moonbit_sanitizer`, under one coordinate:
+`riantr/LunaSanitizer`, under one coordinate:
 
 | Package | What it detects | Targets |
 | --- | --- | --- |
@@ -33,7 +33,7 @@ runnable demo package under `src/<sanitizer>/cmd/`.
 ## Install
 
 ```sh
-moon add riantr/moonbit_sanitizer
+moon add riantr/LunaSanitizer
 ```
 
 ## The root CLI
@@ -43,13 +43,13 @@ straight from the registry with `moonx`:
 
 ```sh
 # list the family and how to run each member
-moonx riantr/moonbit_sanitizer@latest --list
+moonx riantr/LunaSanitizer@latest --list
 
 # QA-scan a module published on mooncakes.io
-moonx riantr/moonbit_sanitizer@latest riantr/moonbit_doubleML@latest
+moonx riantr/LunaSanitizer@latest riantr/moonbit_doubleML@latest
 
 # QA-scan a local project
-moonx riantr/moonbit_sanitizer@latest ./my-project
+moonx riantr/LunaSanitizer@latest ./my-project
 ```
 
 A **target** is either a registry coordinate (`author/module`, optionally
@@ -58,11 +58,11 @@ into a throwaway directory, so the scan never writes into the project you
 are standing in.
 
 The scan prints stable, greppable lines. This is a real run against
-`riantr/moonbit_doubleML@0.164.64`:
+`riantr/moonbit_doubleML@0.164.71`:
 
 ```
 TARGET	riantr/moonbit_doubleML@latest
-SOURCE	C:\Users\31379\AppData\Local\Temp\moonbit_sanitizer.7616.f953d473/.repos/riantr/moonbit_doubleML/0.164.64
+SOURCE	C:\Users\31379\AppData\Local\Temp\luna_sanitizer.36004.613406b9/.repos/riantr/moonbit_doubleML/0.164.71
 SCANNED	220 file(s)
 PARSE_ERRORS	0
 no taint flow reaches a sink
@@ -88,9 +88,9 @@ Every sanitizer has its own executable package, so it can be run on its own
 from the registry:
 
 ```sh
-moonx riantr/moonbit_sanitizer/src/asan/cmd/main@latest
-moonx riantr/moonbit_sanitizer/src/ubsan/cmd/ubsan@latest
-moonx riantr/moonbit_sanitizer/src/dataflowsanitizer/cmd/main@latest
+moonx riantr/LunaSanitizer/src/asan/cmd/main@latest
+moonx riantr/LunaSanitizer/src/ubsan/cmd/ubsan@latest
+moonx riantr/LunaSanitizer/src/dataflowsanitizer/cmd/main@latest
 ```
 
 The native-only members (`leaksanitizer`, `khwasan`) need the native

@@ -1,5 +1,5 @@
 import {
-  "riantr/moonbit_sanitizer/src/asan",
+  "riantr/LunaSanitizer/src/asan",
 }
 
 pkgtype(kind: "executable")

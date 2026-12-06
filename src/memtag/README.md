@@ -78,7 +78,7 @@ the tags of the objects it manages are not tracked.
 
 ```moonbit
 import {
-  "memtag/memtag",
+  "riantr/LunaSanitizer/memtag",
 }
 
 fn main {

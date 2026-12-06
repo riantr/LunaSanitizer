@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "riantr/moonbit_sanitizer/src/memtag"
+package "riantr/LunaSanitizer/src/memtag"
 
 import {
   "moonbitlang/core/debug",

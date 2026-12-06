@@ -1,4 +1,4 @@
-# rtsan/rtsan
+# riantr/LunaSanitizer/rtsan
 
 用 MoonBit 重写的 [RealtimeSanitizer](https://clang.llvm.org/docs/RealtimeSanitizer.html)
 运行时。
@@ -27,13 +27,13 @@ fn main raise {
 }
 ```
 
-输出：
+输出（`src/rtsan/cmd/main` 的真实输出）：
 
 ```
-==44724==ERROR: RealtimeSanitizer: unsafe-library-call
+==43372==ERROR: RealtimeSanitizer: unsafe-library-call
 Intercepted call to real-time unsafe function `malloc` in real-time context!
-    #0 cmd/main/main.mbt:12:5-12:26@rtsan/rtsan
-SUMMARY: RealtimeSanitizer: unsafe-library-call cmd/main/main.mbt:12:5-12:26@rtsan/rtsan
+    #0 src/rtsan/cmd/main/main.mbt:46:3-46:22@riantr/LunaSanitizer
+SUMMARY: RealtimeSanitizer: unsafe-library-call src/rtsan/cmd/main/main.mbt:46:3-46:22@riantr/LunaSanitizer
 ```
 
 ## 核心机制
@@ -114,10 +114,10 @@ call-stack-contains:src/render*
 报告的格式与 compiler-rt 一致：
 
 ```
-==44724==ERROR: RealtimeSanitizer: unsafe-library-call
+==43372==ERROR: RealtimeSanitizer: unsafe-library-call
 Intercepted call to real-time unsafe function `malloc` in real-time context!
-    #0 cmd/main/main.mbt:12:5-12:26@rtsan/rtsan
-SUMMARY: RealtimeSanitizer: unsafe-library-call cmd/main/main.mbt:12:5-12:26@rtsan/rtsan
+    #0 src/rtsan/cmd/main/main.mbt:46:3-46:22@riantr/LunaSanitizer
+SUMMARY: RealtimeSanitizer: unsafe-library-call src/rtsan/cmd/main/main.mbt:46:3-46:22@riantr/LunaSanitizer
 ```
 
 栈帧来自**逻辑栈**：MoonBit 没有编译器插桩，被检测的代码用 `@rtsan.func_entry()`

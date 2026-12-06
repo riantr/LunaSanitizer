@@ -12,12 +12,12 @@ pub(all) struct Options {
 /// | The usage message of the driver.
 pub fn usage() -> String {
   let lines = [
-    "riantr/moonbit_sanitizer -- the MoonBit sanitizer family", "", "Usage:", "  moonx riantr/moonbit_sanitizer@latest <target> [options]",
+    "riantr/LunaSanitizer -- the MoonBit sanitizer family", "", "Usage:", "  moonx riantr/LunaSanitizer@latest <target> [options]",
     "", "  <target>  a registry coordinate (author/module[@version]) or a path",
     "", "Options:", "  --config <file>  read the taint policy from a JSON file",
     "  --json           print the findings as JSON", "  --list           list the sanitizers in this module and exit",
-    "  -h, --help       show this message", "", "Examples:", "  moonx riantr/moonbit_sanitizer@latest riantr/moonbit_doubleML@latest",
-    "  moonx riantr/moonbit_sanitizer@latest ./my-project --json",
+    "  -h, --help       show this message", "", "Examples:", "  moonx riantr/LunaSanitizer@latest riantr/moonbit_doubleML@latest",
+    "  moonx riantr/LunaSanitizer@latest ./my-project --json",
   ]
   let builder = StringBuilder()
   let mut first = true

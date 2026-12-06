@@ -1,10 +1,10 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "riantr/moonbit_sanitizer/src/dataflowsanitizer/report"
+package "riantr/LunaSanitizer/src/dataflowsanitizer/report"
 
 import {
   "moonbitlang/core/json",
   "moonbitlang/lexer/basic",
-  "riantr/moonbit_sanitizer/src/dataflowsanitizer/analysis",
+  "riantr/LunaSanitizer/src/dataflowsanitizer/analysis",
 }
 
 // Values

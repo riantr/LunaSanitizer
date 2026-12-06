@@ -1,5 +1,5 @@
 import {
-  "riantr/moonbit_sanitizer/src/memtag",
+  "riantr/LunaSanitizer/src/memtag",
 }
 
 pkgtype(kind: "executable")

@@ -1,4 +1,4 @@
-# hwasan/hwasan
+# riantr/LunaSanitizer/hwasan
 
 A complete HardwareAddressSanitizer runtime written in MoonBit.
 
