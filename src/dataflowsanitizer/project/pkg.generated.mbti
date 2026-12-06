@@ -16,6 +16,8 @@ pub fn is_test_file(String) -> Bool
 
 pub fn load(String) -> Project
 
+pub fn normalize_root(String) -> String
+
 pub fn package_of(String, String) -> String
 
 pub fn parent_of(String) -> String
@@ -28,7 +30,12 @@ pub fn skipped_directories() -> Array[String]
 pub(all) struct Project {
   units : Array[@analysis.CodeUnit]
   errors : Array[String]
+  failed : Array[String]
+  unreadable : Array[String]
 }
+pub fn Project::incomplete(Self) -> Int32
+pub fn Project::parsed(Self) -> Int32
+pub fn Project::total(Self) -> Int32
 
 // Type aliases
 

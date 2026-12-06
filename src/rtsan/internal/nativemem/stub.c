@@ -48,6 +48,10 @@ void abort(void);
 #include <syslog.h>
 #include <dlfcn.h>
 #include <execinfo.h>
+#if defined(__linux__)
+/* SYS_gettid, for a thread id that fits in the 32 bit ids the sanitizers use. */
+#include <sys/syscall.h>
+#endif
 #endif
 
 #if defined(_MSC_VER)
@@ -89,6 +93,17 @@ static RTSAN_TLS int g_in_hook = 0;
 
 /* Set while the sanitizer renders a report; rendering allocates memory. */
 static int g_suppressed = 0;
+
+/* The number of intercepted calls, whatever the real-time context was.
+ *
+ * The counter tells two very different failures apart: "the program never
+ * reached the interceptor" (the runtime routes its allocations somewhere the
+ * interceptor does not see) and "the interceptor saw the call, but the
+ * calling thread was not inside a real-time context". */
+static int64_t g_intercept_count = 0;
+
+/* The number of intercepted calls since the program started. */
+int64_t mbtsan_intercept_count(void) { return g_intercept_count; }
 
 /* True when the fast, frame pointer based unwinder is used. */
 static int g_fast_unwind = 0;
@@ -135,6 +150,7 @@ int32_t mbtsan_disable_depth(void) { return (int32_t)g_disable_depth; }
  * The check is deliberately cheap: a thread that is not inside a real-time
  * context, or one that suspended the checks, only pays for two branches. */
 static void mbtsan_notify(int64_t code) {
+  g_intercept_count++;
   mbtsan_hook_fn hook = g_hook;
   if (!hook) return;
   if (g_rt_depth <= 0) return;
@@ -313,10 +329,22 @@ int32_t mbtsan_thread_join(int64_t handle) {
   return 0;
 }
 
-/* Platform thread identifier of the calling thread. */
+/* Platform thread identifier of the calling thread.
+ *
+ * `pthread_self()` is a POINTER on Linux, and the sanitizers key their
+ * registries by a 32 bit id: truncating that pointer produced negative ids
+ * on Linux, so a thread could not be found in its own registry. The kernel
+ * thread id (Linux) and the platform thread id (macOS) are small positive
+ * numbers that fit in such an id. */
 int64_t mbtsan_tid(void) {
 #ifdef _WIN32
   return (int64_t)GetCurrentThreadId();
+#elif defined(__APPLE__)
+  uint64_t tid = 0;
+  pthread_threadid_np(NULL, &tid);
+  return (int64_t)tid;
+#elif defined(__linux__)
+  return (int64_t)syscall(SYS_gettid);
 #else
   return (int64_t)(uintptr_t)pthread_self();
 #endif

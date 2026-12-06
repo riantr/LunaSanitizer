@@ -275,6 +275,15 @@ pub fn in_realtime() -> Bool {
 }
 
 ///|
+/// The number of calls the bridge has intercepted since the program started.
+///
+/// | There is no C runtime to intercept on the targets that have none, so the
+/// | count stays at zero there.
+pub fn intercept_count() -> Int64 {
+  0L
+}
+
+///|
 /// Suspend the checks of the calling thread.
 pub fn disable() -> Unit {
   state[1] = state[1] + 1

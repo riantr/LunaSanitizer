@@ -4,10 +4,44 @@ using @analysis {type CodeUnit}
 
 ///|
 /// | A parsed project: the code units it is made of and the problems found
-/// while parsing it.
+/// | while parsing it.
+///
+/// | The loader keeps three things apart on purpose:
+/// |
+/// | - `units` holds every file that could be read. A file the parser
+/// |   rejected is still in there, because the parser recovers and returns
+/// |   the part it understood; throwing that away would lose real coverage.
+/// | - `failed` holds the files the parser could not read completely. They
+/// |   are the reason a scan may not call itself clean.
+/// | - `unreadable` holds the files that could not be read at all.
 pub(all) struct Project {
   units : Array[CodeUnit]
   errors : Array[String]
+  failed : Array[String]
+  unreadable : Array[String]
+}
+
+///|
+/// | The number of files the loader found in the tree.
+pub fn Project::total(self : Project) -> Int32 {
+  self.units.length() + self.unreadable.length()
+}
+
+///|
+/// | The number of files that were parsed without a single error. These are
+/// | the files the scan covered in full.
+pub fn Project::parsed(self : Project) -> Int32 {
+  self.units.length() - self.failed.length()
+}
+
+///|
+/// | The number of files that were not covered in full: the ones the parser
+/// | rejected and the ones that could not be read.
+///
+/// | A scan that did not cover every file must not report itself as clean,
+/// | so this is the number that decides between "clean" and "incomplete".
+pub fn Project::incomplete(self : Project) -> Int32 {
+  self.total() - self.parsed()
 }
 
 ///|
@@ -29,32 +63,74 @@ pub fn is_test_file(path : String) -> Bool {
 }
 
 ///|
+/// | The root path in the canonical form the report prints it in: forward
+/// | slashes and no trailing separator.
+///
+/// | The paths the walker builds are joined with `/`, so a root that still
+/// | carried a `\` would make every printed path mix both separators. The
+/// | canonical form also makes the report independent of how the caller
+/// | spelled the path.
+pub fn normalize_root(root : String) -> String {
+  let slashed = root.replace_all(old="\\", new="/")
+  if slashed.length() > 1 &&
+    slashed.has_suffix("/") &&
+    !slashed.has_suffix(":/") {
+    trim_suffix(slashed, "/")
+  } else {
+    slashed
+  }
+}
+
+///|
 /// | Loads every source file of a directory tree and parses it.
 pub fn load(root : String) -> Project {
   let units : Array[CodeUnit] = []
   let errors : Array[String] = []
-  let files = collect_files(root)
+  let failed : Array[String] = []
+  let unreadable : Array[String] = []
+  let base = normalize_root(root)
+  let files = collect_files(base)
   for file in files {
     let content = match
       (Some(@fs.read_file_to_string(file)) catch { _ => None }) {
       Some(c) => c
       None => {
-        errors.push("cannot read \{file}")
+        errors.push("\{file}: cannot read the file")
+        unreadable.push(file)
         continue
       }
     }
     let (impls, reports) = @parser.parse_string(content, name=file)
-    for report in reports {
-      errors.push("\{report.loc.start.fname}: \{report.msg}")
+    if reports.is_empty() {
+      units.push({ pkg: package_of(base, file), file, impls, })
+    } else {
+      for report in reports {
+        errors.push(format_parse_error(report))
+      }
+      failed.push(file)
+      // The parser recovers: it returns the part of the file it understood.
+      // Keeping it is better than dropping the file, but the scan is no
+      // longer covering the whole tree, and `failed` says so.
+      units.push({ pkg: package_of(base, file), file, impls, })
     }
-    units.push({ pkg: package_of(root, file), file, impls, })
   }
-  { units, errors, }
+  { units, errors, failed, unreadable, }
+}
+
+///|
+/// | A parse error the way a compiler prints it: `file:line:column: message`.
+///
+/// | The line and the column are what makes the report actionable: a parser
+/// | that rejects one construct tends to reject every token after it too,
+/// | so the first position is the one that names the real problem.
+fn format_parse_error(report : @basic.Report) -> String {
+  let start = report.loc.start
+  "\{start.fname}:\{start.lnum.to_int()}:\{start.column().to_int()}: \{report.msg}"
 }
 
 ///|
 /// | The name of the package a file belongs to: the name of the directory
-/// holding it, relative to the root of the project.
+/// | holding it, relative to the root of the project.
 pub fn package_of(root : String, file : String) -> String {
   let directory = parent_of(file)
   if directory == root || directory == "" {
@@ -125,7 +201,11 @@ fn walk(directory : String, files : Array[String]) -> Unit {
     if skipped_directories().contains(entry) {
       continue
     }
-    let path = "\{directory}/\{entry}"
+    let path = if directory.has_suffix("/") {
+      "\{directory}\{entry}"
+    } else {
+      "\{directory}/\{entry}"
+    }
     let is_directory = match (Some(@fs.is_dir(path)) catch { _ => None }) {
       Some(value) => value
       None => false

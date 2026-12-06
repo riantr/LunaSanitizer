@@ -32,6 +32,10 @@
 #include <unistd.h>
 #include <pthread.h>
 #include <fcntl.h>
+#if defined(__linux__)
+/* SYS_gettid, for a thread id that fits in the 32 bit ids the sanitizers use. */
+#include <sys/syscall.h>
+#endif
 /* malloc_usable_size lives in <malloc.h> on glibc, malloc_size in
  * <malloc/malloc.h> on macOS. */
 #if defined(__APPLE__)
@@ -223,9 +227,22 @@ int64_t mkhw_raw_fp(void) {
 #endif
 }
 
+/* The platform thread id of the calling thread.
+ *
+ * `pthread_self()` is a POINTER on Linux, and the sanitizers key their
+ * registries by a 32 bit id: truncating that pointer produced negative ids
+ * on Linux, so a thread could not be found in its own registry. The kernel
+ * thread id (Linux) and the platform thread id (macOS) are small positive
+ * numbers that fit in such an id. */
 int64_t mkhw_raw_tid(void) {
 #ifdef _WIN32
   return (int64_t)GetCurrentThreadId();
+#elif defined(__APPLE__)
+  uint64_t tid = 0;
+  pthread_threadid_np(NULL, &tid);
+  return (int64_t)tid;
+#elif defined(__linux__)
+  return (int64_t)syscall(SYS_gettid);
 #else
   return (int64_t)(uintptr_t)pthread_self();
 #endif
