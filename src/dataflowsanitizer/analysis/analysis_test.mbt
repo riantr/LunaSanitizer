@@ -26,6 +26,52 @@ test "a source reaching a sink is reported" {
 }
 
 ///|
+/// | The import syntax that is used today writes a package call exactly
+/// | like a method call, so the receiver has to keep its name for a rule
+/// | that qualifies it to match.
+test "a package call written without the at sign keeps its package" {
+  let findings = findings_of("fn main { let p = args()[0]\n fs.remove(p) }")
+  assert_eq(findings.length(), 1)
+  assert_eq(findings[0].sink, "fs.remove")
+  assert_eq(findings[0].sink_label, "path")
+  assert_eq(findings[0].severity, @taint.High)
+  assert_eq(findings[0].taints[0].label, "cli")
+}
+
+///|
+/// | `remove` is a method of every collection, so the rule of the file
+/// | system has to name the package; a bare `remove` is not a sink.
+test "a bare remove is not a file system sink" {
+  let findings = findings_of("fn main { let p = args()[0]\n remove(p) }")
+  assert_eq(findings.length(), 0)
+}
+
+///|
+/// | `moonbitlang/async/process` runs a program with `run`, which is the
+/// | command execution the standard library offers.
+test "a command execution through the process package is critical" {
+  let findings = findings_of(
+    "fn main { let c = args()[0]\n process.run(c, []) }",
+  )
+  assert_eq(findings.length(), 1)
+  assert_eq(findings[0].sink, "process.run")
+  assert_eq(findings[0].sink_label, "command")
+  assert_eq(findings[0].severity, @taint.Critical)
+}
+
+///|
+/// | The content of a file is untrusted, so a file that is read and then
+/// | used as a command is reported.
+test "the content of a file is an untrusted source" {
+  let findings = findings_of(
+    "fn main { let text = read_text(\"notes.txt\")\n exec(text) }",
+  )
+  assert_eq(findings.length(), 1)
+  assert_eq(findings[0].sink, "exec")
+  assert_eq(findings[0].taints[0].label, "file")
+}
+
+///|
 test "a clean value reaching a sink is not reported" {
   let findings = findings_of(
     "fn main { let command = \"echo hello\"\n exec(command) }",

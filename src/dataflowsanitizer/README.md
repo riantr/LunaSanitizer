@@ -107,12 +107,32 @@ Patterns are dotted paths with globs: `exec` matches any call named `exec`,
 `read_file*` matches every function whose name starts with `read_file`, and
 `**` matches any number of path segments.
 
-The built-in sources use the names `moonbitlang/core` really has: `read_line`
-and `read_all` for the standard input, `args` for the command line, and
-`get_env_var` / `get_env_vars` for the environment. A rule named after a
-function the standard library does not provide matches nothing, so a program
-that reads its arguments is reported as untainted unless the rule names
-`args`.
+The built-in rules use the names the standard library really has. A rule
+named after a function that no package has matches no call site at all, so a
+rule like `get_cli_args` reports nothing; the built-in rules are these:
+
+| Role | Names |
+| --- | --- |
+| source: standard input | `read_line`, `read_all` |
+| source: file content | `read_text`, `read_binary`, `read_lines` |
+| source: command line | `args` |
+| source: environment | `get_env_var`, `get_env_vars` |
+| sink: command execution | `process.run`, `process.spawn_orphan`, `exec`, `system`, `spawn`, `run_command`, `shell_exec` |
+| sink: SQL | `query`, `exec_sql`, `prepare` |
+| sink: code evaluation | `eval` |
+| sink: file paths | `open`, `read_file*`, `read_text`, `read_binary`, `read_lines`, `write_*file*`, `write_text`, `write_binary`, `remove_file*`, `fs.remove`, `fs.rename`, `fs.mkdir`, `fs.rmdir`, `fs.chmod`, `fs.symlink`, `fs.create`, `fs.opendir`, `fs.readdir`, `fs.walk`, `fs.tmpdir`, `process.redirect_to_file`, `process.redirect_from_file` |
+| sink: templates | `render*` |
+| sink: output | `print*` |
+
+Two generations of the file system package are in use, and both are covered:
+`moonbitlang/async/fs` says `read_file` and `write_file`, while
+`moonbitlang/core/async/fs` says `read_text` and `write_text`.
+
+The names that are also ordinary words -- `remove`, `create`, `rename` --
+carry their package, because a bare name would match `list.remove` and every
+other method of that name. The price is that a project that imports the
+package under another name is not recognised; add that name to a policy file
+when it happens.
 
 ### 3. Intra-procedural propagation
 

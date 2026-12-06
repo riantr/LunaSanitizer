@@ -50,6 +50,24 @@ pub fn callee_candidates(e : Expr) -> Array[Array[String]] {
 }
 
 ///|
+/// | The names a method call site can be matched against, from the most
+/// | specific to the least specific. The receiver keeps its own name, so
+/// | `fs.remove(p)` offers `fs.remove` and not only `remove`: the import
+/// | syntax that is used today writes a package call exactly like a method
+/// | call, and without the receiver a qualified rule could never match it.
+pub fn dot_candidates(receiver : Expr, method : String) -> Array[Array[String]] {
+  match receiver {
+    Ident(id~, loc=_) =>
+      match id.name {
+        LongIdent::Ident(name~) => [[name, method], [method]]
+        LongIdent::Dot(pkg~, id=name) =>
+          [[pkg, name, method], [name, method], [method]]
+      }
+    _ => [[method]]
+  }
+}
+
+///|
 fn taint_of_args(args : @list.List[Argument], ctx : Ctx) -> Array[TaintInfo] {
   let out : Array[TaintInfo] = []
   for arg in args {
@@ -209,7 +227,7 @@ fn Ctx::eval_dot_apply(
 ) -> TaintInfo {
   let receiver_taint = ctx.eval(receiver)
   let arg_taints = taint_of_args(args, ctx)
-  let candidates = [[method_name.name]]
+  let candidates = dot_candidates(receiver, method_name.name)
   let callee = ctx.analyzer.find_function(candidates)
   match callee {
     Some(f) =>

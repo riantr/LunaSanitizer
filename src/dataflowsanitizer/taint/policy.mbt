@@ -220,6 +220,13 @@ pub fn Policy::default_policy() -> Policy {
     sources: [
       { pattern: "read_line", label: "stdin", },
       { pattern: "read_all", label: "stdin", },
+      // The content of a file is as untrusted as the file it came from. The
+      // rule used to be named `read_to_string`, a function no standard
+      // library has, so it never matched anything; these are the readers
+      // that really return file content.
+      { pattern: "read_text", label: "file", },
+      { pattern: "read_binary", label: "file", },
+      { pattern: "read_lines", label: "file", },
       { pattern: "read_to_string", label: "file", },
       // `moonbitlang/core/env` exposes the command line as `args()`; the
       // `get_cli_args` / `get_args` names are kept so that user written
@@ -232,6 +239,21 @@ pub fn Policy::default_policy() -> Policy {
       { pattern: "getenv", label: "env", },
     ],
     sinks: [
+      // Command execution. `moonbitlang/async/process` calls the program
+      // `run` and `spawn_orphan`; a bare `run` would also match every
+      // unrelated function of that name, so the package is named.
+      {
+        pattern: "process.run",
+        label: "command",
+        severity: Critical,
+        args: [],
+      },
+      {
+        pattern: "process.spawn_orphan",
+        label: "command",
+        severity: Critical,
+        args: [],
+      },
       { pattern: "exec", label: "command", severity: Critical, args: [], },
       { pattern: "system", label: "command", severity: Critical, args: [], },
       { pattern: "spawn", label: "command", severity: Critical, args: [], },
@@ -246,10 +268,45 @@ pub fn Policy::default_policy() -> Policy {
       { pattern: "exec_sql", label: "sql", severity: Critical, args: [], },
       { pattern: "prepare", label: "sql", severity: Critical, args: [], },
       { pattern: "eval", label: "code", severity: Critical, args: [], },
+      // File system paths. The two generations of the `fs` package name
+      // their functions differently -- `moonbitlang/async/fs` says
+      // `read_file` and `write_file`, `moonbitlang/core/async/fs` says
+      // `read_text` and `write_text` -- and both are in use. The names that
+      // are also ordinary words (`remove`, `create`, `rename`) are qualified
+      // with the package, because a bare name would match `list.remove` and
+      // every other method of that name.
       { pattern: "open", label: "path", severity: High, args: [], },
       { pattern: "read_file*", label: "path", severity: High, args: [], },
+      { pattern: "read_text", label: "path", severity: High, args: [], },
+      { pattern: "read_binary", label: "path", severity: High, args: [], },
+      { pattern: "read_lines", label: "path", severity: High, args: [], },
       { pattern: "write_*file*", label: "path", severity: High, args: [], },
+      { pattern: "write_text", label: "path", severity: High, args: [], },
+      { pattern: "write_binary", label: "path", severity: High, args: [], },
       { pattern: "remove_file*", label: "path", severity: High, args: [], },
+      { pattern: "fs.remove", label: "path", severity: High, args: [], },
+      { pattern: "fs.rename", label: "path", severity: High, args: [], },
+      { pattern: "fs.mkdir", label: "path", severity: High, args: [], },
+      { pattern: "fs.rmdir", label: "path", severity: High, args: [], },
+      { pattern: "fs.chmod", label: "path", severity: High, args: [], },
+      { pattern: "fs.symlink", label: "path", severity: High, args: [], },
+      { pattern: "fs.create", label: "path", severity: High, args: [], },
+      { pattern: "fs.opendir", label: "path", severity: High, args: [], },
+      { pattern: "fs.readdir", label: "path", severity: High, args: [], },
+      { pattern: "fs.walk", label: "path", severity: High, args: [], },
+      { pattern: "fs.tmpdir", label: "path", severity: High, args: [], },
+      {
+        pattern: "process.redirect_to_file",
+        label: "path",
+        severity: High,
+        args: [],
+      },
+      {
+        pattern: "process.redirect_from_file",
+        label: "path",
+        severity: High,
+        args: [],
+      },
       { pattern: "render*", label: "template", severity: Medium, args: [], },
       { pattern: "print*", label: "output", severity: Low, args: [], },
     ],

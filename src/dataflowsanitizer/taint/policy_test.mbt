@@ -78,6 +78,44 @@ test "default policy recognises the real core/env sources" {
 }
 
 ///|
+test "the default policy knows the real fs and process functions" {
+  let policy = @taint.Policy::default_policy()
+  // `moonbitlang/async/process` runs a program with `run`.
+  assert_eq(
+    policy.sink_for([["process", "run"], ["run"]]).map(fn(s) { s.label }),
+    Some("command"),
+  )
+  assert_eq(
+    policy.sink_for([["process", "run"], ["run"]]).map(fn(s) { s.severity }),
+    Some(@taint.Critical),
+  )
+  // `moonbitlang/async/fs` removes a file with `remove`. A bare `remove`
+  // is a method of every collection, so the rule carries the package.
+  assert_eq(
+    policy.sink_for([["fs", "remove"], ["remove"]]).map(fn(s) { s.label }),
+    Some("path"),
+  )
+  assert_eq(policy.sink_for([["remove"]]), None)
+  // The two generations of the `fs` package name their readers differently:
+  // `moonbitlang/async/fs` says `read_file`, `moonbitlang/core/async/fs`
+  // says `read_text`.
+  assert_eq(policy.source_for([["read_text"]]), Some("file"))
+  assert_eq(policy.source_for([["read_binary"]]), Some("file"))
+  assert_eq(
+    policy.sink_for([["read_text"]]).map(fn(s) { s.label }),
+    Some("path"),
+  )
+  assert_eq(
+    policy.sink_for([["write_text"]]).map(fn(s) { s.label }),
+    Some("path"),
+  )
+  assert_eq(
+    policy.sink_for([["fs", "mkdir"], ["mkdir"]]).map(fn(s) { s.label }),
+    Some("path"),
+  )
+}
+
+///|
 test "taint info unions and filters labels" {
   let position : @basic.Position = {
     fname: "test.mbt",

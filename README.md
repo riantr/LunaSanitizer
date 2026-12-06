@@ -117,9 +117,16 @@ The rules of the taint analysis match on the *name* of a call. The analyser
 does not know which package a name comes from, so a function of your own
 named `eval` is matched by the `eval` sink, and a method of your own named
 `args` is matched by the `args` source. Every finding carries the taint
-label (`cli`, `env`, `stdin`, …) and the place where the taint entered the
-program, so a match that does not fit can be read off the report and ruled
-out.
+label (`cli`, `env`, `stdin`, `file`, …) and the place where the taint
+entered the program, so a match that does not fit can be read off the report
+and ruled out.
+
+A few rules name their package, because the bare name would be too common:
+the file system rule is `fs.remove`, not `remove`, because every collection
+has a `remove` method. The analyser reads the package name off the call
+site, which means it is the name the *source* uses. A project that imports
+the package under a different name is not recognised, and the rule has to be
+added to a policy file.
 
 ## Running a single sanitizer
 

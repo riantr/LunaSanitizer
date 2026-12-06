@@ -82,6 +82,38 @@ test "a custom policy narrows the findings" {
 }
 
 ///|
+/// | The file system and process functions that the default policy names
+/// | are the ones the standard library really has.
+test "the file system and process sinks of the standard library are reported" {
+  let project = @project.load("test/fixtures/fs_sinks")
+  assert_eq(project.errors.length(), 0)
+  assert_eq(project.incomplete(), 0)
+  let findings = @analysis.analyze(
+    project.units,
+    @taint.Policy::default_policy(),
+  )
+  assert_eq(findings.length(), 3)
+  let sinks : Array[String] = []
+  for finding in findings {
+    sinks.push(finding.sink)
+    assert_eq(finding.taints.length(), 1)
+    assert_eq(finding.taints[0].label, "cli")
+  }
+  assert_true(sinks.contains("write_text"))
+  assert_true(sinks.contains("fs.remove"))
+  assert_true(sinks.contains("process.run"))
+  // The command execution is the critical one, the file paths are high.
+  for finding in findings {
+    if finding.sink == "process.run" {
+      assert_eq(finding.severity, @taint.Critical)
+    }
+    if finding.sink == "write_text" || finding.sink == "fs.remove" {
+      assert_eq(finding.severity, @taint.High)
+    }
+  }
+}
+
+///|
 /// | The command line is untrusted input. `moonbitlang/core/env` exposes it
 /// | as `args()`, so the default policy has to name that function: a rule for
 /// | a name the standard library does not have reports nothing at all.
