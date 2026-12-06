@@ -148,15 +148,31 @@ jobs:
           moon build --target native
 
       - name: Publish to Mooncakes
+        # The secret holds the TOKEN only, and the credentials file is written
+        # here. The first version of this step stored the whole
+        # `credentials.json` in the secret, and the quotes of that JSON did not
+        # survive the trip: the file the runner wrote was not valid JSON, and
+        # `moon publish` answered "failed to parse registry credentials".
+        # Writing the JSON here keeps the secret a plain token, which cannot
+        # be mangled that way.
+        env:
+          MOONCAKES_TOKEN: ${{ secrets.MOONCAKES_RIANTR_TOKEN }}
+          MOONCAKES_USERNAME: riantr
         run: |
-          if [ -z "$SECRET" ]; then
+          if [ -z "$MOONCAKES_TOKEN" ]; then
             echo "::error::MOONCAKES_RIANTR_TOKEN is not set on this repository."
             echo "moon publish cannot authenticate. Nothing was published."
             exit 1
           fi
           mkdir -p "$HOME/.moon"
-          printf '%s' "$SECRET" > "$HOME/.moon/credentials.json"
+          printf '{"token":"%s","username":"%s"}' \
+            "$MOONCAKES_TOKEN" "$MOONCAKES_USERNAME" \
+            > "$HOME/.moon/credentials.json"
           trap 'rm -f "$HOME/.moon/credentials.json"' EXIT
+          # `moon whoami` reads the same file `moon publish` reads, so a
+          # broken credential is reported as "not logged in" here instead of
+          # as a parse error in the middle of the publication.
+          moon whoami
           moon publish
 
       - name: Create GitHub Release
