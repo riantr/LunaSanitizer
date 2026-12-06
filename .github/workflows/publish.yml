@@ -129,6 +129,16 @@ jobs:
         # Same commands as gate.yml. The wasm build is the one that must pass
         # here: it is the target mooncakes compiles server-side into the
         # artifact that moonx downloads.
+        #
+        # MOONBIT_ALLOCATOR=system routes the allocations of the MoonBit
+        # runtime through the C allocator. The runtime of the Linux toolchain
+        # uses mimalloc, and the realtime sanitizer interposes the C
+        # allocator, so without this the allocations of the garbage collector
+        # are invisible to it on Linux -- and the test that proves the
+        # collector is intercepted fails there while passing on Windows,
+        # where the runtime has no mimalloc and uses the C allocator anyway.
+        env:
+          MOONBIT_ALLOCATOR: system
         run: |
           moon fmt --check
           moon check --target all
