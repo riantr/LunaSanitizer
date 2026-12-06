@@ -9,6 +9,8 @@ import {
 }
 
 // Values
+pub const MAX_CLOSURE_DEPTH : Int32 = 8
+
 pub const SYMBOLIC_PREFIX : String = "@@param:"
 
 pub fn analyze(Array[CodeUnit], @taint.Policy) -> Array[Finding]
@@ -61,6 +63,8 @@ pub(all) struct Ctx {
   mut return_taint : @taint.TaintInfo
   mut injections : Array[Injection]
   mut current : String
+  closure_depth : Int32
+  in_progress : Array[String]
 }
 pub fn Ctx::bind_pattern(Self, @syntax.Pattern, @taint.TaintInfo) -> Unit
 pub fn Ctx::eval(Self, @syntax.Expr) -> @taint.TaintInfo
@@ -70,6 +74,7 @@ pub fn Ctx::record_field_taint(Self, @syntax.Expr, @taint.TaintInfo) -> Unit
 
 pub(all) struct Env {
   vars : Map[String, @taint.TaintInfo]
+  closures : Map[String, @syntax.Func]
 }
 pub fn Env::copy(Self) -> Self
 pub fn Env::get(Self, String) -> @taint.TaintInfo

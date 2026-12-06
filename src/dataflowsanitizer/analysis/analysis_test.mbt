@@ -72,6 +72,26 @@ test "the content of a file is an untrusted source" {
 }
 
 ///|
+/// | The other side of an HTTP connection chooses the response, so the
+/// | response body is untrusted input.
+test "the response of an http request is an untrusted source" {
+  let findings = findings_of(
+    "async fn main { let (header, body) = http.get(\"https://example.invalid/x\")\n let text = body.text()\n exec(text) }",
+  )
+  assert_eq(findings.length(), 1)
+  assert_eq(findings[0].sink, "exec")
+  assert_eq(findings[0].taints[0].label, "http")
+}
+
+///|
+/// | `get` is a method of every collection, so the rule of the http
+/// | package has to name the package.
+test "a bare get is not an http source" {
+  let findings = findings_of("fn main { let p = args()[0]\n get(p) }")
+  assert_eq(findings.length(), 0)
+}
+
+///|
 test "a clean value reaching a sink is not reported" {
   let findings = findings_of(
     "fn main { let command = \"echo hello\"\n exec(command) }",
@@ -208,4 +228,119 @@ test "the source location of the taint is kept" {
   assert_eq(findings.length(), 1)
   assert_eq(findings[0].taints[0].origin.start.lnum, 2)
   assert_eq(findings[0].loc.start.lnum, 3)
+}
+
+///|
+/// | A closure is a function of its own, so the body of it is analysed where
+/// | it is written.
+test "a closure that captures a tainted value reaches the sink" {
+  let findings = findings_of(
+    "fn main { let input = read_line()\n let f = fn() { exec(input) }\n let _ = f }",
+  )
+  assert_eq(findings.length(), 1)
+  assert_eq(findings[0].sink, "exec")
+  assert_eq(findings[0].taints[0].label, "stdin")
+}
+
+///|
+test "a closure that is only written is analysed" {
+  let findings = findings_of(
+    "fn main { let f = fn() { exec(read_line()) }\n let _ = f }",
+  )
+  assert_eq(findings.length(), 1)
+  assert_eq(findings[0].sink, "exec")
+  assert_eq(findings[0].taints[0].label, "stdin")
+}
+
+///|
+/// | A value that enters a closure through one of its parameters is known
+/// | where the closure is called.
+test "a closure that receives a tainted argument reaches the sink" {
+  let findings = findings_of(
+    "fn main { let f = fn(c) { exec(c) }\n f(read_line()) }",
+  )
+  assert_eq(findings.length(), 1)
+  assert_eq(findings[0].sink, "exec")
+  assert_eq(findings[0].taints[0].label, "stdin")
+}
+
+///|
+/// | The result of a closure carries what the body of the closure produces.
+test "the result of a closure is tainted" {
+  let findings = findings_of(
+    "fn main { let f = fn() { read_line() }\n exec(f()) }",
+  )
+  assert_eq(findings.length(), 1)
+  assert_eq(findings[0].sink, "exec")
+  assert_eq(findings[0].taints[0].label, "stdin")
+}
+
+///|
+/// | A function written inside another function is a closure as well.
+test "a local function that receives a tainted argument reaches the sink" {
+  let findings = findings_of("fn main { fn g(c) { exec(c) }\n g(read_line()) }")
+  assert_eq(findings.length(), 1)
+  assert_eq(findings[0].sink, "exec")
+  assert_eq(findings[0].taints[0].label, "stdin")
+}
+
+///|
+/// | A closure that is handed to another function is analysed as well.
+test "a closure that is handed to another function is analysed" {
+  let findings = findings_of(
+    "fn main { let input = read_line()\n consume(fn() { exec(input) }) }",
+  )
+  assert_eq(findings.length(), 1)
+  assert_eq(findings[0].sink, "exec")
+  assert_eq(findings[0].taints[0].label, "stdin")
+}
+
+///|
+/// | The value of a closure is a function, not the data the closure produces,
+/// | so it stays clean.
+test "the value of a closure is not tainted" {
+  let findings = findings_of(
+    "fn main { let f = fn() { read_line() }\n print(f) }",
+  )
+  assert_eq(findings.length(), 0)
+}
+
+///|
+/// | The body of a closure is analysed where it is written and where it is
+/// | called, and both analyses reach the same sink: it is reported once.
+test "a closure that is called is reported once" {
+  let findings = findings_of(
+    "fn main { let input = read_line()\n let f = fn() { exec(input) }\n f() }",
+  )
+  assert_eq(findings.length(), 1)
+}
+
+///|
+/// | A closure that calls itself must not be analysed forever.
+test "a recursive closure does not loop" {
+  let findings = findings_of(
+    "fn main { let f = fn(n) { if n > 0 { f(n - 1) } else { 0 } }\n let _ = f(3) }",
+  )
+  assert_eq(findings.length(), 0)
+}
+
+///|
+/// | A `letrec` binds functions that call each other, and the analysis has
+/// | to stop somewhere.
+test "a recursive letrec does not loop" {
+  let findings = findings_of(
+    "fn main { letrec a = fn(x) { b(x) }\n and b = fn(x) { a(x) }\n let _ = a(1) }",
+  )
+  assert_eq(findings.length(), 0)
+}
+
+///|
+/// | A `letrec` is analysed like any other closure.
+test "a letrec that receives a tainted argument reaches the sink" {
+  let findings = findings_of(
+    "fn main { letrec a = fn(x) { exec(x) }\n and b = fn(x) { a(x) }\n b(read_line()) }",
+  )
+  assert_eq(findings.length(), 1)
+  assert_eq(findings[0].sink, "exec")
+  assert_eq(findings[0].taints[0].label, "stdin")
 }

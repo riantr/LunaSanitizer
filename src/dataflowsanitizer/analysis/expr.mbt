@@ -7,6 +7,8 @@ pub(all) struct Ctx {
   mut return_taint : TaintInfo
   mut injections : Array[Injection]
   mut current : String
+  closure_depth : Int32
+  in_progress : Array[String]
 }
 
 ///|
@@ -67,6 +69,91 @@ pub fn dot_candidates(
           [[pkg, name, method_value], [name, method_value], [method_value]]
       }
     _ => [[method_value]]
+  }
+}
+
+///|
+/// | The deepest nesting of closures that is analysed. A closure that calls
+/// | itself would otherwise be analysed forever, so the nesting is bounded.
+pub const MAX_CLOSURE_DEPTH : Int32 = 8
+
+///|
+/// | The key that tells one closure from another. The place where the closure
+/// | is written tells them apart.
+fn closure_key(func : Func) -> String {
+  "\{func.loc}"
+}
+
+///|
+/// | Analyses the body of a closure in a context of its own. The variables of
+/// | the enclosing scope are visible, and the parameters of the closure are
+/// | bound to the given taints: they are empty where the closure is written,
+/// | because nothing is known about them yet.
+fn Ctx::eval_closure(
+  ctx : Ctx,
+  func : Func,
+  args : Array[TaintInfo],
+) -> TaintInfo {
+  let key = closure_key(func)
+  // A closure that is already being analysed is a recursive one. Analysing it
+  // again would never end, so it is left alone.
+  if ctx.in_progress.contains(key) {
+    return TaintInfo::empty()
+  }
+  let chain = ctx.in_progress.copy()
+  chain.push(key)
+  let nested = {
+    analyzer: ctx.analyzer,
+    env: Env::copy(ctx.env),
+    findings: [],
+    return_taint: TaintInfo::empty(),
+    injections: [],
+    current: ctx.current,
+    closure_depth: ctx.closure_depth + 1,
+    in_progress: chain,
+  }
+  let mut index = 0
+  for param in func.parameters {
+    let taint = if index < args.length() {
+      args[index]
+    } else {
+      TaintInfo::empty()
+    }
+    match param {
+      Parameter::DiscardPositional(ty=_, loc=_) => ()
+      Parameter::Positional(binder~, ty=_) =>
+        Env::set(nested.env, binder.name, taint)
+      Parameter::Labelled(binder~, ty=_) =>
+        Env::set(nested.env, binder.name, taint)
+      Parameter::Optional(binder~, default=_, ty=_) =>
+        Env::set(nested.env, binder.name, taint)
+      Parameter::QuestionOptional(binder~, ty=_) =>
+        Env::set(nested.env, binder.name, taint)
+    }
+    index = index + 1
+  }
+  let taint = nested.eval(func.body)
+  nested.return_taint = TaintInfo::union(nested.return_taint, taint)
+  for finding in nested.findings {
+    ctx.findings.push(finding)
+  }
+  for injection in nested.injections {
+    ctx.injections.push(injection)
+  }
+  TaintInfo::union(taint, nested.return_taint)
+}
+
+///|
+/// | The closure a call site refers to, when the callee is a closure that is
+/// | in scope.
+fn Ctx::closure_of(ctx : Ctx, func : Expr) -> Func? {
+  match func {
+    Ident(id~, loc=_) =>
+      match id.name {
+        LongIdent::Ident(name~) => ctx.env.closures.get(name)
+        LongIdent::Dot(pkg~, id=name) => ctx.env.closures.get("\{pkg}.\{name}")
+      }
+    _ => None
   }
 }
 
@@ -165,7 +252,19 @@ fn Ctx::eval_apply(
     None => ()
   }
   let result = ctx.result_taint(candidates, callee, arg_taints, loc)
-  TaintInfo::union(result, func_taint)
+  // A closure that is called by name is analysed with the taint of the
+  // arguments it receives, so that a value that enters the closure through
+  // one of its parameters reaches a sink inside it.
+  let closure_taint = match ctx.closure_of(func) {
+    Some(closure) =>
+      if ctx.closure_depth < MAX_CLOSURE_DEPTH {
+        ctx.eval_closure(closure, arg_taints)
+      } else {
+        TaintInfo::empty()
+      }
+    None => TaintInfo::empty()
+  }
+  TaintInfo::union(TaintInfo::union(result, closure_taint), func_taint)
 }
 
 ///|
@@ -332,7 +431,7 @@ pub fn Ctx::eval(ctx : Ctx, e : Expr) -> TaintInfo {
         None => TaintInfo::empty()
       }
     }
-    Function(func=_, loc=_) => TaintInfo::empty()
+    Function(func~, loc=_) => ctx.eval_closure(func, [])
     If(cond~, ifso~, ifnot~, loc=_) => {
       ignore(ctx.eval(cond))
       let saved = ctx.env
@@ -362,18 +461,49 @@ pub fn Ctx::eval(ctx : Ctx, e : Expr) -> TaintInfo {
       ctx.analyzer.note_local_function(name.name, func)
       ctx.env = Env::copy(ctx.env)
       Env::set(ctx.env, name.name, TaintInfo::empty())
+      ctx.env.closures.set(name.name, func)
+      ignore(ctx.eval_closure(func, []))
       ctx.eval(body)
     }
     LetAnd(bindings~, body~, loc=_) => {
+      ctx.env = Env::copy(ctx.env)
+      // Every function of a `letrec` is registered before any of them is
+      // analysed, because they can call each other.
       for binding in bindings {
         let (binder, _, func) = binding
         ctx.analyzer.note_local_function(binder.name, func)
+        Env::set(ctx.env, binder.name, TaintInfo::empty())
+        ctx.env.closures.set(binder.name, func)
+      }
+      for binding in bindings {
+        let (_, _, func) = binding
+        ignore(ctx.eval_closure(func, []))
       }
       ctx.eval(body)
     }
     Let(pattern~, expr~, body~, loc~) => {
       let taint = ctx.eval(expr)
-      ctx.bind_pattern(pattern, taint.with_step(loc))
+      let mut bound = taint.with_step(loc)
+      match (pattern, expr) {
+        // A closure is remembered under the name it is bound to, so that a
+        // call to it can be analysed with the taint of the arguments it
+        // receives. The value of the closure itself stays clean: it is the
+        // result of the call that carries the taint.
+        (Pattern::Var(binder), Function(func~, loc=_)) => {
+          ctx.env.closures.set(binder.name, func)
+          bound = TaintInfo::empty()
+        }
+        // An alias of a closure keeps the body of the closure.
+        (Pattern::Var(binder), Ident(id~, loc=_)) => {
+          let source = var_name(id)
+          match ctx.env.closures.get(source) {
+            Some(closure) => ctx.env.closures.set(binder.name, closure)
+            None => ()
+          }
+        }
+        _ => ()
+      }
+      ctx.bind_pattern(pattern, bound)
       ctx.eval(body)
     }
     Sequence(exprs~, last_expr~, loc=_) => {

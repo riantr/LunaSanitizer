@@ -117,7 +117,7 @@ The rules of the taint analysis match on the *name* of a call. The analyser
 does not know which package a name comes from, so a function of your own
 named `eval` is matched by the `eval` sink, and a method of your own named
 `args` is matched by the `args` source. Every finding carries the taint
-label (`cli`, `env`, `stdin`, `file`, …) and the place where the taint
+label (`cli`, `env`, `stdin`, `file`, `http`, …) and the place where the taint
 entered the program, so a match that does not fit can be read off the report
 and ruled out.
 

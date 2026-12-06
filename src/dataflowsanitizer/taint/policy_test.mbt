@@ -116,6 +116,25 @@ test "the default policy knows the real fs and process functions" {
 }
 
 ///|
+test "the default policy knows the http requests" {
+  let policy = @taint.Policy::default_policy()
+  // The two generations of the package name their requests differently, so
+  // the rule covers every one of them.
+  assert_eq(policy.source_for([["http", "get"], ["get"]]), Some("http"))
+  assert_eq(
+    policy.source_for([["http", "post_json"], ["post_json"]]),
+    Some("http"),
+  )
+  assert_eq(
+    policy.source_for([["http", "request_text"], ["request_text"]]),
+    Some("http"),
+  )
+  assert_eq(policy.source_for([["http", "get_stream"]]), Some("http"))
+  // `get` is a method of every collection, so the rule carries the package.
+  assert_eq(policy.source_for([["get"]]), None)
+}
+
+///|
 test "taint info unions and filters labels" {
   let position : @basic.Position = {
     fname: "test.mbt",

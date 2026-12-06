@@ -237,6 +237,15 @@ pub fn Policy::default_policy() -> Policy {
       { pattern: "get_env_var", label: "env", },
       { pattern: "get_env_vars", label: "env", },
       { pattern: "getenv", label: "env", },
+      // The other side of an HTTP connection chooses the response, so the
+      // response body is as untrusted as the command line. The two
+      // generations of the package name their requests differently
+      // (`get` / `post_json` / `request_text`), and the names are ordinary
+      // words, so they carry their package.
+      { pattern: "http.get*", label: "http", },
+      { pattern: "http.post*", label: "http", },
+      { pattern: "http.put*", label: "http", },
+      { pattern: "http.request*", label: "http", },
     ],
     sinks: [
       // Command execution. `moonbitlang/async/process` calls the program

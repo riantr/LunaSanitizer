@@ -117,6 +117,7 @@ rule like `get_cli_args` reports nothing; the built-in rules are these:
 | source: file content | `read_text`, `read_binary`, `read_lines` |
 | source: command line | `args` |
 | source: environment | `get_env_var`, `get_env_vars` |
+| source: HTTP response | `http.get*`, `http.post*`, `http.put*`, `http.request*` |
 | sink: command execution | `process.run`, `process.spawn_orphan`, `exec`, `system`, `spawn`, `run_command`, `shell_exec` |
 | sink: SQL | `query`, `exec_sql`, `prepare` |
 | sink: code evaluation | `eval` |
@@ -169,7 +170,30 @@ value therefore propagates the taint of the argument to the result, and a
 value that is tainted inside a callee is reported at the sink of the callee
 with the origin of the taint in the caller.
 
-### 5. Reporting
+### 5. Closures
+
+A closure is a function of its own, and its body is analysed:
+
+* where the closure is **written**, the body is analysed in an environment of
+  its own. The variables of the enclosing scope are visible, so a closure that
+  captures a tainted value is reported at the sink inside it, and a closure
+  that is only handed to another function is analysed as well.
+* where the closure is **called**, the body is analysed again, this time with
+  the parameters of the closure bound to the taint of the arguments of the
+  call. A value that enters the closure through one of its parameters
+  therefore reaches a sink inside it.
+
+The value of a closure stays clean: a function is not data, so printing a
+closure is not a flow of untrusted input. It is the *result* of the call that
+carries the taint.
+
+A closure that is already being analysed is not analysed again, and the
+nesting of closures is limited to eight, so a recursive closure -- a `letrec`
+whose functions call each other -- cannot make the analysis loop. Both
+analyses of the same body reach the same sink, so the findings are merged and
+the sink is reported once.
+
+### 6. Reporting
 
 Every tainted value that reaches a sink produces a `Finding` with the sink,
 its severity, the location of the call, the index of the offending argument,

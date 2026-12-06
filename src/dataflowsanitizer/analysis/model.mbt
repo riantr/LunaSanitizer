@@ -102,15 +102,17 @@ pub fn type_name_of(t : Type) -> String? {
 
 ///|
 /// | The taint environment of a function: the taint of every variable that is
-/// currently in scope.
+/// currently in scope, together with the body of every closure that is in
+/// scope.
 pub(all) struct Env {
   vars : Map[String, TaintInfo]
+  closures : Map[String, Func]
 }
 
 ///|
 /// | A fresh environment.
 pub fn Env::new() -> Env {
-  { vars: Map([]), }
+  { vars: Map([]), closures: Map([]), }
 }
 
 ///|
@@ -131,7 +133,7 @@ pub fn Env::set(env : Env, name : String, taint : TaintInfo) -> Unit {
 ///|
 /// | An independent copy of the environment.
 pub fn Env::copy(env : Env) -> Env {
-  { vars: env.vars.copy(), }
+  { vars: env.vars.copy(), closures: env.closures.copy(), }
 }
 
 ///|
@@ -143,6 +145,13 @@ pub fn Env::merge(a : Env, b : Env) -> Env {
     match out.vars.get(k) {
       Some(existing) => out.vars.set(k, TaintInfo::union(existing, v))
       None => out.vars.set(k, v)
+    }
+  })
+  a.closures.each(fn(k, v) { out.closures.set(k, v) })
+  b.closures.each(fn(k, v) {
+    match out.closures.get(k) {
+      Some(_) => ()
+      None => out.closures.set(k, v)
     }
   })
   out

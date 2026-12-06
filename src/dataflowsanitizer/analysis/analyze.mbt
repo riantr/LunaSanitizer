@@ -55,6 +55,8 @@ fn Analyzer::new_ctx(
     return_taint: TaintInfo::empty(),
     injections: [],
     current: f.name,
+    closure_depth: 0,
+    in_progress: [],
   }
 }
 
@@ -76,6 +78,8 @@ pub fn Analyzer::compute_globals(analyzer : Analyzer) -> Unit {
         return_taint: TaintInfo::empty(),
         injections: [],
         current: name,
+        closure_depth: 0,
+        in_progress: [],
       }
       let taint = ctx.eval(expr)
       match analyzer.globals.get(name) {
@@ -207,5 +211,59 @@ pub fn Analyzer::collect_findings(
       findings.push(finding)
     }
   }
-  findings
+  dedup_findings(findings)
+}
+
+///|
+/// | The key that tells two findings of the same sink call apart.
+fn finding_key(finding : Finding) -> String {
+  let loc = finding.loc
+  "\{finding.sink}|\{finding.function}|\{finding.argument}|\{loc}"
+}
+
+///|
+/// | Removes the findings that describe the same sink call and merges their
+/// | taints. A closure that is written in one place and called in another is
+/// | analysed twice, and both analyses reach the same sink.
+fn dedup_findings(findings : Array[Finding]) -> Array[Finding] {
+  let out : Array[Finding] = []
+  for finding in findings {
+    let key = finding_key(finding)
+    let mut merged = false
+    let mut index = 0
+    while index < out.length() {
+      let existing = out[index]
+      if finding_key(existing) == key {
+        let taints = existing.taints.copy()
+        for mark in finding.taints {
+          if !taints.contains(mark) {
+            taints.push(mark)
+          }
+        }
+        let steps = existing.steps.copy()
+        for step in finding.steps {
+          if !steps.contains(step) {
+            steps.push(step)
+          }
+        }
+        out[index] = {
+          sink: existing.sink,
+          sink_label: existing.sink_label,
+          severity: existing.severity,
+          loc: existing.loc,
+          argument: existing.argument,
+          taints,
+          steps,
+          function: existing.function,
+        }
+        merged = true
+        break
+      }
+      index = index + 1
+    }
+    if !merged {
+      out.push(finding)
+    }
+  }
+  out
 }

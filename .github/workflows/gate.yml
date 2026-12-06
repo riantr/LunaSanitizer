@@ -40,7 +40,7 @@ jobs:
       # `--deny-warn` is deliberately NOT used here.
       #
       # This module was assembled from ten separate sanitizer repositories,
-      # and their sources carry 143 pre-existing warnings (75 of them
+      # and their sources carry 144 pre-existing warnings (71 of them
       # `reserved_keyword`: identifiers such as `module` or `type` that
       # MoonBit now reserves). Each of those repositories gated on a plain
       # `moon check` -- their own pre-commit hook did exactly that -- so the
