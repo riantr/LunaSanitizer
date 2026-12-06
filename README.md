@@ -128,6 +128,14 @@ site, which means it is the name the *source* uses. A project that imports
 the package under a different name is not recognised, and the rule has to be
 added to a policy file.
 
+## Corpus analysis
+
+The rules of the taint analysis were built by scanning a corpus of 68
+MoonBit projects and reading every finding against its source. The record of
+that work — the defects it found in the analyser, the measurement each fix
+was worth, and what the scan still does not see — is in
+[`docs/corpus-analysis.md`](docs/corpus-analysis.md).
+
 ## Running a single sanitizer
 
 Every sanitizer has its own executable package, so it can be run on its own
