@@ -11,7 +11,7 @@ estimate.
 
 | | |
 | --- | --- |
-| Path | `D:\src\WorkBuddy` — the literal `D:/src/Workbuddy/Projects` does not exist; the case differs only |
+| Path | `D:\src\WorkBuddy` — the literal `D:/src/Workbuddy/Projects` does not exist: there is no `Projects` directory, the 68 projects are in the root of `D:\src\WorkBuddy` |
 | Projects | 68 (`moonbit_*`) |
 | Files | 1098 `.mbt` — the 1094 the first four rounds read, plus the 4 files of `moonbit_pydbg/src/target`, a package the loader used to skip |
 | Files read in full | 1092 |
@@ -195,6 +195,16 @@ source: the directory a task snapshot is written to comes from the command
 line and reaches `@fs.mkdir` and `@fs.write_text` in `save_task`, and three
 more values from the command line are printed. Nothing that was reported
 before stopped being reported.
+
+The corpus stopped growing after that. A re-run of the live corpus with the
+build of the tag `v0.1.4` counted the same 68 projects, the same 1101 files
+read, the same 1095 files read in full, the same 16 that could not be read,
+and the same 352 findings in the same 29 projects -- and every one of them
+was the same finding: compared one by one, **0** findings were added and
+**0** were lost in 68 of 68 projects. The five findings that the new package
+brought account for the whole difference to the table above: 2 high and 3
+low, all five labelled `cli`, reaching `print*` (3), `fs.mkdir` (1) and
+`write_text` (1).
 
 ## What the scan still does not see
 
