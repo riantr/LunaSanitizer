@@ -65,6 +65,8 @@ pub(all) struct Ctx {
   mut current : String
   closure_depth : Int32
   in_progress : Array[String]
+  mut breaks : Array[(String, @taint.TaintInfo)]
+  mut raises : Array[@taint.TaintInfo]
 }
 pub fn Ctx::bind_pattern(Self, @syntax.Pattern, @taint.TaintInfo) -> Unit
 pub fn Ctx::eval(Self, @syntax.Expr) -> @taint.TaintInfo

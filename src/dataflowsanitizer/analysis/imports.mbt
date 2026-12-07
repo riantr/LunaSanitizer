@@ -25,6 +25,7 @@ using @syntax {
   type MultilineStringElem,
   type SpreadableElem,
   type ListComprehensionKind,
+  type LexScanCasePattern,
 }
 
 ///|

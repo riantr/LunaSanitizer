@@ -57,6 +57,8 @@ fn Analyzer::new_ctx(
     current: f.name,
     closure_depth: 0,
     in_progress: [],
+    breaks: [],
+    raises: [],
   }
 }
 
@@ -80,6 +82,8 @@ pub fn Analyzer::compute_globals(analyzer : Analyzer) -> Unit {
         current: name,
         closure_depth: 0,
         in_progress: [],
+        breaks: [],
+        raises: [],
       }
       let taint = ctx.eval(expr)
       match analyzer.globals.get(name) {

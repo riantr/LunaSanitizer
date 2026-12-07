@@ -13,15 +13,18 @@ estimate.
 | --- | --- |
 | Path | `D:\src\WorkBuddy` — the literal `D:/src/Workbuddy/Projects` does not exist; the case differs only |
 | Projects | 68 (`moonbit_*`) |
-| Files | 1094 `.mbt` |
-| Files read in full | 1088 |
+| Files | 1098 `.mbt` — the 1094 the first four rounds read, plus the 4 files of `moonbit_pydbg/src/target`, a package the loader used to skip |
+| Files read in full | 1092 |
 | Files the parser could not read | 16 — an upstream gap of `moonbitlang/parser` (`package` used as an identifier, the `loop` expression) |
 
 The scan is reproducible with the published tool:
 
 ```sh
-moonx riantr/LunaSanitizer@0.1.3 path/to/project
+moonx riantr/LunaSanitizer@0.1.4 path/to/project
 ```
+
+Round 5 is published as 0.1.4; the tool of 0.1.3 still reads 1094 files and
+skips the package named `target`.
 
 The exit code is the verdict: `0` clean, `1` findings, `2` the target could
 not be located, `3` the scan found nothing but could not read every file.
@@ -35,9 +38,10 @@ every measurement, because the live corpus is rewritten while a scan runs.
 | Round | Release | Defect | Evidence | Corpus findings |
 | --- | --- | --- | --- | --- |
 | 1 | 0.1.0 | A file the parser could not read was counted as clean, so a target was "shown" to be free of flows it was never read for. Parse errors had no position. | 16 of 1094 files failed to parse, and the scan still said *clean* | 12 → 12 |
-| 2 | 0.1.1 | The policy named `get_cli_args`, `get_args` and `getenv` — **functions no package has**. The real API of `moonbitlang/core/env` is `args()` and `get_env_vars()`, so command line and environment taint were missed entirely. | The corpus uses `env.args()` in 47 places; none of them produced a finding | 12 → **250** (+238) |
+| 2 | 0.1.1 | The policy named `get_cli_args`, `get_args` and `getenv` — **functions no package has**. The real API of `moonbitlang/core/env` is `args()` and `get_env_vars()`, so command line and environment taint was missed entirely. | The corpus uses `env.args()` in 47 places; none of them produced a finding | 12 → **250** (+238) |
 | 3 | 0.1.2 | The sink rules named `process.run`, `fs.remove`, `fs.mkdir`, `fs.rename`, `fs.chmod`, `fs.symlink`, `fs.create`, `read_text`, `write_text` — several of them under names no package uses — and the source rule `read_to_string` never existed at all. **Command execution and most path operations were invisible.** On top of that the analyser dropped the package of a method receiver, so a qualified rule could not match the import syntax that is used today. | `@process.run` appears in the corpus in 8 places; no finding reached it | 250 → **331** (+81) |
 | 4 | 0.1.3 | The HTTP response was not a source at all, and the analyser never evaluated the body of a closure — so **every flow that crossed a closure was invisible**. | 8 closure shapes (capture, parameter, result, local function, `letrec`) all produced 0 findings, while two control cases that only wrap a value in a constructor produced 1 — so the constructor was not the blocker | 331 → **347** (+16) |
+| 5 | 0.1.4 | A directory named `target` was skipped, and **eight kinds of sub-expression were never evaluated**, so a sink inside one of them was never reported and the taint that leaves through a `break`, through the `else` block of a `guard` or through the branches of a `try` was lost. | 11 probes, each with a control: the probes produced 0 findings, the controls 1 | 347 → **347** (+0) |
 
 Round 4 is two changes with two different sizes: the HTTP source rules
 (`http.get*`, `http.post*`, `http.put*`, `http.request*`) add **0** findings
@@ -56,6 +60,9 @@ reaches a sink — while the closure analysis adds **16**.
 * The per-project sum of the added findings equals the delta of the totals.
 * **Every new finding was read against its source.** 238/238 in round 2,
   81/81 in round 3, 16/16 in round 4.
+* In round 5 the findings were compared one by one, not only counted: the
+  sink, the severity, the taint labels and the set of propagation steps of
+  every finding are the same before and after, in 68 of 68 projects.
 
 ### The 16 findings of round 4
 
@@ -73,9 +80,98 @@ limitations below), and the WindowsSandbox finding is the exit code
 predicate `code => plan.accepts(code)`, whose result really does depend on
 the environment, while the severity is the default of the sink.
 
+## Round 5
+
+Round 5 is one kind of defect twice: **something the analyser never looked
+at**.
+
+### The directory that was skipped
+
+`target` is the build directory of Cargo, not of MoonBit: the output of
+`moon build` is `_build` and the dependencies live in `.mooncakes`. A MoonBit
+package may be *named* `target` — a debugger names its debug target that
+way — and `moonbit_pydbg/src/target` is such a package:
+
+* it holds a `moon.pkg` that imports `riantr/moonbit_pydbg/src/model`,
+  `riantr/moonbit_pydbg/src/event` and `riantr/moonbit_pydbg/src/breakpoint`,
+* it holds a generated `pkg.generated.mbti`, so `moon` builds it,
+* it holds `target_wbtest.mbt`, a whitebox test file, which only hand
+  written code has.
+
+Four files of the corpus were therefore never read at all. The corpus has
+one directory named `target` and it is this one; it is the output of
+nothing.
+
+### The expressions that were never evaluated
+
+| Expression | What was lost |
+| --- | --- |
+| `Break.arg` | a sink inside the value of a `break` was never reported, and the taint of that value never left the loop |
+| `Guard.otherwise` | a sink inside the `else` block of a `guard` was never reported, and the value of that block — which is a **return** value — never reached the summary of the function |
+| `Try.try_else` | the `noraise` clauses were never evaluated at all |
+| the arms of `LexScan` | a `lexmatch` was analysed without its arms |
+| the index of `ArrayGet`, `ArrayGetSlice`, `ArraySet`, `ArrayAugmentedSet` | a sink inside an index expression was never reported |
+| the bindings of `RegexMatch` | the groups a pattern captures were bound clean |
+| the binder of `ProofLet` | the name was bound to nothing |
+| the template of `TemplateWriting` | the template was never evaluated |
+
+On top of that the value a handler binds was bound **clean**: `raise` and
+`catch` were two halves of a flow that the analyser cut in the middle. A
+value that is raised now reaches the branch that handles it, the branch of a
+`try` now produces the result of the `try`, and a closure that raises lets
+the value out to the caller.
+
+### The evidence
+
+Eleven probes were written, each of them a small project, and each of them
+with a control that differs from it only in the construct that is under
+test. The controls pass — each of them produces one finding — so a probe
+that produces none is a blind spot of the analyser and not a broken probe.
+
+| Probe | Before | After |
+| --- | --- | --- |
+| the value of a `break` leaves the loop | 0 | 1 |
+| a sink inside the argument of a `break` | 0 | 1 |
+| a sink inside the `else` block of a `guard` | 0 | 1 |
+| the value of the `else` block of a `guard` is a return value | 0 | 1 |
+| a handler binds the value that was raised | 0 | 1 |
+| the result of a branch of a `catch` | 0 | 1 |
+| a sink inside a `noraise` clause | 0 | 1 |
+| the result of a `noraise` clause | 0 | 1 |
+| a sink inside an index expression | 1 | 2 |
+| the arms of a `lexmatch` | 0 | 1 |
+| the control: the same flow without the construct | 1 | 1 |
+
+### What the fix was worth on the corpus
+
+| | before | after |
+| --- | --- | --- |
+| files scanned (live corpus) | 1094 | **1098** |
+| files read in full | 1088 | **1092** |
+| files the parser could not read | 16 | 16 |
+| findings | 347 | **347** |
+
+The four files that are new to the scan are the ones of
+`moonbit_pydbg/src/target`, and they carry no flow to a sink.
+
+One scan of the frozen corpus takes **186.5 s** on the machine these numbers
+were taken on, against **182.3 s** before the change: the analyser now
+evaluates a handful of sub-expressions it used to skip, and that costs
+**2.3%**.
+
+The 347 findings are the same findings: every one of them has the same
+sink, the same severity, the same taint labels and the same set of
+propagation steps as before, in 68 of 68 projects. The only difference is
+the order of the steps of three findings of `moonbit_QiAnXin`.
+
+**The corpus contains no flow that reaches a sink through one of the eight
+constructs.** The fix is therefore measured by the probes and by the
+regression tests, and not by the number of findings — the same way the HTTP
+source rules of round 4 added nothing to this corpus.
+
 ## The final scan
 
-68 projects, 1094 files, 1088 read in full, 16 not.
+68 projects, 1098 files, 1092 read in full, 16 not.
 
 | | |
 | --- | --- |
@@ -108,8 +204,17 @@ out.
   neither is one that is only reachable through a field.
 * **A `match` arm binds the taint of the whole scrutinee.** A value that is
   tainted in one arm therefore looks tainted in the other arms as well.
+* **A raised value is treated as reaching every handler**, the one that
+  handles it and the ones further out. The analyser cannot know whether a
+  branch of a `try` matches the value that was raised, so it keeps the taint
+  visible outside the `try` as well. This reports a flow that a handler
+  further out may never see.
 
 ## How to reproduce a round
+
+The frozen snapshot holds the files the scanner reads. Since round 5 the
+scanner reads four files more than it did, so a scan of the snapshot and a
+scan of the live corpus differ in the number of files: 1094 against 1098.
 
 ```sh
 # scan every project of the corpus

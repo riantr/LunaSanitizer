@@ -46,8 +46,15 @@ pub fn Project::incomplete(self : Project) -> Int32 {
 
 ///|
 /// | Directories that are never part of a source tree.
+///
+/// `target` is deliberately not in this list: it is the build directory of
+/// Cargo, not of MoonBit, whose output is `_build` and whose dependencies
+/// are `.mooncakes`. A MoonBit package may be *named* `target` -- a
+/// debugger names its debug target that way -- and skipping it hides real
+/// code: `moonbit_pydbg/src/target` is a package with a `moon.pkg`, a
+/// generated interface and a whitebox test.
 pub fn skipped_directories() -> Array[String] {
-  ["_build", ".mooncakes", ".git", "target", "node_modules"]
+  ["_build", ".mooncakes", ".git", "node_modules"]
 }
 
 ///|

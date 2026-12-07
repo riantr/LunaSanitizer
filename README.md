@@ -128,6 +128,11 @@ site, which means it is the name the *source* uses. A project that imports
 the package under a different name is not recognised, and the rule has to be
 added to a policy file.
 
+A value that is raised is treated as reaching every handler of the `try`
+that raised it *and* the handlers further out, because the analyser cannot
+know whether a branch matches the value that was raised. A flow that a
+handler further out never sees is therefore reported as well.
+
 ## Corpus analysis
 
 The rules of the taint analysis were built by scanning a corpus of 68

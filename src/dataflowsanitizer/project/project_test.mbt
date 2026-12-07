@@ -36,3 +36,14 @@ test "a project is loaded from a directory" {
   assert_eq(project.units[0].pkg, "vulnerable")
   assert_true(project.units[0].file.has_suffix("app.mbt"))
 }
+
+///|
+/// | `target` is the build directory of Cargo, not of MoonBit: a package may
+/// | be named that way, so skipping it hides real code.
+test "the build directory of Cargo is not skipped" {
+  let skipped = @project.skipped_directories()
+  assert_true(skipped.contains("_build"))
+  assert_true(skipped.contains(".mooncakes"))
+  assert_true(skipped.contains(".git"))
+  assert_false(skipped.contains("target"))
+}

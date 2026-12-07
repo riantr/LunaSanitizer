@@ -344,3 +344,142 @@ test "a letrec that receives a tainted argument reaches the sink" {
   assert_eq(findings[0].sink, "exec")
   assert_eq(findings[0].taints[0].label, "stdin")
 }
+
+///|
+/// | A `break` that carries a value is the value of the loop, so the taint
+/// | has to leave the loop with it.
+test "a break that carries a value carries the taint out of the loop" {
+  let findings = findings_of(
+    "fn pick(x) { for state = x { break state } }\n fn main { exec(pick(read_line())) }",
+  )
+  assert_eq(findings.length(), 1)
+  assert_eq(findings[0].sink, "exec")
+  assert_eq(findings[0].taints[0].label, "stdin")
+}
+
+///|
+/// | The argument of a `break` is an expression like any other, so a sink
+/// | inside it is reported.
+test "a sink inside the argument of a break is reported" {
+  let findings = findings_of(
+    "fn main { let c = read_line()\n for state = 0 { break exec(c) } }",
+  )
+  assert_eq(findings.length(), 1)
+  assert_eq(findings[0].sink, "exec")
+}
+
+///|
+/// | A `break` of an inner loop belongs to the inner loop, so it does not
+/// | make the outer loop look tainted.
+test "a break of an inner loop does not taint the outer loop" {
+  let findings = findings_of(
+    "fn pick(x) { for outer = 0 { for inner = x { break inner } }\n \"clean\" }\n fn main { exec(pick(read_line())) }",
+  )
+  assert_eq(findings.length(), 0)
+}
+
+///|
+/// | The `else` block of a `guard` leaves the function, so a sink inside it
+/// | is reported.
+test "a sink inside the else block of a guard is reported" {
+  let findings = findings_of(
+    "fn main { let c = read_line()\n guard c != \"\" else { exec(c) }\n ignore(c) }",
+  )
+  assert_eq(findings.length(), 1)
+  assert_eq(findings[0].sink, "exec")
+}
+
+///|
+/// | The value of the `else` block of a `guard` is a return value, so it
+/// | taints what the function returns.
+test "the else block of a guard is a return path" {
+  let findings = findings_of(
+    "fn pick(x, flag) { guard flag else { x }\n \"clean\" }\n fn main { exec(pick(read_line(), true)) }",
+  )
+  assert_eq(findings.length(), 1)
+  assert_eq(findings[0].taints[0].label, "stdin")
+}
+
+///|
+/// | A handler binds the value that was raised, so the taint of that value
+/// | reaches the sink of the handler.
+test "a handler binds the value that was raised" {
+  let findings = findings_of(
+    "fn main { let c = read_line()\n try { raise c } catch { e => exec(e) } }",
+  )
+  assert_eq(findings.length(), 1)
+  assert_eq(findings[0].sink, "exec")
+  assert_eq(findings[0].taints[0].label, "stdin")
+}
+
+///|
+/// | A value that no branch of a `try` handles reaches a handler further
+/// | out.
+test "a raised value reaches the handler that is further out" {
+  let findings = findings_of(
+    "fn main { let c = read_line()\n try { try { raise c } catch { _ => ignore(c) } } catch { e => exec(e) } }",
+  )
+  assert_eq(findings.length(), 1)
+  assert_eq(findings[0].sink, "exec")
+}
+
+///|
+/// | A closure that raises lets the value out to the caller.
+test "a value a closure raises reaches the handler of the caller" {
+  let findings = findings_of(
+    "fn main { let c = read_line()\n try { let f = fn() { raise c }\n f() } catch { e => exec(e) } }",
+  )
+  assert_eq(findings.length(), 1)
+  assert_eq(findings[0].sink, "exec")
+}
+
+///|
+/// | A branch of a `catch` produces the result of the `try` as well.
+test "the result of a catch branch is the result of the try" {
+  let findings = findings_of(
+    "fn pick(x) { try { \"ok\" } catch { _ => x } }\n fn main { exec(pick(read_line())) }",
+  )
+  assert_eq(findings.length(), 1)
+  assert_eq(findings[0].taints[0].label, "stdin")
+}
+
+///|
+/// | The `noraise` clauses are expressions like any other, so a sink inside
+/// | one of them is reported.
+test "a sink inside a noraise clause is reported" {
+  let findings = findings_of(
+    "fn main { let c = read_line()\n try { ignore(c) } catch { _ => ignore(c) } noraise { _ => exec(c) } }",
+  )
+  assert_eq(findings.length(), 1)
+  assert_eq(findings[0].sink, "exec")
+}
+
+///|
+/// | A `noraise` clause produces the result of the `try` as well.
+test "the result of a noraise clause is the result of the try" {
+  let findings = findings_of(
+    "fn pick(x) { try { \"ok\" } catch { _ => \"e\" } noraise { _ => x } }\n fn main { exec(pick(read_line())) }",
+  )
+  assert_eq(findings.length(), 1)
+  assert_eq(findings[0].taints[0].label, "stdin")
+}
+
+///|
+/// | An index is an expression like any other, so a sink inside it is
+/// | reported.
+test "a sink inside an index expression is reported" {
+  let findings = findings_of(
+    "fn main { let items = args()\n exec(items[fs.readdir(items[0])]) }",
+  )
+  assert_eq(findings.length(), 2)
+}
+
+///|
+/// | The arms of a `lexmatch` are analysed like the arms of a `match`.
+test "the arms of a lexmatch are analysed" {
+  let findings = findings_of(
+    "fn main { let c = read_line()\n lexmatch c with longest { (re\"^a\", after=_) => exec(c)\n (re\"^b\", after=_) => ignore(c) } }",
+  )
+  assert_eq(findings.length(), 1)
+  assert_eq(findings[0].sink, "exec")
+}
