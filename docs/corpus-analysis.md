@@ -187,6 +187,15 @@ Every finding carries the label and the place where the taint entered the
 program, so a match that does not fit can be read off the report and ruled
 out.
 
+The corpus is live: it is written while a round runs. Three hours after
+the scan above, `moonbit_Acunetix` held three files more -- a new `scan`
+package among them -- and the corpus counted 1101 files and 352 findings.
+The five findings that were not there before were read against their
+source: the directory a task snapshot is written to comes from the command
+line and reaches `@fs.mkdir` and `@fs.write_text` in `save_task`, and three
+more values from the command line are printed. Nothing that was reported
+before stopped being reported.
+
 ## What the scan still does not see
 
 * **The rules match on the name of a call.** A function of your own named
@@ -212,9 +221,10 @@ out.
 
 ## How to reproduce a round
 
-The frozen snapshot holds the files the scanner reads. Since round 5 the
-scanner reads four files more than it did, so a scan of the snapshot and a
-scan of the live corpus differ in the number of files: 1094 against 1098.
+The frozen snapshot holds the files the scanner reads, so it has to be
+refreshed when the loader changes: the snapshot of the first four rounds
+holds the 1094 files the scanner read then, and round 5 reads four files
+more -- the package named `target` -- so the live corpus counts 1098.
 
 ```sh
 # scan every project of the corpus
