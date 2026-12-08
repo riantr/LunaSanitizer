@@ -73,7 +73,8 @@ None of that was visible while the array stayed clean.
 * In round 6 the measurement was made on a frozen snapshot with two builds
   that differ in the fix and in nothing else, and the build of the fix with
   the new rule turned off reproduces the numbers of the build before the fix
-  exactly — so the whole difference is the rule.
+  finding for finding over the whole corpus — so the whole difference is the
+  rule.
 
 ### The 16 findings of round 4
 
@@ -284,10 +285,11 @@ carry the label and the origin of the taint, so a reader can rule them out.
 
 ### The control on the corpus itself
 
-The build of the fix with the mutator rules turned off reproduces the
-numbers of the build before the fix exactly — 0, 1, 1, 0, 18 and 21 findings
-for the six projects that changed the most — so the whole difference is the
-rule and nothing else.
+The build of the fix with the mutator rules turned off reproduces the build
+before the fix **finding for finding**: over the whole corpus, all 69
+projects, the 379 findings are the same 379 — the same sink, the same
+severity, the same argument, at the same place — so the whole difference is
+the rule and nothing else.
 
 One scan of the frozen corpus takes **259.6 s** against **259.2 s** before the
 change: the rule costs **0.2%**.
