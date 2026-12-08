@@ -43,7 +43,7 @@ every measurement, because the live corpus is rewritten while a scan runs.
 | 4 | 0.1.3 | The HTTP response was not a source at all, and the analyser never evaluated the body of a closure — so **every flow that crossed a closure was invisible**. | 8 closure shapes (capture, parameter, result, local function, `letrec`) all produced 0 findings, while two control cases that only wrap a value in a constructor produced 1 — so the constructor was not the blocker | 331 → **347** (+16) |
 | 5 | 0.1.4 | A directory named `target` was skipped, and **eight kinds of sub-expression were never evaluated**, so a sink inside one of them was never reported and the taint that leaves through a `break`, through the `else` block of a `guard` or through the branches of a `try` was lost. | 11 probes, each with a control: the probes produced 0 findings, the controls 1 | 347 → **347** (+0) |
 | 6 | 0.1.5 | **A value that is put into a container was lost.** A method that stores a value in its receiver took the value as an argument, the analyser saw that it was tainted and dropped it — so the receiver, and everything that was read out of it later, stayed clean. One `push` in the middle of the argument handling hid the whole command line of a tool. | 5 probes, each with a control: the probes produced 0 findings, the controls 1 | 379 → **567** (+188) |
-| 7 | 0.1.6 | **The standard error channel was not a sink.** The rule of the standard output is `print*`, and a glob matches from the start of a name, so `eprintln` — the way the standard library writes to the standard error channel — was not matched by it. A value that came from the command line and was printed there was not reported. | A census of every call name of the corpus: 8183 names, of which `eprintln` was used in 16 places and covered by no rule. With the rule added, the seven projects that hold those calls went from 57 findings to 66, and nothing was lost | 567 → **576** (+9) |
+| 7 | 0.1.6 | **The standard error channel was not a sink.** The rule of the standard output is `print*`, and a glob matches from the start of a name, so `eprintln` — the way the standard library writes to the standard error channel — was not matched by it. A value that came from the command line and was printed there was not reported. | A census of every call name of the corpus: 8183 names, of which `eprintln` was used in 16 places and covered by no rule. With the rule added, the seven projects that hold those calls and their neighbours went from 57 findings to 66, and nothing was lost | 567 → **576** (+9) |
 
 Round 4 is two changes with two different sizes: the HTTP source rules
 (`http.get*`, `http.post*`, `http.put*`, `http.request*`) add **0** findings
@@ -332,9 +332,9 @@ library owns stood out:
 
 The gap was the first one. The second one was measured as well -- a rule for a
 socket receive was put into a configuration file and put on the seven projects
-that hold the calls -- and it produced **0** findings, so it was not added: a
-rule without a flow behind it is a guess, and a guess in a rule set is a false
-positive waiting for the project that writes the name.
+that hold the calls and their neighbours -- and it produced **0** findings, so
+it was not added: a rule without a flow behind it is a guess, and a guess in a
+rule set is a false positive waiting for the project that writes the name.
 
 ### Why the glob did not match it
 
@@ -347,7 +347,7 @@ it fails -- and one of them was reported while the other was not.
 ### The measurement before the change
 
 The rule was measured with a configuration file before it went into the default
-policy, on the seven projects that hold the calls:
+policy, on the seven projects that hold the calls and their neighbours:
 
 | | before | after |
 | --- | --- | --- |
