@@ -552,6 +552,20 @@ test "a method that the policy does not name as a mutator keeps no taint" {
 }
 
 ///|
+/// | A value that is printed to the standard error channel is reported like a
+/// | value that is printed to the standard output.
+test "a tainted value printed to the standard error channel is reported" {
+  let findings = findings_of(
+    "fn main { let arg = args()[0]\n eprintln(\"error: \" + arg) }",
+  )
+  assert_eq(findings.length(), 1)
+  assert_eq(findings[0].sink, "eprintln")
+  assert_eq(findings[0].sink_label, "output")
+  assert_eq(findings[0].severity, @taint.Low)
+  assert_eq(findings[0].taints[0].label, "cli")
+}
+
+///|
 /// | A method that the policy names as a mutator taints its receiver.
 test "a mutator that the policy names taints the receiver" {
   let policy = @taint.Policy::empty()

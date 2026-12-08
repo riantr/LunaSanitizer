@@ -141,6 +141,11 @@ method of your own named `push` taints its receiver, and a method that
 stores a value under another name does not; the list is part of the policy
 and can be changed with a configuration file.
 
+A glob in a rule matches from the start of a name, so `print*` matches
+`println` and not `eprintln`. Every name of the standard library that a rule
+covers has to be named on its own; the rules of this module name `eprintln`
+as well, next to `print*`.
+
 ## Corpus analysis
 
 The rules of the taint analysis were built by scanning a corpus of 69

@@ -335,6 +335,12 @@ pub fn Policy::default_policy() -> Policy {
       },
       { pattern: "render*", label: "template", severity: Medium, args: [], },
       { pattern: "print*", label: "output", severity: Low, args: [], },
+      // The standard library prints to the standard error channel with
+      // `eprintln`, and the rule above does not match it: a glob matches from
+      // the start of a name, and `eprintln` does not start with `print`. The
+      // two channels carry the same kind of untrusted data, so the second one
+      // is named on its own.
+      { pattern: "eprintln", label: "output", severity: Low, args: [], },
     ],
     sanitizers: [
       { pattern: "escape*", clears: [], },

@@ -20,11 +20,11 @@ estimate.
 The scan is reproducible with the published tool:
 
 ```sh
-moonx riantr/LunaSanitizer@0.1.5 path/to/project
+moonx riantr/LunaSanitizer@0.1.6 path/to/project
 ```
 
-Round 6 is published as 0.1.5; the tool of 0.1.4 reads 1098 files of this
-corpus and loses the taint of every value that is put into a container.
+Round 7 is published as 0.1.6; the tool of 0.1.5 does not report a value that
+is printed to the standard error channel.
 
 The exit code is the verdict: `0` clean, `1` findings, `2` the target could
 not be located, `3` the scan found nothing but could not read every file.
@@ -43,6 +43,7 @@ every measurement, because the live corpus is rewritten while a scan runs.
 | 4 | 0.1.3 | The HTTP response was not a source at all, and the analyser never evaluated the body of a closure — so **every flow that crossed a closure was invisible**. | 8 closure shapes (capture, parameter, result, local function, `letrec`) all produced 0 findings, while two control cases that only wrap a value in a constructor produced 1 — so the constructor was not the blocker | 331 → **347** (+16) |
 | 5 | 0.1.4 | A directory named `target` was skipped, and **eight kinds of sub-expression were never evaluated**, so a sink inside one of them was never reported and the taint that leaves through a `break`, through the `else` block of a `guard` or through the branches of a `try` was lost. | 11 probes, each with a control: the probes produced 0 findings, the controls 1 | 347 → **347** (+0) |
 | 6 | 0.1.5 | **A value that is put into a container was lost.** A method that stores a value in its receiver took the value as an argument, the analyser saw that it was tainted and dropped it — so the receiver, and everything that was read out of it later, stayed clean. One `push` in the middle of the argument handling hid the whole command line of a tool. | 5 probes, each with a control: the probes produced 0 findings, the controls 1 | 379 → **567** (+188) |
+| 7 | 0.1.6 | **The standard error channel was not a sink.** The rule of the standard output is `print*`, and a glob matches from the start of a name, so `eprintln` — the way the standard library writes to the standard error channel — was not matched by it. A value that came from the command line and was printed there was not reported. | A census of every call name of the corpus: 8183 names, of which `eprintln` was used in 16 places and covered by no rule. With the rule added, the seven projects that hold those calls went from 57 findings to 66, and nothing was lost | 567 → **576** (+9) |
 
 Round 4 is two changes with two different sizes: the HTTP source rules
 (`http.get*`, `http.post*`, `http.put*`, `http.request*`) add **0** findings
@@ -54,6 +55,10 @@ a rule that never fired before. The command line of a tool is collected in
 an array, the array is parsed into a configuration, and the configuration
 decides which files are opened, which commands are run and what is printed.
 None of that was visible while the array stayed clean.
+
+Round 7 is the smallest step, and it was found by a different method: instead
+of reading the findings, the **call names of the whole corpus** were listed and
+checked against the rules. The gap that turned up was a channel, not a flow.
 
 ### How the numbers were checked
 
@@ -75,6 +80,15 @@ None of that was visible while the array stayed clean.
   the new rule turned off reproduces the numbers of the build before the fix
   finding for finding over the whole corpus — so the whole difference is the
   rule.
+* In round 7 the census of the call names was read against the rules with
+  the comments of the policy source taken out: with the comment of the
+  glob syntax in it, the string `**` was read as a rule and matched every
+  name of the corpus, so the census reported **0 uncovered names** and the
+  gap was invisible. The same mistake as in a scan: a filter that hides the
+  thing it is looking for.
+* The 9 findings of round 7 were read one by one against their source: the
+  command line of the tool, the error message that carries it and the filter
+  expression of the packet dumper all come from `args()`.
 
 ### The 16 findings of round 4
 
@@ -294,16 +308,100 @@ the rule and nothing else.
 One scan of the frozen corpus takes **259.6 s** against **259.2 s** before the
 change: the rule costs **0.2%**.
 
+## Round 7
+
+Round 7 is a defect of the **rules**, and it was found by a census instead of
+by a scan.
+
+### The census of the call names
+
+The first six rounds were found by reading the findings of a scan. Round 7 was
+found by listing the calls of the whole corpus and checking the list against
+the rules: 1123 files, 70 623 call sites, **8183 different names** (and 3296
+method names, 4303 package qualified names). The question asked of each name is
+simple -- does a rule of the policy cover it, and if not, does it look like
+something that should be covered?
+
+Most of the names that no rule covers belong to the projects themselves
+(`parse_scope_rules`, `add_edge`, `hex_addr`). Two names that the standard
+library owns stood out:
+
+* `eprintln` -- 16 call sites in 4 projects, and **no rule covered it**,
+* `recv` -- **0** call sites in the corpus; the two hits were the text of a
+  C snippet and a `contains("recv(")`.
+
+The gap was the first one. The second one was measured as well -- a rule for a
+socket receive was put into a configuration file and put on the seven projects
+that hold the calls -- and it produced **0** findings, so it was not added: a
+rule without a flow behind it is a guess, and a guess in a rule set is a false
+positive waiting for the project that writes the name.
+
+### Why the glob did not match it
+
+The rule of the standard output is `print*`, and the standard library writes to
+the standard error channel with `eprintln`. A glob matches from the start of a
+name, so `print*` matches `println` and does not match `eprintln`. The two
+channels carry the same kind of untrusted data -- the text a tool prints when
+it fails -- and one of them was reported while the other was not.
+
+### The measurement before the change
+
+The rule was measured with a configuration file before it went into the default
+policy, on the seven projects that hold the calls:
+
+| | before | after |
+| --- | --- | --- |
+| findings | 57 | 66 |
+| findings lost | 0 | 0 |
+
+The 9 findings that were added were read one by one against their source:
+
+| Project | The flow |
+| --- | --- |
+| `moonbit_checksec` (2) | the command line -> the option that was not known -> the error message on the standard error channel; the path that came from the command line -> the message that the file could not be read |
+| `moonbit_Tetragon` (2) | the command line -> the message of the parser of the configuration and of the arguments -> the error message on the standard error channel |
+| `moonbit_TCPDump` (5) | the command line -> the filter expression, the name of the source and the statistics -> the message on the standard error channel |
+
+All nine are the same flow as the findings that the standard output already
+produced: a value of the command line is printed.
+
+### The fix
+
+The default policy names the standard error channel on its own:
+
+```json
+{ "pattern": "eprintln", "label": "output", "severity": "low" }
+```
+
+### What the fix was worth on the corpus
+
+The measurement was taken on the frozen snapshot of the corpus, with two builds
+that differ in the fix and in nothing else.
+
+| | before | after |
+| --- | --- | --- |
+| files scanned | 1123 | 1123 |
+| files read in full | 1117 | 1117 |
+| findings | 567 | **576** |
+
+**0** findings were lost: every sink call that was reported before is reported
+after, with the same severity and the same argument. The 9 findings that are
+new are in 3 projects, and they are the ones of the table above.
+
+One scan of the frozen corpus takes **255.1 s** against **259.6 s** before the
+change: the rule is one more name in a list, and the difference is the noise
+of the machine.
+
 ## The final scan
 
 69 projects, 1123 files, 1117 read in full, 16 not.
 
 | | |
 | --- | --- |
-| Findings | **567** in 34 projects; 35 projects are clean |
-| Severity | 77 critical, 117 high, 153 medium, 220 low |
-| Taint label | 517 `cli`, 179 `env`, 134 `file`, 18 `http`, 18 `stdin` — one finding can carry several labels, so they do not add up to the number of findings |
-| Most frequent sinks | `print*` 220, `render*` 153, `eval` 50, `write_text` 37, `read_text` 26, `process.run` 16, `fs.mkdir` 15, `read_file*` 14 |
+| Findings | **576** in 34 projects; 35 projects are clean |
+| Severity | 77 critical, 117 high, 153 medium, 229 low |
+| Taint label | 525 `cli`, 181 `env`, 134 `file`, 18 `http`, 18 `stdin` — one finding can carry several labels, so they do not add up to the number of findings |
+| Most frequent sinks | `print*` 220, `render*` 153, `eval` 50, `write_text` 37, `read_text` 26, `process.run` 16, `fs.mkdir` 15, `read_file*` 14, `eprintln` 9 |
 
 The `cli` label dominates because these projects are command line tools: a
 path that comes from `args()` is reported as a path finding, and a value
@@ -331,9 +429,9 @@ read from a file, the paths that come from the command line, the arguments
 of a replayed request, and the body of an HTTP response that is printed or
 written to a file.
 
-A scan of the live corpus with the build of round 6 counts the same 1123
+A scan of the live corpus with the build of round 7 counts the same 1123
 files, the same 1117 that are read in full, the same 16 that cannot be read
-and the same 567 findings as the frozen snapshot the measurement was made on,
+and the same 576 findings as the frozen snapshot the measurement was made on,
 in 69 of 69 projects.
 
 ## What the scan still does not see
@@ -362,14 +460,28 @@ in 69 of 69 projects.
   `push`, `set` and `write_string` taint their receiver; a method of your own
   that stores a value under another name does not, and the list can be
   changed with a configuration file.
+* **A glob matches from the start of a name.** `print*` matches `println` and
+  does not match `eprintln`, so a name that belongs to a family without being
+  a prefix of it has to be named on its own. The census of round 7 is the way
+  to find those names: list the calls of a corpus and read the list against
+  the rules.
 
 ## How to reproduce a round
 
 The frozen snapshot holds the files the scanner reads, so it has to be
 refreshed when the corpus grows: the snapshot of the first four rounds
 holds the 1094 files the scanner read then, round 5 reads four files more
--- the package named `target` -- and round 6 was measured on a snapshot of
-1123 files, the whole corpus of the day.
+-- the package named `target` -- and rounds 6 and 7 were measured on a
+snapshot of 1123 files, the whole corpus of the day.
+
+The census of round 7 reads the files of the same snapshot, so it sees the
+same corpus that the measurement of the round sees:
+
+```sh
+# the calls of the corpus, and the rules that cover them
+grep -rhoE '(?<![[:alnum:]_.])[A-Za-z_][A-Za-z0-9_]*[[:space:]]*\(' \
+  "$CORPUS" --include='*.mbt' | sort | uniq -c | sort -rn
+```
 
 ```sh
 # scan every project of the corpus

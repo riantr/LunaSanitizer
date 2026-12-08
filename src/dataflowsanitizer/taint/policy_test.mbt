@@ -183,6 +183,27 @@ test "an empty list of mutators turns the rule off" {
 }
 
 ///|
+/// | The standard library prints to the standard output with `println` and to
+/// | the standard error channel with `eprintln`. A glob matches from the start
+/// | of a name, so the rule of the first channel does not match the second
+/// | one, and the second channel has to be named on its own.
+test "the default policy knows the standard error channel" {
+  let policy = @taint.Policy::default_policy()
+  assert_eq(
+    policy.sink_for([["eprintln"]]).map(fn(s) { s.label }),
+    Some("output"),
+  )
+  assert_eq(
+    policy.sink_for([["eprintln"]]).map(fn(s) { s.severity }),
+    Some(@taint.Low),
+  )
+  assert_eq(
+    policy.sink_for([["println"]]).map(fn(s) { s.label }),
+    Some("output"),
+  )
+}
+
+///|
 test "taint info unions and filters labels" {
   let position : @basic.Position = {
     fname: "test.mbt",
