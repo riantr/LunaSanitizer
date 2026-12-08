@@ -133,9 +133,17 @@ that raised it *and* the handlers further out, because the analyser cannot
 know whether a branch matches the value that was raised. A flow that a
 handler further out never sees is therefore reported as well.
 
+A method that stores a value in its receiver -- `push`, `set`,
+`write_string` and the rest of that family -- hands the taint of its
+arguments to the receiver, so that everything which is read out of the
+container afterwards carries it. The methods are matched by name, so a
+method of your own named `push` taints its receiver, and a method that
+stores a value under another name does not; the list is part of the policy
+and can be changed with a configuration file.
+
 ## Corpus analysis
 
-The rules of the taint analysis were built by scanning a corpus of 68
+The rules of the taint analysis were built by scanning a corpus of 69
 MoonBit projects and reading every finding against its source. The record of
 that work — the defects it found in the analyser, the measurement each fix
 was worth, and what the scan still does not see — is in

@@ -73,6 +73,7 @@ pub fn Ctx::eval(Self, @syntax.Expr) -> @taint.TaintInfo
 pub fn Ctx::field_taint(Self, @syntax.Expr, String) -> @taint.TaintInfo
 pub fn Ctx::lookup_var(Self, @syntax.Var) -> @taint.TaintInfo
 pub fn Ctx::record_field_taint(Self, @syntax.Expr, @taint.TaintInfo) -> Unit
+pub fn Ctx::taint_receiver(Self, @syntax.Expr, @taint.TaintInfo) -> Unit
 
 pub(all) struct Env {
   vars : Map[String, @taint.TaintInfo]

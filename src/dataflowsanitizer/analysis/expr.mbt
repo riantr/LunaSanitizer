@@ -411,6 +411,15 @@ fn Ctx::eval_dot_apply(
     Some(sink) => report_sink(ctx, sink, arg_taints, loc, Some(receiver_taint))
     None => ()
   }
+  // A method that stores a value in its receiver keeps the taint of that
+  // value: whatever is read out of the receiver afterwards carries it.
+  if ctx.analyzer.policy.is_mutator(method_name.name) {
+    for taint in arg_taints {
+      if !taint.is_empty() {
+        ctx.taint_receiver(receiver, taint.with_step(loc))
+      }
+    }
+  }
   let result = ctx.result_taint(candidates, callee, arg_taints, loc)
   TaintInfo::union(result, receiver_taint)
 }
@@ -1017,14 +1026,51 @@ pub fn Ctx::lookup_var(ctx : Ctx, v : Var) -> TaintInfo {
 }
 
 ///|
+/// | The key under which the taint of a field of a record is kept.
+fn field_key(record : Expr, field : String) -> String? {
+  match record {
+    Ident(id~, loc=_) => Some("\{var_name(id)}.\{field}")
+    _ => None
+  }
+}
+
+///|
 /// | The taint of a field of a record.
 pub fn Ctx::field_taint(ctx : Ctx, record : Expr, field : String) -> TaintInfo {
-  match record {
+  match field_key(record, field) {
+    Some(key) => Env::get(ctx.env, key)
+    None => TaintInfo::empty()
+  }
+}
+
+///|
+/// | Records the taint of a value that a method stored in its receiver. The
+/// | receiver holds the value, so everything that is read out of it later
+/// | carries the taint of that value.
+pub fn Ctx::taint_receiver(
+  ctx : Ctx,
+  receiver : Expr,
+  taint : TaintInfo,
+) -> Unit {
+  match receiver {
     Ident(id~, loc=_) => {
       let name = var_name(id)
-      Env::get(ctx.env, "\{name}.\{field}")
+      let existing = Env::get(ctx.env, name)
+      Env::set(ctx.env, name, TaintInfo::union(existing, taint))
     }
-    _ => TaintInfo::empty()
+    Field(record~, accessor~, loc=_) =>
+      match accessor {
+        Accessor::Label(label) =>
+          match field_key(record, label.name) {
+            Some(key) => {
+              let existing = Env::get(ctx.env, key)
+              Env::set(ctx.env, key, TaintInfo::union(existing, taint))
+            }
+            None => ctx.taint_receiver(record, taint)
+          }
+        _ => ctx.taint_receiver(record, taint)
+      }
+    _ => ()
   }
 }
 

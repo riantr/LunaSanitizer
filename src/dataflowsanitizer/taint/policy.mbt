@@ -36,6 +36,10 @@ pub(all) struct Policy {
   sinks : Array[SinkSpec]
   sanitizers : Array[SanitizerSpec]
   propagate_args_to_result : Bool
+  /// | The methods that store a value in their receiver. A tainted argument of
+  /// | such a method taints the receiver, because the value is still inside it
+  /// | when the receiver is read again.
+  mutators : Array[String]
 }
 
 ///|
@@ -212,6 +216,19 @@ pub fn Policy::sanitizer_for(
 }
 
 ///|
+/// | Whether the method with the given name stores a value in its receiver.
+/// | The name is matched against the patterns of the policy, so a policy can
+/// | name a method of its own.
+pub fn Policy::is_mutator(self : Policy, name : String) -> Bool {
+  for pattern in self.mutators {
+    if match_name(pattern, [[name]]) {
+      return true
+    }
+  }
+  false
+}
+
+///|
 /// | The default rules used when no configuration is supplied. They cover the
 /// usual MoonBit entry points for untrusted data and the usual dangerous
 /// operations.
@@ -329,11 +346,28 @@ pub fn Policy::default_policy() -> Policy {
       { pattern: "parse_double", clears: [], },
     ],
     propagate_args_to_result: true,
+    // The methods that store a value in their receiver. A value that is put
+    // into a container is still in it when the container is read again, so the
+    // receiver carries the taint of the value. The names are the ones the
+    // standard library uses: `Array::push`, `Array::append`, `Array::insert`,
+    // `Array::set`, `Map::set`, `Set::insert` and the `StringBuilder::write_*`
+    // family.
+    mutators: [
+      "push", "push_back", "push_iter", "append", "insert", "set", "write", "write_string",
+      "write_char", "write_stringview", "write_view", "write_object", "write_iter",
+      "write_bytes",
+    ],
   }
 }
 
 ///|
 /// | An empty policy: no source, no sink, no sanitizer.
 pub fn Policy::empty() -> Policy {
-  { sources: [], sinks: [], sanitizers: [], propagate_args_to_result: true, }
+  {
+    sources: [],
+    sinks: [],
+    sanitizers: [],
+    propagate_args_to_result: true,
+    mutators: [],
+  }
 }

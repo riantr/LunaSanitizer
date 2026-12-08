@@ -483,3 +483,94 @@ test "the arms of a lexmatch are analysed" {
   assert_eq(findings.length(), 1)
   assert_eq(findings[0].sink, "exec")
 }
+
+///|
+/// | A value that is written into a string builder is still inside it when
+/// | the builder is read again, so the flow to the sink is a real one.
+test "a value that is written into a string builder reaches the sink" {
+  let findings = findings_of(
+    "fn main { let c = read_line()\n let buf = StringBuilder()\n buf.write_string(c)\n exec(buf.to_string()) }",
+  )
+  assert_eq(findings.length(), 1)
+  assert_eq(findings[0].sink, "exec")
+  assert_eq(findings[0].taints[0].label, "stdin")
+}
+
+///|
+/// | The same holds for a value that is pushed into an array.
+test "a value that is pushed into an array reaches the sink" {
+  let findings = findings_of(
+    "fn main { let c = read_line()\n let items : Array[String] = []\n items.push(c)\n exec(items[0]) }",
+  )
+  assert_eq(findings.length(), 1)
+  assert_eq(findings[0].sink, "exec")
+  assert_eq(findings[0].taints[0].label, "stdin")
+}
+
+///|
+/// | A value that is pushed into a field of a record is read out of the same
+/// | field, so it reaches the sink as well.
+test "a value that is pushed into a field of a record reaches the sink" {
+  let findings = findings_of(
+    "fn main { let c = read_line()\n let box = { items : Array[String], }\n box.items.push(c)\n exec(box.items[0]) }",
+  )
+  assert_eq(findings.length(), 1)
+  assert_eq(findings[0].sink, "exec")
+  assert_eq(findings[0].taints[0].label, "stdin")
+}
+
+///|
+/// | A clean value that is written into a container is still clean.
+test "a clean value that is written into a container is not reported" {
+  let findings = findings_of(
+    "fn main { let buf = StringBuilder()\n buf.write_string(\"hello\")\n exec(buf.to_string()) }",
+  )
+  assert_eq(findings.length(), 0)
+}
+
+///|
+/// | The methods that store a value in their receiver are named by the policy,
+/// | so a method that is not named keeps no taint.
+test "a method that the policy does not name as a mutator keeps no taint" {
+  let policy = @taint.Policy::empty()
+  policy.sources.push({ pattern: "read_line", label: "stdin", })
+  policy.sinks.push({
+    pattern: "exec",
+    label: "command",
+    severity: @taint.Critical,
+    args: [],
+  })
+  let findings = @analysis.analyze(
+    [
+      unit_of(
+        "fn main { let c = read_line()\n let box = { items : Array[String], }\n box.items.keep(c)\n exec(box.items[0]) }",
+      ),
+    ],
+    policy,
+  )
+  assert_eq(findings.length(), 0)
+}
+
+///|
+/// | A method that the policy names as a mutator taints its receiver.
+test "a mutator that the policy names taints the receiver" {
+  let policy = @taint.Policy::empty()
+  policy.sources.push({ pattern: "read_line", label: "stdin", })
+  policy.sinks.push({
+    pattern: "exec",
+    label: "command",
+    severity: @taint.Critical,
+    args: [],
+  })
+  policy.mutators.push("keep")
+  let findings = @analysis.analyze(
+    [
+      unit_of(
+        "fn main { let c = read_line()\n let box = { items : Array[String], }\n box.items.keep(c)\n exec(box.items[0]) }",
+      ),
+    ],
+    policy,
+  )
+  assert_eq(findings.length(), 1)
+  assert_eq(findings[0].taints[0].label, "stdin")
+}

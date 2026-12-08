@@ -11,20 +11,20 @@ estimate.
 
 | | |
 | --- | --- |
-| Path | `D:\src\WorkBuddy` — the literal `D:/src/Workbuddy/Projects` does not exist: there is no `Projects` directory, the 68 projects are in the root of `D:\src\WorkBuddy` |
-| Projects | 68 (`moonbit_*`) |
-| Files | 1098 `.mbt` — the 1094 the first four rounds read, plus the 4 files of `moonbit_pydbg/src/target`, a package the loader used to skip |
-| Files read in full | 1092 |
+| Path | `D:\src\WorkBuddy` — the literal `D:/src/Workbuddy/Projects` does not exist: there is no `Projects` directory, the projects are in the root of `D:\src\WorkBuddy` |
+| Projects | 69 (`moonbit_*`) |
+| Files | 1123 `.mbt` — the 1098 of round 5, plus 25 files of a project that appeared since (`moonbit_BurpSuiteProfessional`) |
+| Files read in full | 1117 |
 | Files the parser could not read | 16 — an upstream gap of `moonbitlang/parser` (`package` used as an identifier, the `loop` expression) |
 
 The scan is reproducible with the published tool:
 
 ```sh
-moonx riantr/LunaSanitizer@0.1.4 path/to/project
+moonx riantr/LunaSanitizer@0.1.5 path/to/project
 ```
 
-Round 5 is published as 0.1.4; the tool of 0.1.3 still reads 1094 files and
-skips the package named `target`.
+Round 6 is published as 0.1.5; the tool of 0.1.4 reads 1098 files of this
+corpus and loses the taint of every value that is put into a container.
 
 The exit code is the verdict: `0` clean, `1` findings, `2` the target could
 not be located, `3` the scan found nothing but could not read every file.
@@ -42,11 +42,18 @@ every measurement, because the live corpus is rewritten while a scan runs.
 | 3 | 0.1.2 | The sink rules named `process.run`, `fs.remove`, `fs.mkdir`, `fs.rename`, `fs.chmod`, `fs.symlink`, `fs.create`, `read_text`, `write_text` — several of them under names no package uses — and the source rule `read_to_string` never existed at all. **Command execution and most path operations were invisible.** On top of that the analyser dropped the package of a method receiver, so a qualified rule could not match the import syntax that is used today. | `@process.run` appears in the corpus in 8 places; no finding reached it | 250 → **331** (+81) |
 | 4 | 0.1.3 | The HTTP response was not a source at all, and the analyser never evaluated the body of a closure — so **every flow that crossed a closure was invisible**. | 8 closure shapes (capture, parameter, result, local function, `letrec`) all produced 0 findings, while two control cases that only wrap a value in a constructor produced 1 — so the constructor was not the blocker | 331 → **347** (+16) |
 | 5 | 0.1.4 | A directory named `target` was skipped, and **eight kinds of sub-expression were never evaluated**, so a sink inside one of them was never reported and the taint that leaves through a `break`, through the `else` block of a `guard` or through the branches of a `try` was lost. | 11 probes, each with a control: the probes produced 0 findings, the controls 1 | 347 → **347** (+0) |
+| 6 | 0.1.5 | **A value that is put into a container was lost.** A method that stores a value in its receiver took the value as an argument, the analyser saw that it was tainted and dropped it — so the receiver, and everything that was read out of it later, stayed clean. One `push` in the middle of the argument handling hid the whole command line of a tool. | 5 probes, each with a control: the probes produced 0 findings, the controls 1 | 379 → **567** (+188) |
 
 Round 4 is two changes with two different sizes: the HTTP source rules
 (`http.get*`, `http.post*`, `http.put*`, `http.request*`) add **0** findings
 to this corpus — every response the corpus fetches is dropped before it
 reaches a sink — while the closure analysis adds **16**.
+
+Round 6 is the largest step since round 2, and it is the same kind of step:
+a rule that never fired before. The command line of a tool is collected in
+an array, the array is parsed into a configuration, and the configuration
+decides which files are opened, which commands are run and what is printed.
+None of that was visible while the array stayed clean.
 
 ### How the numbers were checked
 
@@ -63,6 +70,10 @@ reaches a sink — while the closure analysis adds **16**.
 * In round 5 the findings were compared one by one, not only counted: the
   sink, the severity, the taint labels and the set of propagation steps of
   every finding are the same before and after, in 68 of 68 projects.
+* In round 6 the measurement was made on a frozen snapshot with two builds
+  that differ in the fix and in nothing else, and the build of the fix with
+  the new rule turned off reproduces the numbers of the build before the fix
+  exactly — so the whole difference is the rule.
 
 ### The 16 findings of round 4
 
@@ -169,16 +180,128 @@ constructs.** The fix is therefore measured by the probes and by the
 regression tests, and not by the number of findings — the same way the HTTP
 source rules of round 4 added nothing to this corpus.
 
+## Round 6
+
+Round 6 is the same kind of defect once more: **something the analyser never
+looked at** — this time the way a value is put into a container.
+
+### The value that was put into a container
+
+A method that stores a value in its receiver — `Array::push`, `Map::set`,
+`StringBuilder::write_string` and the rest of that family — takes the value
+as an argument. The analyser evaluated the argument, saw that it was tainted,
+and then dropped it: the receiver stayed clean, so everything that was read
+out of the container afterwards was clean as well.
+
+That is how the corpus lost most of its command line taint. The shape is the
+one every command line tool has:
+
+```moonbit
+let args = @env.args()
+let argv : Array[String] = []
+for i in 1..<args.length() {
+  argv.push(args[i])            // the taint of `args` ends here
+}
+match @cli.parse(argv) { ... }  // so the configuration is clean
+```
+
+`argv` is clean, so the configuration that is parsed out of it is clean, so
+everything that the configuration reaches — the paths that are opened, the
+commands that are run, the text that is printed — is clean. One `push` in the
+middle of the argument handling hid the whole command line.
+
+The same held for a `StringBuilder`: the body of an HTTP response was written
+into it, and the text that was written out of it again was clean, so the
+response was not reported as the content of the file it ended up in.
+
+### The evidence
+
+Five probes, each with a control that differs from it only in the construct
+that is under test. The controls pass — each of them produces one finding —
+so a probe that produces none is a blind spot of the analyser and not a
+broken probe.
+
+| Probe | Before | After |
+| --- | --- | --- |
+| a value written into a string builder reaches the sink | 0 | 1 |
+| a value pushed into an array reaches the sink | 0 | 1 |
+| the body of an HTTP response written into a file | 0 | 1 |
+| the control: the same value without the container | 1 | 1 |
+| the control: the same value in an array literal | 1 | 1 |
+
+### The fix
+
+The policy gained the list of the methods that store a value in their
+receiver (`mutators`), and a call to one of them hands the taint of its
+arguments to the receiver. The list is the one the standard library uses:
+
+`push`, `push_back`, `push_iter`, `append`, `insert`, `set`, `write`,
+`write_string`, `write_char`, `write_stringview`, `write_view`,
+`write_object`, `write_iter`, `write_bytes`.
+
+A configuration file replaces the list instead of extending it, so the rule
+can be turned off:
+
+```json
+{ "extend_default": true, "mutators": [] }
+```
+
+### What the fix was worth on the corpus
+
+The measurement was taken on a frozen snapshot of the corpus, with two builds
+that differ in the fix and in nothing else.
+
+| | before | after |
+| --- | --- | --- |
+| files scanned | 1123 | 1123 |
+| files read in full | 1117 | 1117 |
+| findings | 379 | **567** |
+
+**0** findings were lost: every sink call that was reported before is
+reported after, with the same severity and the same argument. The 188
+findings that are new are in 15 projects, and they are read against their
+source:
+
+* 151 of them reach an output or a template (`print*` 56, `render*` 95): a
+  value that comes from the command line or from a file reaches a place where
+  it is printed or rendered,
+* 19 of them reach a command or an interpreter (`eval` 12, `exec` 2,
+  `run_command` 4, `process.run` 1),
+* 18 of them reach a path (`write_text` 7, `read_text` 3, `read_file*` 3,
+  `write_*file*` 2, `fs.rename` 2, `read_binary` 1): a path that comes from
+  the command line reaches `@fs.read_text`, `@fs.read_binary`,
+  `@fs.read_file*` and `@fs.write_text` (`moonbit_IDA` reads and writes the
+  file that a script names), the arguments of a program that is run come from
+  the command line (`moonbit_PlatformIO` runs a device command with them),
+  and the target of a `taskkill` comes from the file that an alert was read
+  from (`moonbit_EDR`).
+
+Two of the new findings are the ones the rules match by name and not by
+what they do: `@filter.eval` in `moonbit_TCPDump` interprets a fixed
+expression language and not code, and the `exec` in `moonbit_EDR` is a
+callback. Both are the known limitation of the name based rules, and both
+carry the label and the origin of the taint, so a reader can rule them out.
+
+### The control on the corpus itself
+
+The build of the fix with the mutator rules turned off reproduces the
+numbers of the build before the fix exactly — 0, 1, 1, 0, 18 and 21 findings
+for the six projects that changed the most — so the whole difference is the
+rule and nothing else.
+
+One scan of the frozen corpus takes **259.6 s** against **259.2 s** before the
+change: the rule costs **0.2%**.
+
 ## The final scan
 
-68 projects, 1098 files, 1092 read in full, 16 not.
+69 projects, 1123 files, 1117 read in full, 16 not.
 
 | | |
 | --- | --- |
-| Findings | **347** in 29 projects; 39 projects are clean |
-| Severity | 58 critical, 82 high, 58 medium, 149 low |
-| Taint label | 316 `cli`, 88 `env`, 58 `file`, 11 `stdin` — one finding can carry several labels, so they do not add up to the number of findings |
-| Most frequent sinks | `print*` 149, `render*` 58, `eval` 38, `write_text` 22, `read_text` 18, `process.run` 15, `fs.mkdir` 12, `read_file*` 11 |
+| Findings | **567** in 34 projects; 35 projects are clean |
+| Severity | 77 critical, 117 high, 153 medium, 220 low |
+| Taint label | 517 `cli`, 179 `env`, 134 `file`, 18 `http`, 18 `stdin` — one finding can carry several labels, so they do not add up to the number of findings |
+| Most frequent sinks | `print*` 220, `render*` 153, `eval` 50, `write_text` 37, `read_text` 26, `process.run` 16, `fs.mkdir` 15, `read_file*` 14 |
 
 The `cli` label dominates because these projects are command line tools: a
 path that comes from `args()` is reported as a path finding, and a value
@@ -187,24 +310,29 @@ Every finding carries the label and the place where the taint entered the
 program, so a match that does not fit can be read off the report and ruled
 out.
 
-The corpus is live: it is written while a round runs. Three hours after
-the scan above, `moonbit_Acunetix` held three files more -- a new `scan`
-package among them -- and the corpus counted 1101 files and 352 findings.
-The five findings that were not there before were read against their
-source: the directory a task snapshot is written to comes from the command
-line and reaches `@fs.mkdir` and `@fs.write_text` in `save_task`, and three
-more values from the command line are printed. Nothing that was reported
-before stopped being reported.
+The corpus grew twice while the rounds ran, and both times the new code was
+read against the source. After round 5, `moonbit_Acunetix` held three files
+more -- a new `scan` package among them -- and the five findings that came
+with it were the directory a task snapshot is written to, which comes from
+the command line and reaches `@fs.mkdir` and `@fs.write_text` in `save_task`,
+and three more values from the command line that are printed. Nothing that
+was reported before stopped being reported.
 
-The corpus stopped growing after that. A re-run of the live corpus with the
-build of the tag `v0.1.4` counted the same 68 projects, the same 1101 files
-read, the same 1095 files read in full, the same 16 that could not be read,
-and the same 352 findings in the same 29 projects -- and every one of them
-was the same finding: compared one by one, **0** findings were added and
-**0** were lost in 68 of 68 projects. The five findings that the new package
-brought account for the whole difference to the table above: 2 high and 3
-low, all five labelled `cli`, reaching `print*` (3), `fs.mkdir` (1) and
-`write_text` (1).
+Between round 5 and round 6 the corpus grew by a whole project,
+`moonbit_BurpSuiteProfessional`, a MoonBit implementation of the Burp Suite
+toolkit, and `moonbit_Acunetix` gained four files. The new project is the
+one that showed the blind spot of round 6: it serialises the body of an HTTP
+response into a file, and the file was not reported as holding the response,
+because the response was written into a `StringBuilder` on the way. The 21
+findings the project brings were read one by one: the configuration that is
+read from a file, the paths that come from the command line, the arguments
+of a replayed request, and the body of an HTTP response that is printed or
+written to a file.
+
+A scan of the live corpus with the build of round 6 counts the same 1123
+files, the same 1117 that are read in full, the same 16 that cannot be read
+and the same 567 findings as the frozen snapshot the measurement was made on,
+in 69 of 69 projects.
 
 ## What the scan still does not see
 
@@ -228,13 +356,18 @@ low, all five labelled `cli`, reaching `print*` (3), `fs.mkdir` (1) and
   branch of a `try` matches the value that was raised, so it keeps the taint
   visible outside the `try` as well. This reports a flow that a handler
   further out may never see.
+* **The methods that store a value in their receiver are matched by name.**
+  `push`, `set` and `write_string` taint their receiver; a method of your own
+  that stores a value under another name does not, and the list can be
+  changed with a configuration file.
 
 ## How to reproduce a round
 
 The frozen snapshot holds the files the scanner reads, so it has to be
-refreshed when the loader changes: the snapshot of the first four rounds
-holds the 1094 files the scanner read then, and round 5 reads four files
-more -- the package named `target` -- so the live corpus counts 1098.
+refreshed when the corpus grows: the snapshot of the first four rounds
+holds the 1094 files the scanner read then, round 5 reads four files more
+-- the package named `target` -- and round 6 was measured on a snapshot of
+1123 files, the whole corpus of the day.
 
 ```sh
 # scan every project of the corpus

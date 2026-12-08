@@ -32,10 +32,12 @@ pub(all) struct Policy {
   sinks : Array[SinkSpec]
   sanitizers : Array[SanitizerSpec]
   propagate_args_to_result : Bool
+  mutators : Array[String]
 }
 pub fn Policy::default_policy() -> Self
 pub fn Policy::empty() -> Self
 pub fn Policy::from_json(String) -> Self raise ConfigError
+pub fn Policy::is_mutator(Self, String) -> Bool
 pub fn Policy::sanitizer_for(Self, Array[Array[String]]) -> SanitizerSpec?
 pub fn Policy::sink_for(Self, Array[Array[String]]) -> SinkSpec?
 pub fn Policy::source_for(Self, Array[Array[String]]) -> String?

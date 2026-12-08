@@ -135,6 +135,54 @@ test "the default policy knows the http requests" {
 }
 
 ///|
+/// | The methods that store a value in their receiver are the ones the
+/// | standard library uses: `Array::push`, `Map::set`, `StringBuilder::write_*`.
+test "the default policy knows the methods that store a value" {
+  let policy = @taint.Policy::default_policy()
+  assert_true(policy.is_mutator("push"))
+  assert_true(policy.is_mutator("append"))
+  assert_true(policy.is_mutator("insert"))
+  assert_true(policy.is_mutator("set"))
+  assert_true(policy.is_mutator("write_string"))
+  assert_true(policy.is_mutator("write_char"))
+  // Reading a container is not a way of storing a value in it.
+  assert_false(policy.is_mutator("to_string"))
+  assert_false(policy.is_mutator("length"))
+  assert_false(policy.is_mutator("get"))
+}
+
+///|
+/// | The mutators of a policy can be read from a configuration file. The list
+/// | of a configuration file replaces the default one, so that the rule can be
+/// | turned off.
+test "a configuration file can name the methods that store a value" {
+  let policy = @taint.Policy::from_json(
+    "{\"extend_default\": true, \"mutators\": [\"keep\"]}",
+  )
+  assert_true(policy.is_mutator("keep"))
+  // The default list is replaced, not extended.
+  assert_false(policy.is_mutator("push"))
+}
+
+///|
+/// | A configuration file that does not mention the mutators keeps the
+/// | default ones.
+test "a configuration file without mutators keeps the default ones" {
+  let policy = @taint.Policy::from_json("{\"extend_default\": true}")
+  assert_true(policy.is_mutator("push"))
+}
+
+///|
+/// | An empty list of mutators turns the rule off.
+test "an empty list of mutators turns the rule off" {
+  let policy = @taint.Policy::from_json(
+    "{\"extend_default\": true, \"mutators\": []}",
+  )
+  assert_false(policy.is_mutator("push"))
+  assert_false(policy.is_mutator("write_string"))
+}
+
+///|
 test "taint info unions and filters labels" {
   let position : @basic.Position = {
     fname: "test.mbt",

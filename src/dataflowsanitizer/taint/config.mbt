@@ -125,6 +125,7 @@ fn parse_sanitizer(obj : Map[String, Json]) -> SanitizerSpec? {
 ///   "sources": [ { "pattern": "http.body", "label": "http" } ],
 ///   "sinks": [ { "pattern": "db.query", "label": "sql", "severity": "critical" } ],
 ///   "sanitizers": [ { "pattern": "escape_html", "clears": ["http"] } ],
+///   "mutators": [ "push" ],
 ///   "propagate_args_to_result": true
 /// }
 /// ```
@@ -146,6 +147,27 @@ pub fn Policy::from_json(content : String) -> Policy raise ConfigError {
   let sources = base.sources.copy()
   let sinks = base.sinks.copy()
   let sanitizers = base.sanitizers.copy()
+  // The methods that store a value in their receiver are a property of the
+  // analysis itself, not a rule that is added to the other ones, so a
+  // configuration file that names them replaces the default list. An empty
+  // list therefore turns the rule off.
+  let mut mutators = base.mutators.copy()
+  match obj.get("mutators") {
+    Some(@json.Array(items)) => {
+      mutators = []
+      for item in items {
+        match item {
+          @json.String(name) => mutators.push(name)
+          _ =>
+            raise ConfigError::InvalidShape(
+              "\"mutators\" must be an array of names",
+            )
+        }
+      }
+    }
+    Some(_) => raise ConfigError::InvalidShape("\"mutators\" must be an array")
+    None => ()
+  }
   match obj.get("sources") {
     Some(@json.Array(items)) =>
       for item in items {
@@ -209,5 +231,6 @@ pub fn Policy::from_json(content : String) -> Policy raise ConfigError {
       "propagate_args_to_result",
       base.propagate_args_to_result,
     ),
+    mutators,
   }
 }
