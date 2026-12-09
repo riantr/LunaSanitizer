@@ -546,7 +546,8 @@ summary of such a function now names **one** field of its owner, and a
 function that calls itself has no summary of the field it returns.
 
 `moonbit_Tracee` is the project that showed it: the scan of that project took
-more than **230 s** before the bound and went back to **2 s** after it.
+more than **230 s** before the bound and takes **1.7 s** with the build of this
+round.
 
 ### The key of a function was the name of the function alone
 
@@ -713,6 +714,14 @@ that are worth naming:
 The ten findings that changed are the same findings with more origins: the
 file that is read twice reaches the same sink through two paths now, and the
 two origins are both in the report.
+
+One scan of the frozen corpus takes **407 s** against **231 s** before the
+change. The two builds were measured one after the other on the same machine,
+project by project, so the difference is the change and not the load of the
+machine: the round resolves the fields of a record at every call and names the
+field that a method returns, and the corpus pays for the two. The one project
+the round made pathological -- `moonbit_Tracee`, whose summary grew without end
+-- went from more than 230 s to 1.7 s.
 
 ## The final scan
 
