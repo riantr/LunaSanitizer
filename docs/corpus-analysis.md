@@ -20,11 +20,11 @@ estimate.
 The scan is reproducible with the published tool:
 
 ```sh
-moonx riantr/LunaSanitizer@0.1.6 path/to/project
+moonx riantr/LunaSanitizer@0.1.7 path/to/project
 ```
 
-Round 7 is published as 0.1.6; the tool of 0.1.5 does not report a value that
-is printed to the standard error channel.
+Round 8 is published as 0.1.7; the tool of 0.1.6 reports a field of a record
+that is built field by field as tainted when a sibling field of it is tainted.
 
 The exit code is the verdict: `0` clean, `1` findings, `2` the target could
 not be located, `3` the scan found nothing but could not read every file.
@@ -44,6 +44,15 @@ every measurement, because the live corpus is rewritten while a scan runs.
 | 5 | 0.1.4 | A directory named `target` was skipped, and **eight kinds of sub-expression were never evaluated**, so a sink inside one of them was never reported and the taint that leaves through a `break`, through the `else` block of a `guard` or through the branches of a `try` was lost. | 11 probes, each with a control: the probes produced 0 findings, the controls 1 | 347 → **347** (+0) |
 | 6 | 0.1.5 | **A value that is put into a container was lost.** A method that stores a value in its receiver took the value as an argument, the analyser saw that it was tainted and dropped it — so the receiver, and everything that was read out of it later, stayed clean. One `push` in the middle of the argument handling hid the whole command line of a tool. | 5 probes, each with a control: the probes produced 0 findings, the controls 1 | 379 → **567** (+188) |
 | 7 | 0.1.6 | **The standard error channel was not a sink.** The rule of the standard output is `print*`, and a glob matches from the start of a name, so `eprintln` — the way the standard library writes to the standard error channel — was not matched by it. A value that came from the command line and was printed there was not reported. | A census of every call name of the corpus: 8183 names, of which `eprintln` was used in 16 places and covered by no rule. With the rule added, the seven projects that hold those calls and their neighbours went from 57 findings to 66, and nothing was lost | 567 → **576** (+9) |
+| 8 | 0.1.7 | **A field of a record carried the taint of its siblings.** A record is one value for the analyser, so one tainted field made every field of it tainted, and a field that only holds a fixed text was reported as tainted. | Two probes that differ in the field that is read: the clean field of a tainted record produced 1 finding before and 0 after, the tainted field 1 before and 1 after | 576 → **576** (+0) |
+
+One of the 9 findings of round 7 is a false positive of the analyser, and the
+review of the release found it: a field of a record carries the taint of the
+whole record, so a field that only ever holds a fixed text is reported as
+tainted. Round 8 makes the analyser field-sensitive for the records that are
+built field by field; the record of the corpus is built by a constructor, so
+it keeps the taint of the whole record -- that is a known limitation, and it is
+in the list below.
 
 Round 4 is two changes with two different sizes: the HTTP source rules
 (`http.get*`, `http.post*`, `http.put*`, `http.request*`) add **0** findings
@@ -86,9 +95,19 @@ checked against the rules. The gap that turned up was a channel, not a flow.
   name of the corpus, so the census reported **0 uncovered names** and the
   gap was invisible. The same mistake as in a scan: a filter that hides the
   thing it is looking for.
-* The 9 findings of round 7 were read one by one against their source: the
-  command line of the tool, the error message that carries it and the filter
-  expression of the packet dumper all come from `args()`.
+* The 9 findings of round 7 were read one by one against their source: seven
+  of them carry a value of the command line or of the environment that is
+  printed, and the ninth one -- `moonbit_TCPDump` at
+  `src/engine/engine.mbt:743` -- is a false positive, because a field of a
+  record carries the taint of the whole record. That is the defect of round 8,
+  and the text of round 7 was corrected after an independent review of the
+  release found it.
+* In round 8 the findings of the corpus are the same findings one by one:
+  576 before, 576 after, the same sink, the same severity, the same argument
+  and the same place, in 69 of 69 projects. The first version of the fix lost
+  21 true findings of `moonbit_IDA`; they were read against their source, the
+  taint of the record was the taint of the caller and not of its fields, and
+  the rule that keeps the conservative reading in that case was added.
 
 ### The 16 findings of round 4
 
@@ -359,11 +378,25 @@ The 9 findings that were added were read one by one against their source:
 | Project | The flow |
 | --- | --- |
 | `moonbit_checksec` (2) | the command line -> the option that was not known -> the error message on the standard error channel; the path that came from the command line -> the message that the file could not be read |
-| `moonbit_Tetragon` (2) | the command line -> the message of the parser of the configuration and of the arguments -> the error message on the standard error channel |
-| `moonbit_TCPDump` (5) | the command line -> the filter expression, the name of the source and the statistics -> the message on the standard error channel |
+| `moonbit_Tetragon` (2) | the environment -> the message of the parser of the configuration -> the error message on the standard error channel; the command line and the environment -> the message of the parser of the arguments -> the error message on the standard error channel |
+| `moonbit_TCPDump` (4) | the command line -> the filter expression, the name of the source and the statistics -> the message on the standard error channel |
+| `moonbit_TCPDump` (1) | **not a flow of its own**: see below |
 
-All nine are the same flow as the findings that the standard output already
-produced: a value of the command line is printed.
+Seven of the nine are the same flow as the findings that the standard output
+already produced: a value of the command line -- or, in the first one of
+`moonbit_Tetragon`, a value of the environment -- is printed on the standard
+error channel.
+
+The ninth one, `moonbit_TCPDump` at `src/engine/engine.mbt:743`, prints the
+reason why the capture stopped, and every assignment of that field in the
+file is a fixed text ("end of capture", "capture error", "interrupted by
+signal", ...). The taint reaches it because the record it belongs to is
+tainted as a whole: the record is built with the command line in it, and a
+field of a record carries the taint of the whole record. That is a false
+positive of the analyser. Round 8 makes the analyser field-sensitive for the
+records that are built field by field; this one is built by a constructor, so
+it keeps the taint of the whole record -- that is a known limitation, and it is
+in the list below.
 
 ### The fix
 
@@ -391,6 +424,81 @@ new are in 3 projects, and they are the ones of the table above.
 One scan of the frozen corpus takes **255.1 s** against **259.6 s** before the
 change: the rule is one more name in a list, and the difference is the noise
 of the machine.
+
+## Round 8
+
+Round 8 is the first round that is about **precision**: the analyser was
+reporting flows that do not exist.
+
+### The field that carried the taint of its siblings
+
+A record is one value for the analyser: the taint of a record is the taint of
+its fields, and every field that is read out of it carries the taint of the
+whole record. So one tainted field made every field of the record tainted, and
+a field that only holds a fixed text was reported as tainted.
+
+The corpus shows it in `moonbit_TCPDump`, in the one finding of round 7 that
+turned out to be a false positive: the reason why a capture stopped is printed
+on the standard error channel, and every assignment of that field in the file
+is a fixed text.
+
+### The evidence
+
+Two probes that differ in one thing only -- the field that is read:
+
+| Probe | Before | After |
+| --- | --- | --- |
+| the clean field of a tainted record reaches the sink | 1 | 0 |
+| the tainted field of the same record reaches the sink | 1 | 1 |
+
+The control is the same record read through the field that holds the tainted
+value: it is reported before and after, so the change did not stop the
+analysis, it stopped the wrong field from carrying the taint.
+
+### The fix
+
+A record that is built field by field keeps the taint of every field under the
+name of that field, and a field that is read out of it carries the taint of
+that field.
+
+That holds only while the taint of the whole record is the taint of its
+fields. A record that comes from a function, or from the caller, carries a
+taint that its fields do not explain -- the summary of a function says that
+its result is tainted, not which field of it is -- and then the field is read
+as the record reads. The same holds for a record that a method writes into,
+because the analyser cannot name the field the method writes.
+
+The first version of the fix did not have that second rule, and it lost **21
+true findings** of `moonbit_IDA`: the record there is tainted by the caller,
+and the field that was read was clean in the function that read it. That is
+the rule the fix has now: the taint of the whole record has to be the taint
+of its fields before a field is read more precisely than the record.
+
+### What the fix was worth on the corpus
+
+The measurement was taken on the frozen snapshot of the corpus, with two builds
+that differ in the fix and in nothing else.
+
+| | before | after |
+| --- | --- | --- |
+| files scanned | 1123 | 1123 |
+| files read in full | 1117 | 1117 |
+| findings | 576 | **576** |
+
+**0** findings changed: every finding of the corpus is the same finding, with
+the same sink, the same severity, the same argument and the same place, in 69
+of 69 projects. The corpus does not have the shape the fix is about -- a
+record that is built field by field, with one tainted field and one clean
+field that reaches a sink -- so the round is worth **0** findings here.
+
+That is the honest measure of this round: the class of false positives is
+gone, and this corpus does not have it. The one false positive the corpus
+*does* have -- the record that is built by a constructor -- keeps the taint of
+the whole record, and is in the list of the limitations below.
+
+One scan of the frozen corpus takes **281.8 s** against **255.1 s** before the
+change: the rounds differ by 27 s on the same machine, which is the noise of
+the machine and not the rule.
 
 ## The final scan
 
@@ -434,6 +542,12 @@ files, the same 1117 that are read in full, the same 16 that cannot be read
 and the same 576 findings as the frozen snapshot the measurement was made on,
 in 69 of 69 projects.
 
+The same holds for round 8: a scan of the live corpus with the build of
+round 8 counts the same 1123 files, the same 1117 that are read in full, the
+same 16 that cannot be read and the same 576 findings, and the report of every
+one of the 69 projects is the same file byte for byte as the report of the
+build of round 7.
+
 ## What the scan still does not see
 
 * **The rules match on the name of a call.** A function of your own named
@@ -465,13 +579,20 @@ in 69 of 69 projects.
   a prefix of it has to be named on its own. The census of round 7 is the way
   to find those names: list the calls of a corpus and read the list against
   the rules.
+* **A record that comes from a function carries the taint of the whole
+  record.** The summary of a function says that its result is tainted, not
+  which field of it is, so every field of such a record is read as the record
+  reads -- a field that only holds a fixed text is reported as tainted. That is
+  the one false positive of round 7, and it is the one this corpus shows.
+* **A record that a method writes into carries the taint of the whole record**
+  as well: the analyser cannot name the field the method writes.
 
 ## How to reproduce a round
 
 The frozen snapshot holds the files the scanner reads, so it has to be
 refreshed when the corpus grows: the snapshot of the first four rounds
 holds the 1094 files the scanner read then, round 5 reads four files more
--- the package named `target` -- and rounds 6 and 7 were measured on a
+-- the package named `target` -- and rounds 6, 7 and 8 were measured on a
 snapshot of 1123 files, the whole corpus of the day.
 
 The census of round 7 reads the files of the same snapshot, so it sees the

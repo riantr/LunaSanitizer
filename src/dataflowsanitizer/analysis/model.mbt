@@ -131,6 +131,13 @@ pub fn Env::set(env : Env, name : String, taint : TaintInfo) -> Unit {
 }
 
 ///|
+/// | Whether the environment knows a name. A name that is known can hold no
+/// | taint at all, which is a different thing from a name that is unknown.
+pub fn Env::has(env : Env, name : String) -> Bool {
+  env.vars.contains(name)
+}
+
+///|
 /// | An independent copy of the environment.
 pub fn Env::copy(env : Env) -> Env {
   { vars: env.vars.copy(), closures: env.closures.copy(), }

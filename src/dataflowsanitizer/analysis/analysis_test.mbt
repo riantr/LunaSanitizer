@@ -566,6 +566,47 @@ test "a tainted value printed to the standard error channel is reported" {
 }
 
 ///|
+/// | A record is built field by field, so a field that holds a fixed text does
+/// | not carry the taint of a sibling field.
+test "a clean field of a tainted record does not reach the sink" {
+  let findings = findings_of(
+    "fn main { let arg = args()[0]\n let rec = { tainted : arg, clean : \"safe\" }\n println(rec.clean) }",
+  )
+  assert_eq(findings.length(), 0)
+}
+
+///|
+/// | The field that holds the tainted value still carries it.
+test "a tainted field of a record reaches the sink" {
+  let findings = findings_of(
+    "fn main { let arg = args()[0]\n let rec = { tainted : arg, clean : \"safe\" }\n println(rec.tainted) }",
+  )
+  assert_eq(findings.length(), 1)
+  assert_eq(findings[0].taints[0].label, "cli")
+}
+
+///|
+/// | A field that is written holds the value from now on.
+test "a field that is written carries the value that is written into it" {
+  let findings = findings_of(
+    "fn main { let arg = args()[0]\n let rec = { tainted : \"safe\", clean : \"safe\" }\n rec.tainted = arg\n println(rec.tainted) }",
+  )
+  assert_eq(findings.length(), 1)
+  assert_eq(findings[0].taints[0].label, "cli")
+}
+
+///|
+/// | A method that writes into a record writes a field the analyser cannot
+/// | name, so the record keeps the taint of the whole record.
+test "a record that a method writes into is read as the whole record" {
+  let findings = findings_of(
+    "fn main { let arg = args()[0]\n let rec = { tainted : arg, clean : \"safe\" }\n rec.push(arg)\n println(rec.clean) }",
+  )
+  assert_eq(findings.length(), 1)
+  assert_eq(findings[0].taints[0].label, "cli")
+}
+
+///|
 /// | A method that the policy names as a mutator taints its receiver.
 test "a mutator that the policy names taints the receiver" {
   let policy = @taint.Policy::empty()

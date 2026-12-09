@@ -68,11 +68,17 @@ pub(all) struct Ctx {
   mut breaks : Array[(String, @taint.TaintInfo)]
   mut raises : Array[@taint.TaintInfo]
 }
+pub fn Ctx::add_explained_taint(Self, @syntax.Expr, @taint.TaintInfo) -> Unit
 pub fn Ctx::bind_pattern(Self, @syntax.Pattern, @taint.TaintInfo) -> Unit
 pub fn Ctx::eval(Self, @syntax.Expr) -> @taint.TaintInfo
+pub fn Ctx::field_read_taint(Self, @syntax.Expr, String, @taint.TaintInfo) -> @taint.TaintInfo
 pub fn Ctx::field_taint(Self, @syntax.Expr, String) -> @taint.TaintInfo
 pub fn Ctx::lookup_var(Self, @syntax.Var) -> @taint.TaintInfo
+pub fn Ctx::mark_record_wide_of(Self, String) -> Unit
 pub fn Ctx::record_field_taint(Self, @syntax.Expr, @taint.TaintInfo) -> Unit
+pub fn Ctx::set_explained_taint_of(Self, String, @taint.TaintInfo) -> Unit
+pub fn Ctx::set_field_taint(Self, @syntax.Expr, String, @taint.TaintInfo) -> Unit
+pub fn Ctx::set_field_taint_of(Self, String, String, @taint.TaintInfo) -> Unit
 pub fn Ctx::taint_receiver(Self, @syntax.Expr, @taint.TaintInfo) -> Unit
 
 pub(all) struct Env {
@@ -81,6 +87,7 @@ pub(all) struct Env {
 }
 pub fn Env::copy(Self) -> Self
 pub fn Env::get(Self, String) -> @taint.TaintInfo
+pub fn Env::has(Self, String) -> Bool
 pub fn Env::merge(Self, Self) -> Self
 pub fn Env::new() -> Self
 pub fn Env::set(Self, String, @taint.TaintInfo) -> Unit

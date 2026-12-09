@@ -600,8 +600,26 @@ pub fn Ctx::eval(ctx : Ctx, e : Expr) -> TaintInfo {
       ctx.eval(body)
     }
     Let(pattern~, expr~, body~, loc~) => {
-      let taint = ctx.eval(expr)
-      let mut bound = taint.with_step(loc)
+      let mut bound = match (pattern, expr) {
+        // A record is built field by field, so the taint of every field is
+        // kept under the name of that field: a field that holds a fixed text
+        // does not carry the taint of a sibling field.
+        (Pattern::Var(binder), Record(type_name=_, fields~, trailing=_, loc=_)) => {
+          let mut result = TaintInfo::empty()
+          for field in fields {
+            let field_taint = ctx.eval(field.expr)
+            result = TaintInfo::union(result, field_taint)
+            ctx.set_field_taint_of(
+              binder.name,
+              field.label.name,
+              field_taint.with_step(loc),
+            )
+          }
+          ctx.set_explained_taint_of(binder.name, result)
+          result.with_step(loc)
+        }
+        _ => ctx.eval(expr).with_step(loc)
+      }
       match (pattern, expr) {
         // A closure is remembered under the name it is bound to, so that a
         // call to it can be analysed with the taint of the arguments it
@@ -655,16 +673,24 @@ pub fn Ctx::eval(ctx : Ctx, e : Expr) -> TaintInfo {
       let record_taint = ctx.eval(record)
       match accessor {
         Accessor::Label(label) =>
-          TaintInfo::union(record_taint, ctx.field_taint(record, label.name))
+          ctx.field_read_taint(record, label.name, record_taint)
         _ => record_taint
       }
     }
     Method(type_name=_, method_name=_, loc=_) => TaintInfo::empty()
     As(expr~, trait_=_, loc=_) => ctx.eval(expr)
-    Mutate(record~, accessor=_, field~, augmented_by=_, loc=_) => {
+    Mutate(record~, accessor~, field~, augmented_by=_, loc~) => {
       let record_taint = ctx.eval(record)
       let field_taint = ctx.eval(field)
       ctx.record_field_taint(record, field_taint)
+      // The field that is written holds the value from now on.
+      match accessor {
+        Accessor::Label(label) => {
+          ctx.set_field_taint(record, label.name, field_taint.with_step(loc))
+          ctx.add_explained_taint(record, field_taint)
+        }
+        _ => ()
+      }
       TaintInfo::union(record_taint, field_taint)
     }
     Match(expr~, cases~, match_loc=_, loc=_) => ctx.eval_match(expr, cases)
@@ -693,8 +719,26 @@ pub fn Ctx::eval(ctx : Ctx, e : Expr) -> TaintInfo {
       ctx.env = merged
       result
     }
-    LetMut(binder~, ty=_, expr~, body~, loc=_) => {
-      let taint = ctx.eval(expr)
+    LetMut(binder~, ty=_, expr~, body~, loc~) => {
+      let taint = match expr {
+        // A record is built field by field, so the taint of every field is
+        // kept under the name of that field.
+        Record(type_name=_, fields~, trailing=_, loc=_) => {
+          let mut result = TaintInfo::empty()
+          for field in fields {
+            let field_taint = ctx.eval(field.expr)
+            result = TaintInfo::union(result, field_taint)
+            ctx.set_field_taint_of(
+              binder.name,
+              field.label.name,
+              field_taint.with_step(loc),
+            )
+          }
+          ctx.set_explained_taint_of(binder.name, result)
+          result
+        }
+        _ => ctx.eval(expr)
+      }
       Env::set(ctx.env, binder.name, taint)
       ctx.eval(body)
     }
@@ -708,6 +752,9 @@ pub fn Ctx::eval(ctx : Ctx, e : Expr) -> TaintInfo {
         None => taint
       }
       Env::set(ctx.env, name, new_taint.with_step(loc))
+      // The variable holds something else now, so the taint that was recorded
+      // for its fields is not the taint of its fields.
+      ctx.mark_record_wide_of(name)
       new_taint
     }
     Hole(loc=_, kind=_) => TaintInfo::empty()
@@ -1044,6 +1091,141 @@ pub fn Ctx::field_taint(ctx : Ctx, record : Expr, field : String) -> TaintInfo {
 }
 
 ///|
+/// | The key under which a record is marked as carrying a taint that its
+/// | fields do not explain.
+fn record_wide_key(record : Expr) -> String? {
+  match record {
+    Ident(id~, loc=_) => Some("\{var_name(id)}.*")
+    _ => None
+  }
+}
+
+///|
+/// | The key under which the taint of the fields of a record is kept as a
+/// | whole: the taint that the fields of the record explain.
+fn explained_key(record : Expr) -> String? {
+  match record {
+    Ident(id~, loc=_) => Some("\{var_name(id)}.#")
+    _ => None
+  }
+}
+
+///|
+/// | Whether the taint of a record is explained by the taint of its fields.
+fn taint_explained_by(record_taint : TaintInfo, explained : TaintInfo) -> Bool {
+  for label in record_taint.labels() {
+    if !explained.has_label(label) {
+      return false
+    }
+  }
+  true
+}
+
+///|
+/// | Records the taint of one field of a record, under the name of that field.
+pub fn Ctx::set_field_taint(
+  ctx : Ctx,
+  record : Expr,
+  field : String,
+  taint : TaintInfo,
+) -> Unit {
+  match field_key(record, field) {
+    Some(key) => Env::set(ctx.env, key, taint)
+    None => ()
+  }
+}
+
+///|
+/// | Records the taint of one field of a record, under the name of the
+/// | variable that holds the record.
+pub fn Ctx::set_field_taint_of(
+  ctx : Ctx,
+  name : String,
+  field : String,
+  taint : TaintInfo,
+) -> Unit {
+  Env::set(ctx.env, "\{name}.\{field}", taint)
+}
+
+///|
+/// | Records the taint that the fields of the record that a variable holds
+/// | explain.
+pub fn Ctx::set_explained_taint_of(
+  ctx : Ctx,
+  name : String,
+  taint : TaintInfo,
+) -> Unit {
+  Env::set(ctx.env, "\{name}.#", taint)
+}
+
+///|
+/// | Adds the taint of a field to the taint that the fields of a record
+/// | explain.
+pub fn Ctx::add_explained_taint(
+  ctx : Ctx,
+  record : Expr,
+  taint : TaintInfo,
+) -> Unit {
+  match explained_key(record) {
+    Some(key) => {
+      let existing = Env::get(ctx.env, key)
+      Env::set(ctx.env, key, TaintInfo::union(existing, taint))
+    }
+    None => ()
+  }
+}
+
+///|
+/// | Marks a record as carrying a taint that its fields do not explain, so
+/// | that every field of it is read as the record reads. A method that writes
+/// | into a record does that: the analyser cannot name the field it writes.
+pub fn Ctx::mark_record_wide_of(ctx : Ctx, name : String) -> Unit {
+  Env::set(ctx.env, "\{name}.*", TaintInfo::empty())
+}
+
+///|
+/// | The taint of a field that is read out of a record.
+pub fn Ctx::field_read_taint(
+  ctx : Ctx,
+  record : Expr,
+  field : String,
+  record_taint : TaintInfo,
+) -> TaintInfo {
+  let conservative = TaintInfo::union(
+    record_taint,
+    ctx.field_taint(record, field),
+  )
+  match field_key(record, field) {
+    Some(key) => {
+      // A record that was changed in a way the analyser cannot follow keeps
+      // the taint of the whole record, and so does a field of it.
+      match record_wide_key(record) {
+        Some(wide) => if Env::has(ctx.env, wide) { return conservative }
+        None => ()
+      }
+      // The field of a record that was built field by field carries the taint
+      // of that field, and not the taint of its siblings. That holds only
+      // while the taint of the whole record is the taint of its fields: a
+      // record that came from a function, or from the caller, carries a taint
+      // that its fields do not explain, and then the field is read as the
+      // record reads.
+      match explained_key(record) {
+        Some(explained) =>
+          if Env::has(ctx.env, explained) && Env::has(ctx.env, key) {
+            let fields_taint = Env::get(ctx.env, explained)
+            if taint_explained_by(record_taint, fields_taint) {
+              return ctx.field_taint(record, field)
+            }
+          }
+        None => ()
+      }
+      conservative
+    }
+    None => conservative
+  }
+}
+
+///|
 /// | Records the taint of a value that a method stored in its receiver. The
 /// | receiver holds the value, so everything that is read out of it later
 /// | carries the taint of that value.
@@ -1057,6 +1239,10 @@ pub fn Ctx::taint_receiver(
       let name = var_name(id)
       let existing = Env::get(ctx.env, name)
       Env::set(ctx.env, name, TaintInfo::union(existing, taint))
+      // The method writes into the record, and the analyser cannot name the
+      // field it writes, so the fields of the record are read as the record
+      // reads.
+      ctx.mark_record_wide_of(name)
     }
     Field(record~, accessor~, loc=_) =>
       match accessor {

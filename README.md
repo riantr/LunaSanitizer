@@ -146,6 +146,13 @@ A glob in a rule matches from the start of a name, so `print*` matches
 covers has to be named on its own; the rules of this module name `eprintln`
 as well, next to `print*`.
 
+A record that is built field by field keeps the taint of every field under the
+name of that field, so a field that holds a fixed text does not carry the taint
+of a sibling field. A record that comes from a function carries the taint of the
+whole record -- the summary of a function says that its result is tainted, not
+which field of it is -- and so does a record that a method writes into, because
+the analyser cannot name the field the method writes.
+
 ## Corpus analysis
 
 The rules of the taint analysis were built by scanning a corpus of 69
