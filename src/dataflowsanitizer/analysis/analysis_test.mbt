@@ -629,3 +629,224 @@ test "a mutator that the policy names taints the receiver" {
   assert_eq(findings.length(), 1)
   assert_eq(findings[0].taints[0].label, "stdin")
 }
+
+///|
+/// | A method that is written at the top level takes its receiver as its
+/// | first parameter, so the argument of the call is the second parameter of
+/// | the method and not its receiver.
+test "the receiver of a top level method is its first parameter" {
+  let findings = findings_of(
+    "struct S {\n  v : String\n}\n" +
+    "fn S::get(self : S, suffix : String) -> String {\n  self.v\n}\n" +
+    "fn main {\n  let arg = args()[0]\n  let s = S::{ v: \"fixed\" }\n" +
+    "  let x = s.get(arg)\n  eprintln(x)\n}",
+  )
+  // The method returns the field `v` of its receiver, and that field holds a
+  // fixed text: the taint of the argument does not reach the sink.
+  assert_eq(findings.length(), 0)
+}
+
+///|
+/// | The argument of a top level method is the second parameter of the
+/// | method, so the taint of the argument reaches the value it returns.
+test "the argument of a top level method follows its receiver" {
+  let findings = findings_of(
+    "struct S {\n  v : String\n}\n" +
+    "fn S::get(self : S, suffix : String) -> String {\n  suffix\n}\n" +
+    "fn main {\n  let arg = args()[0]\n  let s = S::{ v: \"fixed\" }\n" +
+    "  let x = s.get(arg)\n  eprintln(x)\n}",
+  )
+  assert_eq(findings.length(), 1)
+  assert_eq(findings[0].taints[0].label, "cli")
+}
+
+///|
+/// | A field that is read out of a record inside an interpolation is read
+/// | field by field, and not as the whole record.
+test "a field read in an interpolation is read field by field" {
+  let findings = findings_of(
+    "struct S {\n  v : String\n  w : String\n}\n" +
+    "fn main {\n  let arg = args()[0]\n  let s = S::{ v: \"fixed\", w: arg }\n" +
+    "  eprintln(\"value=\\{s.v}\")\n}",
+  )
+  assert_eq(findings.length(), 0)
+}
+
+///|
+/// | A call inside an interpolation is a call: the analyser evaluates it like
+/// | any other call and not as a path into a record.
+test "a call in an interpolation is evaluated like any other call" {
+  let findings = findings_of(
+    "fn fmt(s : String) -> String {\n  s\n}\n" +
+    "fn main {\n  let arg = args()[0]\n  eprintln(\"value=\\{fmt(arg)}\")\n}",
+  )
+  assert_eq(findings.length(), 1)
+  assert_eq(findings[0].sink, "eprintln")
+  assert_eq(findings[0].taints[0].label, "cli")
+}
+
+///|
+/// | A method that is called inside an interpolation returns the field it
+/// | returns, and not the record it is called on.
+test "a method in an interpolation returns the field it returns" {
+  let findings = findings_of(
+    "struct S {\n  v : String\n  w : String\n}\n" +
+    "fn S::get(self : S) -> String {\n  self.v\n}\n" +
+    "fn main {\n  let arg = args()[0]\n  let s = S::{ v: \"fixed\", w: arg }\n" +
+    "  eprintln(\"value=\\{s.get()}\")\n}",
+  )
+  assert_eq(findings.length(), 0)
+}
+
+///|
+/// | A method that is called inside an interpolation and that returns a
+/// | tainted field reaches the sink.
+test "a tainted field returned by a method in an interpolation is reported" {
+  let findings = findings_of(
+    "struct S {\n  tainted : String\n  clean : String\n}\n" +
+    "fn S::tainted_field(self : S) -> String {\n  self.tainted\n}\n" +
+    "fn main {\n  let arg = args()[0]\n  let s = S::{ tainted: arg, clean: \"safe\" }\n" +
+    "  eprintln(\"value=\\{s.tainted_field()}\")\n}",
+  )
+  assert_eq(findings.length(), 1)
+  assert_eq(findings[0].taints[0].label, "cli")
+}
+
+///|
+/// | A function that calls itself has no summary that stays the same: the
+/// | path of the field the summary names grows in every round of the summary
+/// | computation. The analysis has to settle.
+
+///|
+/// | The receiver of a method is the first parameter of the method, so the
+/// | taint of the receiver reaches the body of the method.
+test "the taint of the receiver reaches the body of the method" {
+  let findings = findings_of(
+    "struct S {\n  v : String\n}\n" +
+    "fn S::show(self : S) -> Unit {\n  eprintln(self.v)\n}\n" +
+    "fn main {\n  let arg = args()[0]\n  let s = S::{ v: arg }\n  s.show()\n}",
+  )
+  assert_eq(findings.length(), 1)
+  assert_eq(findings[0].taints[0].label, "cli")
+}
+
+///|
+/// | A call whose name is shared by several functions of the package can mean
+/// | any of them, so the taint of its arguments reaches every one of them.
+test "the taint of an ambiguous call reaches every function of the name" {
+  let findings = findings_of(
+    "struct A {\n  v : String\n}\n" +
+    "struct B {\n  v : String\n}\n" +
+    "fn A::make(s : String) -> A {\n  { v: \"clean\" }\n}\n" +
+    "fn B::make(s : String) -> B {\n  eprintln(s)\n  { v: s }\n}\n" +
+    "fn main {\n  let arg = args()[0]\n  let a = make(arg)\n  eprintln(a.v)\n}",
+  )
+  assert_eq(findings.length(), 1)
+  assert_eq(findings[0].taints[0].label, "cli")
+}
+
+///|
+/// | A function that calls itself has no summary that stays the same: the
+/// | path of the field the summary names grows in every round of the summary
+/// | computation. The analysis has to settle.
+test "a function that calls itself does not grow without end" {
+  let findings = findings_of(
+    "struct S {\n  v : String\n}\n" +
+    "fn S::describe(self : S) -> String {\n  let item = self.v\n  item.describe(item)\n}\n" +
+    "fn main {\n  let arg = args()[0]\n  let s = S::{ v: arg }\n" +
+    "  eprintln(s.describe())\n}",
+  )
+  assert_eq(findings.length(), 1)
+}
+
+///|
+/// | The path of the field that a summary names is followed a few levels deep
+/// | and no further: a call that is made on a field of the receiver would
+/// | otherwise make that path grow in every round.
+test "the path of a summary does not grow without end" {
+  let findings = findings_of(
+    "struct S {\n  v : String\n}\n" +
+    "fn S::first(self : S) -> String {\n  let item = self.v\n  item.second()\n}\n" +
+    "fn S::second(self : S) -> String {\n  let item = self.v\n  item.first()\n}\n" +
+    "fn main {\n  let arg = args()[0]\n  let s = S::{ v: arg }\n" +
+    "  eprintln(s.first())\n}",
+  )
+  assert_eq(findings.length(), 1)
+}
+
+///|
+/// | A method that is written at the top level is called in two ways, and the
+/// | two ways are read the same way: `receiver.method()` and
+/// | `Type::method(receiver)` both return the field of the receiver.
+test "a method called with its receiver written out returns the field of it" {
+  let findings = findings_of(
+    "struct S {\n  v : String\n}\n" +
+    "fn S::get(self : S) -> String {\n  self.v\n}\n" +
+    "fn main {\n  let arg = args()[0]\n  let s = S::{ v: arg }\n" +
+    "  eprintln(S::get(s))\n}",
+  )
+  assert_eq(findings.length(), 1)
+  assert_eq(findings[0].taints[0].label, "cli")
+}
+
+///|
+/// | Two functions of one package can have the same name and belong to
+/// | different types. Each of them keeps its own summary: the summary of
+/// | one function is not the summary of the other.
+test "two functions with the same name keep their own summary" {
+  let findings = findings_of(
+    "struct A {\n  v : String\n}\n" +
+    "struct B {\n  v : String\n}\n" +
+    "fn A::make(s : String) -> A {\n  { v: s }\n}\n" +
+    "fn B::make() -> B {\n  { v: \"clean\" }\n}\n" +
+    "fn main {\n  let arg = args()[0]\n  let a = A::make(arg)\n  eprintln(a.v)\n}",
+  )
+  // The taint of the argument reaches the field of the record that
+  // `A::make` builds.
+  assert_eq(findings.length(), 1)
+  assert_eq(findings[0].taints[0].label, "cli")
+}
+
+///|
+/// | The summary of a function is not the summary of another function with
+/// | the same name, so a record that holds a fixed text stays clean.
+test "a function with the same name as another one keeps its own summary" {
+  let findings = findings_of(
+    "struct A {\n  v : String\n}\n" +
+    "struct B {\n  v : String\n}\n" +
+    "fn A::make() -> A {\n  { v: \"clean\" }\n}\n" +
+    "fn B::make(s : String) -> B {\n  { v: s }\n}\n" +
+    "fn main {\n  let a = A::make()\n  eprintln(a.v)\n}",
+  )
+  assert_eq(findings.length(), 0)
+}
+
+///|
+/// | The receiver of a method is the parameter it is written as, and the
+/// | arguments of the call follow it. The taint of an argument reaches the
+/// | value the method returns.
+test "the arguments of a method of a trait follow its receiver" {
+  let findings = findings_of(
+    "trait Pick {\n  pick(Self, suffix : String) -> String\n}\n" +
+    "struct S {\n  v : String\n}\n" +
+    "impl Pick for S with pick(self : S, suffix : String) -> String {\n  suffix\n}\n" +
+    "fn main {\n  let arg = args()[0]\n  let s = S::{ v: \"fixed\" }\n" +
+    "  let x = s.pick(arg)\n  eprintln(x)\n}",
+  )
+  assert_eq(findings.length(), 1)
+  assert_eq(findings[0].taints[0].label, "cli")
+}
+
+///|
+/// | A method of a trait that returns the field of its receiver returns
+/// | that field, and not the record it is called on.
+test "a method of a trait returns the field of its receiver" {
+  let findings = findings_of(
+    "trait Pick {\n  pick(Self, suffix : String) -> String\n}\n" +
+    "struct S {\n  v : String\n}\n" +
+    "impl Pick for S with pick(self : S, suffix : String) -> String {\n  self.v\n}\n" +
+    "fn main {\n  let arg = args()[0]\n  let s = S::{ v: \"fixed\" }\n" +
+    "  let x = s.pick(arg)\n  eprintln(x)\n}",
+  )
+  assert_eq(findings.length(), 0)
+}

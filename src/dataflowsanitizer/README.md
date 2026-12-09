@@ -145,6 +145,10 @@ an environment that maps variables to their taint:
 * string concatenation, interpolation, tuples, arrays, records, field access,
   pattern matching and `for`/`while` loops all propagate the taint of their
   operands,
+* the content of an interpolation is parsed and evaluated like any other
+  expression, so a call inside it is a call and not a name: the tool chain
+  keeps the text of an interpolation and not the expression it stands for, and
+  the text is parsed again,
 * branches are analysed separately and their environments are merged, so a
   value tainted in only one branch is still reported (the analysis is
   path-insensitive inside a function, and flow-sensitive in the order of the
@@ -260,8 +264,27 @@ carries the taint explicitly and is exact.
   can be switched off with `propagate_args_to_result`.
 * **The receiver of a method call is only checked when the sink does not
   restrict the arguments it cares about.**
-* **Object fields are tracked by name.** `x.field` is tainted when `x` is,
-  and a field assignment taints the enclosing variable.
+* **The fields of a record are tracked apart while the record is built field
+  by field, and a record that a known function returns keeps them apart as
+  well.** A record that comes from the caller carries the taint of the whole
+  record, and every field of it is read as the record reads.
+* **The taint of the receiver of a method crosses into the method.** The
+  receiver is the first parameter of the method and it carries the taint of
+  the whole record; a field of it is read as the record reads.
+* **A summary names one field of its owner.** The path of a field that a
+  summary names is not followed deeper than one level: a deeper path is read
+  as the record reads.
+* **A function that calls itself has no summary of the field it returns.** The
+  path of that field would grow in every round of the summary computation, so
+  the result of such a call is read as the receiver reads.
+* **The receiver of a method is the parameter that is written as `self`.** A
+  method that receives itself under another name is read as a function without
+  a receiver.
+* **Two functions of one package with the same name are told apart by their
+  type.** The summary of a function is the summary of that function and of no
+  other one, and a call that names a function without its type can mean every
+  function of that name in the package: the taint of its arguments reaches
+  every one of them.
 * **No type inference.** The analysis is purely syntactic: it does not know
   that a value is a `String`, only that it is tainted.
 * **Dynamic taint tracking is content based** and therefore best effort, as

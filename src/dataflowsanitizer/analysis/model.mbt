@@ -1,17 +1,61 @@
 ///|
+/// | The owner of a projection: whose field the returned value is.
+#derive(Eq, Compare)
+pub(all) enum ProjectionOwner {
+  /// | The receiver of the method.
+  Receiver
+  /// | The parameter with this index.
+  Param(Int32)
+}
+
+///|
+/// | A projection of a summary: the returned value is the field with the
+/// | given path of the receiver, or of a parameter.
+#derive(Eq, Compare)
+pub(all) struct Projection {
+  owner : ProjectionOwner
+  path : String
+}
+
+///|
+/// | The taint of one field of a record.
+#derive(Eq, Compare)
+pub(all) struct FieldTaint {
+  name : String
+  taint : TaintInfo
+}
+
+///|
 /// | A taint summary of a function: the parameters whose taint reaches the
-/// return value, plus the taint the return value carries whatever the
-/// arguments are.
+/// | return value, plus the taint the return value carries whatever the
+/// | arguments are.
+///
+/// | A summary that describes a record says more: the taint of every field of
+/// | that record, and the fields the returned value is a projection of. The
+/// | summary of a function that returns a record says that the taint of the
+/// | record is the taint of its fields, and the summary of a method that
+/// | returns one field of its receiver says that the returned value is that
+/// | field. Without that, a field that holds a fixed text carries the taint
+/// | of the whole record.
 #derive(Eq, Compare)
 pub(all) struct Summary {
   taint_params : Array[Int32]
   return_taint : TaintInfo
+  /// | The taint of every field of the returned record.
+  field_taints : Array[FieldTaint]
+  /// | The fields the returned value is a projection of.
+  projections : Array[Projection]
 }
 
 ///|
 /// | An empty summary.
 pub fn Summary::empty() -> Summary {
-  { taint_params: [], return_taint: TaintInfo::empty(), }
+  {
+    taint_params: [],
+    return_taint: TaintInfo::empty(),
+    field_taints: [],
+    projections: [],
+  }
 }
 
 ///|
@@ -29,6 +73,12 @@ pub(all) struct FunctionInfo {
   body : Expr
   /// | Where the function is declared.
   loc : Location
+  /// | The type of the receiver, when the function is a method.
+  self_ty : String?
+  /// | The name of the function with the name of its package: the functions
+  /// | of one package that have the same name are the ones a call that
+  /// | names a function without its type can mean.
+  short_key : String
 }
 
 ///|

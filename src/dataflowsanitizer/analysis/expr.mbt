@@ -7,6 +7,9 @@ pub(all) struct Ctx {
   mut return_taint : TaintInfo
   mut injections : Array[Injection]
   mut current : String
+  /// | The key of the function that is analysed, to tell a call to it from a
+  /// | call to another function of the same name.
+  current_key : String
   closure_depth : Int32
   in_progress : Array[String]
   /// | The taints that left a loop through `break`, each with the name of
@@ -14,6 +17,12 @@ pub(all) struct Ctx {
   mut breaks : Array[(String, TaintInfo)]
   /// | The taints of the values that were raised and are not handled yet.
   mut raises : Array[TaintInfo]
+  /// | The taint of every field of the record that the function returns.
+  mut return_fields : Array[FieldTaint]
+  /// | The taint of every field of the record that the last call returned.
+  mut call_fields : Array[FieldTaint]
+  /// | The taint of every field of the last record that was built.
+  mut last_record_fields : Array[FieldTaint]
 }
 
 ///|
@@ -28,6 +37,91 @@ pub(all) struct Injection {
 /// | The prefix used by the symbolic labels the summary computation relies
 /// on.
 pub const SYMBOLIC_PREFIX : String = "@@param:"
+
+///|
+/// | The prefix used by the symbolic labels that name the receiver of a
+/// | method.
+pub const SYMBOLIC_SELF_PREFIX : String = "@@self"
+
+///|
+/// | The deepest path of fields that a summary names. A path that is deeper
+/// | is not named: the value is read as the record reads.
+/// |
+/// | A summary names one field of its owner, and that is what keeps the
+/// | summary of a function that calls itself from growing without end: every
+/// | round of the summary computation would add one segment to the path, and
+/// | the taint of a value that carries many paths is many marks to merge.
+pub const MAX_PROJECTION_DEPTH : Int32 = 1
+
+///|
+/// | The symbolic label of a value that a summary describes: the owner it
+/// | belongs to and the path of the field that is read out of it.
+pub fn symbolic_label(owner : ProjectionOwner, path : String) -> String {
+  let head = match owner {
+    ProjectionOwner::Receiver => SYMBOLIC_SELF_PREFIX
+    ProjectionOwner::Param(i) => "\{SYMBOLIC_PREFIX}\{i}"
+  }
+  if path == "" {
+    head
+  } else {
+    "\{head}.\{path}"
+  }
+}
+
+///|
+/// | The owner a symbolic label names.
+fn symbolic_owner(text : String) -> ProjectionOwner? {
+  if text == "self" {
+    return Some(ProjectionOwner::Receiver)
+  }
+  let mut value = 0
+  let mut digits = 0
+  for c in text.iter() {
+    if c >= '0' && c <= '9' {
+      value = value * 10 + (c.to_int() - '0'.to_int())
+      digits = digits + 1
+    } else {
+      return None
+    }
+  }
+  if digits == 0 {
+    None
+  } else {
+    Some(ProjectionOwner::Param(value))
+  }
+}
+
+///|
+/// | Reads a symbolic label: the owner it names and the path of the field
+/// | that is read out of it.
+pub fn parse_symbolic(label : String) -> (ProjectionOwner, String)? {
+  if label.has_prefix(SYMBOLIC_PREFIX) {
+    let rest = label[SYMBOLIC_PREFIX.length():].to_owned()
+    match rest.find(".") {
+      Some(i) =>
+        match symbolic_owner(rest[:i].to_owned()) {
+          Some(owner) => Some((owner, rest[i + 1:].to_owned()))
+          None => None
+        }
+      None =>
+        match symbolic_owner(rest) {
+          Some(owner) => Some((owner, ""))
+          None => None
+        }
+    }
+  } else if label.has_prefix(SYMBOLIC_SELF_PREFIX) {
+    let rest = label[SYMBOLIC_SELF_PREFIX.length():].to_owned()
+    if rest == "" {
+      Some((ProjectionOwner::Receiver, ""))
+    } else if rest.has_prefix(".") {
+      Some((ProjectionOwner::Receiver, rest[1:].to_owned()))
+    } else {
+      None
+    }
+  } else {
+    None
+  }
+}
 
 ///|
 /// | The names a call site can be matched against, from the most specific to
@@ -114,10 +208,14 @@ fn Ctx::eval_closure(
     return_taint: TaintInfo::empty(),
     injections: [],
     current: ctx.current,
+    current_key: ctx.current_key,
     closure_depth: ctx.closure_depth + 1,
     in_progress: chain,
     breaks: [],
     raises: [],
+    return_fields: [],
+    call_fields: [],
+    last_record_fields: [],
   }
   let mut index = 0
   for param in func.parameters {
@@ -250,14 +348,15 @@ fn report_sink(
   for i in indices {
     if i >= 0 && i < arg_taints.length() {
       let taint = arg_taints[i]
-      if !taint.is_empty() {
+      let marks = concrete_marks(taint.marks)
+      if !marks.is_empty() {
         ctx.findings.push({
           sink: sink.pattern,
           sink_label: sink.label,
           severity: sink.severity,
           loc,
           argument: i,
-          taints: taint.marks.copy(),
+          taints: marks,
           steps: taint.steps.copy(),
           function: ctx.current,
         })
@@ -267,16 +366,19 @@ fn report_sink(
   match receiver {
     Some(taint) =>
       if !taint.is_empty() && sink.args.is_empty() {
-        ctx.findings.push({
-          sink: sink.pattern,
-          sink_label: sink.label,
-          severity: sink.severity,
-          loc,
-          argument: -1,
-          taints: taint.marks.copy(),
-          steps: taint.steps.copy(),
-          function: ctx.current,
-        })
+        let marks = concrete_marks(taint.marks)
+        if !marks.is_empty() {
+          ctx.findings.push({
+            sink: sink.pattern,
+            sink_label: sink.label,
+            severity: sink.severity,
+            loc,
+            argument: -1,
+            taints: marks,
+            steps: taint.steps.copy(),
+            function: ctx.current,
+          })
+        }
       }
     None => ()
   }
@@ -294,17 +396,46 @@ fn Ctx::eval_apply(
   let func_taint = ctx.eval(func)
   let arg_taints = taint_of_args(args, ctx)
   let candidates = callee_candidates(func)
-  let callee = ctx.analyzer.find_function(candidates)
-  // A tainted argument of a known function taints the matching parameter.
+  let callees = ctx.analyzer.find_callees(candidates)
+  let callee = match callees {
+    Some(list) => Some(list[0])
+    None => None
+  }
+  // A call that returns a record keeps the taint of every field of that
+  // record apart: the summary of the callee says which field carries which
+  // taint.
+  ctx.call_fields = []
   match callee {
-    Some(f) =>
-      for i in 0..<arg_taints.length() {
-        if !arg_taints[i].is_empty() {
-          ctx.injections.push({
-            callee: f.key,
-            index: i,
-            taint: arg_taints[i].with_step(loc),
+    Some(f) => {
+      let summary = ctx.analyzer.summary_of(f.key)
+      if !summary.field_taints.is_empty() {
+        let arg_exprs = argument_exprs(args)
+        let fields : Array[FieldTaint] = []
+        for ft in summary.field_taints {
+          fields.push({
+            name: ft.name,
+            taint: resolve_symbolic(ctx, ft.taint, arg_taints, arg_exprs),
           })
+        }
+        ctx.call_fields = fields
+      }
+    }
+    None => ()
+  }
+  // A tainted argument of a known function taints the matching parameter.
+  // A call whose name is shared by several functions of the package can mean
+  // any of them, so the taint of its arguments reaches every one of them.
+  match callees {
+    Some(list) =>
+      for f in list {
+        for i in 0..<arg_taints.length() {
+          if !arg_taints[i].is_empty() {
+            ctx.injections.push({
+              callee: f.key,
+              index: i,
+              taint: arg_taints[i].with_step(loc),
+            })
+          }
         }
       }
     None => ()
@@ -314,7 +445,36 @@ fn Ctx::eval_apply(
     Some(sink) => report_sink(ctx, sink, arg_taints, loc, None)
     None => ()
   }
-  let result = ctx.result_taint(candidates, callee, arg_taints, loc)
+  let mut result = ctx.result_taint(
+    candidates, callee, arg_taints, arg_taints, loc,
+  )
+  // A method that is called with its receiver written out -- `Type::method(r)`
+  // -- is a call whose first argument is the receiver, and the summary of the
+  // method says that its result is the field of that receiver. The taint of
+  // the field reaches the sink through the call and not through the receiver.
+  match callee {
+    Some(f) => {
+      let summary = ctx.analyzer.summary_of(f.key)
+      if f.key != ctx.current_key && !summary.projections.is_empty() {
+        let arg_exprs = argument_exprs(args)
+        if !arg_exprs.is_empty() {
+          for projection in summary.projections {
+            result = TaintInfo::union(
+              result,
+              ctx.resolve_projection(
+                projection,
+                arg_exprs[0],
+                arg_taints[0],
+                arg_taints,
+                arg_exprs,
+              ),
+            )
+          }
+        }
+      }
+    }
+    None => ()
+  }
   // A closure that is called by name is analysed with the taint of the
   // arguments it receives, so that a value that enters the closure through
   // one of its parameters reaches a sink inside it.
@@ -337,6 +497,7 @@ fn Ctx::result_taint(
   candidates : Array[Array[String]],
   callee : FunctionInfo?,
   arg_taints : Array[TaintInfo],
+  param_taints : Array[TaintInfo],
   loc : Location,
 ) -> TaintInfo {
   let mut result = TaintInfo::empty()
@@ -362,8 +523,8 @@ fn Ctx::result_taint(
             Some(f) => {
               let summary = ctx.analyzer.summary_of(f.key)
               for i in summary.taint_params {
-                if i >= 0 && i < arg_taints.length() {
-                  result = TaintInfo::union(result, arg_taints[i])
+                if i >= 0 && i < param_taints.length() {
+                  result = TaintInfo::union(result, param_taints[i])
                 }
               }
               result = TaintInfo::union(result, summary.return_taint)
@@ -393,16 +554,61 @@ fn Ctx::eval_dot_apply(
   let receiver_taint = ctx.eval(receiver)
   let arg_taints = taint_of_args(args, ctx)
   let candidates = dot_candidates(receiver, method_name.name)
-  let callee = ctx.analyzer.find_function(candidates)
-  match callee {
+  let callees = ctx.analyzer.find_callees(candidates)
+  let callee = match callees {
+    Some(list) => Some(list[0])
+    None => None
+  }
+  // The receiver of a method is its first parameter, so the taint of the
+  // receiver and the taint of the arguments are numbered the way the
+  // parameters of the callee are numbered. A function that has no receiver
+  // is numbered without one.
+  let has_receiver = match callee {
     Some(f) =>
-      for i in 0..<arg_taints.length() {
-        if !arg_taints[i].is_empty() {
+      match f.self_ty {
+        Some(_) => true
+        None => false
+      }
+    None => false
+  }
+  let param_taints : Array[TaintInfo] = []
+  if has_receiver {
+    param_taints.push(receiver_taint)
+  }
+  for taint in arg_taints {
+    param_taints.push(taint)
+  }
+  // The receiver of a method is its first parameter, so the taint of the
+  // receiver taints that parameter, and the arguments of the call are the
+  // parameters that follow it. A call whose name is shared by several
+  // functions of the package can mean any of them, so the taint reaches
+  // every one of them.
+  match callees {
+    Some(list) =>
+      for f in list {
+        let member_has_receiver = match f.self_ty {
+          Some(_) => true
+          None => false
+        }
+        if member_has_receiver && !receiver_taint.is_empty() {
           ctx.injections.push({
             callee: f.key,
-            index: i,
-            taint: arg_taints[i].with_step(loc),
+            index: 0,
+            taint: receiver_taint.with_step(loc),
           })
+        }
+        for i in 0..<arg_taints.length() {
+          if !arg_taints[i].is_empty() {
+            ctx.injections.push({
+              callee: f.key,
+              index: if member_has_receiver {
+                i + 1
+              } else {
+                i
+              },
+              taint: arg_taints[i].with_step(loc),
+            })
+          }
         }
       }
     None => ()
@@ -420,8 +626,46 @@ fn Ctx::eval_dot_apply(
       }
     }
   }
-  let result = ctx.result_taint(candidates, callee, arg_taints, loc)
-  TaintInfo::union(result, receiver_taint)
+  let mut result = ctx.result_taint(
+    candidates, callee, arg_taints, param_taints, loc,
+  )
+  // A method that returns one field of its receiver returns that field and
+  // not the receiver: the taint of the receiver reaches the sink through
+  // the field, not through the method call.
+  let mut with_receiver = true
+  match callee {
+    Some(f) => {
+      let summary = ctx.analyzer.summary_of(f.key)
+      // A function that calls itself has no summary that stays the same: the
+      // path of the field it names grows in every round of the summary
+      // computation, and the summary never settles. The result of such a
+      // call is read as the receiver reads.
+      if f.key != ctx.current_key && !summary.projections.is_empty() {
+        with_receiver = false
+        let arg_exprs = argument_exprs(args)
+        let param_exprs : Array[Expr] = []
+        if has_receiver {
+          param_exprs.push(receiver)
+        }
+        for expr in arg_exprs {
+          param_exprs.push(expr)
+        }
+        for projection in summary.projections {
+          result = TaintInfo::union(
+            result,
+            ctx.resolve_projection(
+              projection, receiver, receiver_taint, param_taints, param_exprs,
+            ),
+          )
+        }
+      }
+    }
+    None => ()
+  }
+  if with_receiver {
+    result = TaintInfo::union(result, receiver_taint)
+  }
+  result
 }
 
 ///|
@@ -605,18 +849,39 @@ pub fn Ctx::eval(ctx : Ctx, e : Expr) -> TaintInfo {
         // kept under the name of that field: a field that holds a fixed text
         // does not carry the taint of a sibling field.
         (Pattern::Var(binder), Record(type_name=_, fields~, trailing=_, loc=_)) => {
-          let mut result = TaintInfo::empty()
-          for field in fields {
-            let field_taint = ctx.eval(field.expr)
-            result = TaintInfo::union(result, field_taint)
+          let (result, per_field) = ctx.eval_record_fields(fields)
+          for ft in per_field {
             ctx.set_field_taint_of(
               binder.name,
-              field.label.name,
-              field_taint.with_step(loc),
+              ft.name,
+              ft.taint.with_step(loc),
             )
           }
           ctx.set_explained_taint_of(binder.name, result)
           result.with_step(loc)
+        }
+        // A call that returns a record keeps the taint of every field of it
+        // apart as well: the summary of the callee says which field of the
+        // record carries which taint.
+        (Pattern::Var(binder), Apply(func=_, args=_, loc=_)) => {
+          let taint = ctx.eval(expr).with_step(loc)
+          let fields = ctx.call_fields
+          ctx.call_fields = []
+          if fields.is_empty() {
+            taint
+          } else {
+            let mut explained = TaintInfo::empty()
+            for ft in fields {
+              ctx.set_field_taint_of(
+                binder.name,
+                ft.name,
+                ft.taint.with_step(loc),
+              )
+              explained = TaintInfo::union(explained, ft.taint)
+            }
+            ctx.set_explained_taint_of(binder.name, explained)
+            TaintInfo::union(taint, explained).with_step(loc)
+          }
         }
         _ => ctx.eval(expr).with_step(loc)
       }
@@ -656,10 +921,8 @@ pub fn Ctx::eval(ctx : Ctx, e : Expr) -> TaintInfo {
       result
     }
     Record(type_name=_, fields~, trailing=_, loc=_) => {
-      let mut result = TaintInfo::empty()
-      for field in fields {
-        result = TaintInfo::union(result, ctx.eval(field.expr))
-      }
+      let (result, per_field) = ctx.eval_record_fields(fields)
+      ctx.last_record_fields = per_field
       result
     }
     RecordUpdate(type_name=_, record~, fields~, loc=_) => {
@@ -724,18 +987,38 @@ pub fn Ctx::eval(ctx : Ctx, e : Expr) -> TaintInfo {
         // A record is built field by field, so the taint of every field is
         // kept under the name of that field.
         Record(type_name=_, fields~, trailing=_, loc=_) => {
-          let mut result = TaintInfo::empty()
-          for field in fields {
-            let field_taint = ctx.eval(field.expr)
-            result = TaintInfo::union(result, field_taint)
+          let (result, per_field) = ctx.eval_record_fields(fields)
+          for ft in per_field {
             ctx.set_field_taint_of(
               binder.name,
-              field.label.name,
-              field_taint.with_step(loc),
+              ft.name,
+              ft.taint.with_step(loc),
             )
           }
           ctx.set_explained_taint_of(binder.name, result)
           result
+        }
+        // A call that returns a record keeps the taint of every field of it
+        // apart as well.
+        Apply(func=_, args=_, loc=_) => {
+          let taint = ctx.eval(expr)
+          let fields = ctx.call_fields
+          ctx.call_fields = []
+          if fields.is_empty() {
+            taint
+          } else {
+            let mut explained = TaintInfo::empty()
+            for ft in fields {
+              ctx.set_field_taint_of(
+                binder.name,
+                ft.name,
+                ft.taint.with_step(loc),
+              )
+              explained = TaintInfo::union(explained, ft.taint)
+            }
+            ctx.set_explained_taint_of(binder.name, explained)
+            TaintInfo::union(taint, explained)
+          }
         }
         _ => ctx.eval(expr)
       }
@@ -760,7 +1043,18 @@ pub fn Ctx::eval(ctx : Ctx, e : Expr) -> TaintInfo {
     Hole(loc=_, kind=_) => TaintInfo::empty()
     Return(return_value~, loc=_) => {
       let taint = match return_value {
-        Some(value) => ctx.eval(value)
+        Some(value) =>
+          match value {
+            // A record that is returned keeps the taint of every field of
+            // it apart: the summary of the function says which field
+            // carries which taint.
+            Record(type_name=_, fields~, trailing=_, loc=_) => {
+              let (result, per_field) = ctx.eval_record_fields(fields)
+              ctx.merge_return_fields(per_field)
+              result
+            }
+            _ => ctx.eval(value)
+          }
         None => TaintInfo::empty()
       }
       ctx.return_taint = TaintInfo::union(ctx.return_taint, taint)
@@ -1015,17 +1309,52 @@ fn Ctx::eval_interp(ctx : Ctx, elems : @list.List[InterpElem]) -> TaintInfo {
       InterpElem::Expr(expr~, loc=_) =>
         result = TaintInfo::union(result, ctx.eval(expr))
       InterpElem::Source(source) =>
-        result = TaintInfo::union(result, ctx.lookup_source(source.source))
+        result = TaintInfo::union(
+          result,
+          ctx.lookup_source(source.source, source.loc),
+        )
     }
   }
   result
 }
 
 ///|
-/// | The taint of a variable referenced by an interpolated source.
-fn Ctx::lookup_source(ctx : Ctx, source : String) -> TaintInfo {
+/// | The taint of a value that is referenced by an interpolated source.
+/// | The source is an expression: the tool chain keeps its text and not the
+/// | expression it stands for, so the text is parsed again here and the
+/// | expression is evaluated like any other expression.
+fn Ctx::lookup_source(ctx : Ctx, source : String, loc : Location) -> TaintInfo {
+  match parse_interp_expr(source, loc) {
+    Some(expr) => {
+      // A call inside the interpolation may return a record, and the fields
+      // of that record belong to the call and not to the string around it, so
+      // they are not kept for the binding that follows.
+      let saved = ctx.call_fields
+      ctx.call_fields = []
+      let taint = ctx.eval(expr)
+      ctx.call_fields = saved
+      taint
+    }
+    None => ctx.lookup_path(source)
+  }
+}
+
+///|
+/// | The taint of a value that is named by a path into a record: every step
+/// | of the path reads one field of the value before it. It is the reading of
+/// | a text that cannot be parsed as an expression.
+fn Ctx::lookup_path(ctx : Ctx, source : String) -> TaintInfo {
   match source.find(".") {
-    Some(index) => Env::get(ctx.env, source[:index].to_owned())
+    Some(index) => {
+      let mut name = source[:index].to_owned()
+      let mut taint = Env::get(ctx.env, name)
+      for segment in source[index + 1:].split(".") {
+        let field = segment.to_owned()
+        taint = ctx.field_taint_by_key(name, field, taint)
+        name = "\{name}.\{field}"
+      }
+      taint
+    }
     None => Env::get(ctx.env, source)
   }
 }
@@ -1091,26 +1420,6 @@ pub fn Ctx::field_taint(ctx : Ctx, record : Expr, field : String) -> TaintInfo {
 }
 
 ///|
-/// | The key under which a record is marked as carrying a taint that its
-/// | fields do not explain.
-fn record_wide_key(record : Expr) -> String? {
-  match record {
-    Ident(id~, loc=_) => Some("\{var_name(id)}.*")
-    _ => None
-  }
-}
-
-///|
-/// | The key under which the taint of the fields of a record is kept as a
-/// | whole: the taint that the fields of the record explain.
-fn explained_key(record : Expr) -> String? {
-  match record {
-    Ident(id~, loc=_) => Some("\{var_name(id)}.#")
-    _ => None
-  }
-}
-
-///|
 /// | Whether the taint of a record is explained by the taint of its fields.
 fn taint_explained_by(record_taint : TaintInfo, explained : TaintInfo) -> Bool {
   for label in record_taint.labels() {
@@ -1145,6 +1454,16 @@ pub fn Ctx::set_field_taint_of(
   taint : TaintInfo,
 ) -> Unit {
   Env::set(ctx.env, "\{name}.\{field}", taint)
+}
+
+///|
+/// | The key under which the taint of the fields of a record is kept as a
+/// | whole: the taint that the fields of the record explain.
+fn explained_key(record : Expr) -> String? {
+  match record {
+    Ident(id~, loc=_) => Some("\{var_name(id)}.#")
+    _ => None
+  }
 }
 
 ///|
@@ -1191,38 +1510,52 @@ pub fn Ctx::field_read_taint(
   field : String,
   record_taint : TaintInfo,
 ) -> TaintInfo {
-  let conservative = TaintInfo::union(
-    record_taint,
-    ctx.field_taint(record, field),
-  )
-  match field_key(record, field) {
-    Some(key) => {
-      // A record that was changed in a way the analyser cannot follow keeps
-      // the taint of the whole record, and so does a field of it.
-      match record_wide_key(record) {
-        Some(wide) => if Env::has(ctx.env, wide) { return conservative }
-        None => ()
-      }
-      // The field of a record that was built field by field carries the taint
-      // of that field, and not the taint of its siblings. That holds only
-      // while the taint of the whole record is the taint of its fields: a
-      // record that came from a function, or from the caller, carries a taint
-      // that its fields do not explain, and then the field is read as the
-      // record reads.
-      match explained_key(record) {
-        Some(explained) =>
-          if Env::has(ctx.env, explained) && Env::has(ctx.env, key) {
-            let fields_taint = Env::get(ctx.env, explained)
-            if taint_explained_by(record_taint, fields_taint) {
-              return ctx.field_taint(record, field)
-            }
-          }
-        None => ()
-      }
-      conservative
-    }
-    None => conservative
+  match record {
+    Ident(id~, loc=_) =>
+      ctx.field_taint_by_key(var_name(id), field, record_taint)
+    _ => TaintInfo::union(record_taint, ctx.field_taint(record, field))
   }
+}
+
+///|
+/// | The taint of a field that is read out of a record, given the name of
+/// | the record and the name of the field.
+pub fn Ctx::field_taint_by_key(
+  ctx : Ctx,
+  record : String,
+  field : String,
+  record_taint : TaintInfo,
+) -> TaintInfo {
+  let key = "\{record}.\{field}"
+  let conservative = TaintInfo::union(record_taint, Env::get(ctx.env, key))
+  // A record that was changed in a way the analyser cannot follow keeps
+  // the taint of the whole record, and so does a field of it.
+  if Env::has(ctx.env, "\{record}.*") {
+    return conservative
+  }
+  // The field of a record that was built field by field carries the taint
+  // of that field, and not the taint of its siblings. That holds only
+  // while the taint of the whole record is the taint of its fields: a
+  // record that came from a function, or from the caller, carries a taint
+  // that its fields do not explain, and then the field is read as the
+  // record reads.
+  let explained = "\{record}.#"
+  if Env::has(ctx.env, explained) && Env::has(ctx.env, key) {
+    if taint_explained_by(record_taint, Env::get(ctx.env, explained)) {
+      return Env::get(ctx.env, key)
+    }
+  }
+  // The field of a record whose taint is symbolic is the field of the
+  // parameter the record stands for, so the symbolic label names the path
+  // of the field as well. That is how the summary of a method that
+  // returns one field of its receiver says which field it returns.
+  if !Env::has(ctx.env, key) {
+    match project_symbolic(record_taint, field) {
+      Some(projected) => return projected
+      None => ()
+    }
+  }
+  conservative
 }
 
 ///|
@@ -1329,5 +1662,188 @@ pub fn Ctx::bind_pattern(
     Pattern::SpecialConstr(binder~, args=_, loc=_) =>
       Env::set(ctx.env, binder.name, taint)
     _ => ()
+  }
+}
+
+///|
+/// | The taint of every field of a record that is built, and the taint of
+/// | the record as a whole.
+fn Ctx::eval_record_fields(
+  ctx : Ctx,
+  fields : @list.List[FieldDef],
+) -> (TaintInfo, Array[FieldTaint]) {
+  let mut result = TaintInfo::empty()
+  let per_field : Array[FieldTaint] = []
+  for field in fields {
+    let field_taint = ctx.eval(field.expr)
+    result = TaintInfo::union(result, field_taint)
+    per_field.push({ name: field.label.name, taint: field_taint, })
+  }
+  (result, per_field)
+}
+
+///|
+/// | The expressions of the arguments of a call, in positional order.
+fn argument_exprs(args : @list.List[Argument]) -> Array[Expr] {
+  let out : Array[Expr] = []
+  for arg in args {
+    out.push(arg.value)
+  }
+  out
+}
+
+///|
+/// | Resolves a symbolic taint of a summary against the arguments of a
+/// | call.
+fn resolve_symbolic(
+  ctx : Ctx,
+  taint : TaintInfo,
+  arg_taints : Array[TaintInfo],
+  arg_exprs : Array[Expr],
+) -> TaintInfo {
+  let mut result : TaintInfo = { marks: [], steps: taint.steps.copy(), }
+  for mark in taint.marks {
+    match parse_symbolic(mark.label) {
+      Some((ProjectionOwner::Param(i), path)) =>
+        if i < 0 || i >= arg_taints.length() {
+          // The parameter is not there: the summary of the callee does not
+          // describe this call, and the taint of the field is the taint of
+          // the whole call. The label of the mark names a step of the
+          // summary computation and must never reach a report.
+          result = TaintInfo::union(result, union_all(arg_taints))
+        } else if path == "" {
+          result = TaintInfo::union(result, arg_taints[i])
+        } else {
+          result = TaintInfo::union(
+            result,
+            ctx.field_read_taint(arg_exprs[i], path, arg_taints[i]),
+          )
+        }
+      Some((ProjectionOwner::Receiver, path)) =>
+        // The receiver of a method is its first argument.
+        if arg_taints.is_empty() {
+          result = TaintInfo::union(result, TaintInfo::empty())
+        } else if path == "" {
+          result = TaintInfo::union(result, arg_taints[0])
+        } else {
+          result = TaintInfo::union(
+            result,
+            ctx.field_read_taint(arg_exprs[0], path, arg_taints[0]),
+          )
+        }
+      None => result = TaintInfo::union(result, { marks: [mark], steps: [], })
+    }
+  }
+  result
+}
+
+///|
+/// | Whether a label is one of the labels that the summary computation
+/// | uses. Such a label names a step of the computation and not a source
+/// | of taint, so it must never reach a report.
+fn is_symbolic_label(label : String) -> Bool {
+  label.has_prefix(SYMBOLIC_PREFIX) || label.has_prefix(SYMBOLIC_SELF_PREFIX)
+}
+
+///|
+/// | The marks of a taint that name a source of taint: the labels that the
+/// | summary computation uses are names of its steps and are left out.
+fn concrete_marks(marks : Array[TaintMark]) -> Array[TaintMark] {
+  let out : Array[TaintMark] = []
+  for mark in marks {
+    if !is_symbolic_label(mark.label) {
+      out.push(mark)
+    }
+  }
+  out
+}
+
+///|
+/// | The taint of the value a projection of a summary points at.
+fn Ctx::resolve_projection(
+  ctx : Ctx,
+  projection : Projection,
+  receiver : Expr,
+  receiver_taint : TaintInfo,
+  param_taints : Array[TaintInfo],
+  param_exprs : Array[Expr],
+) -> TaintInfo {
+  match projection.owner {
+    ProjectionOwner::Receiver =>
+      if projection.path == "" {
+        receiver_taint
+      } else {
+        ctx.field_read_taint(receiver, projection.path, receiver_taint)
+      }
+    ProjectionOwner::Param(i) =>
+      if i < 0 || i >= param_taints.length() {
+        receiver_taint
+      } else if projection.path == "" {
+        param_taints[i]
+      } else {
+        ctx.field_read_taint(param_exprs[i], projection.path, param_taints[i])
+      }
+  }
+}
+
+///|
+/// | The taint of a field that is read out of a record whose taint is
+/// | symbolic: the field is the field of the parameter the record stands
+/// | for, so the symbolic label names the path of the field as well.
+fn project_symbolic(record_taint : TaintInfo, field : String) -> TaintInfo? {
+  let marks : Array[TaintMark] = []
+  for m in record_taint.marks {
+    match parse_symbolic(m.label) {
+      Some((owner, path)) => {
+        let new_path = if path == "" { field } else { "\{path}.\{field}" }
+        if path_depth(new_path) > MAX_PROJECTION_DEPTH {
+          return None
+        }
+        marks.push({ label: symbolic_label(owner, new_path), origin: m.origin, })
+      }
+      None => return None
+    }
+  }
+  Some({ marks, steps: record_taint.steps.copy(), })
+}
+
+///|
+/// | The number of fields in a path.
+fn path_depth(path : String) -> Int32 {
+  let mut depth = 0
+  for _ in path.split(".") {
+    depth = depth + 1
+  }
+  depth
+}
+
+///|
+/// | Adds the taint of the fields of a record to the fields that the
+/// | function returns.
+fn Ctx::merge_return_fields(ctx : Ctx, fields : Array[FieldTaint]) -> Unit {
+  for ft in fields {
+    let mut merged = false
+    for i in 0..<ctx.return_fields.length() {
+      if ctx.return_fields[i].name == ft.name {
+        ctx.return_fields[i] = {
+          name: ft.name,
+          taint: TaintInfo::union(ctx.return_fields[i].taint, ft.taint),
+        }
+        merged = true
+      }
+    }
+    if !merged {
+      ctx.return_fields.push(ft)
+    }
+  }
+}
+
+///|
+/// | Whether the value of a body is a record that is built there.
+fn body_is_record(body : Expr) -> Bool {
+  match body {
+    Record(type_name=_, fields=_, trailing=_, loc=_) => true
+    Sequence(exprs=_, last_expr~, loc=_) => body_is_record(last_expr)
+    _ => false
   }
 }

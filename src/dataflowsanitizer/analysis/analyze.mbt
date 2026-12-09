@@ -13,6 +13,12 @@ pub fn analyze(units : Array[CodeUnit], policy : Policy) -> Array[Finding] {
 /// | Evaluates the body of a function.
 fn Analyzer::eval_body(_ : Analyzer, ctx : Ctx, f : FunctionInfo) -> TaintInfo {
   let taint = ctx.eval(f.body)
+  // The value of the body is the value the function returns. A body that
+  // ends in a record literal returns that record, and the taint of every
+  // field of it is kept apart.
+  if body_is_record(f.body) {
+    ctx.merge_return_fields(ctx.last_record_fields)
+  }
   ctx.return_taint = TaintInfo::union(ctx.return_taint, taint)
   taint
 }
@@ -48,6 +54,15 @@ fn Analyzer::new_ctx(
     }
     env.vars.set(name, taint)
   }
+  // The receiver of a method is bound as well: the summary of a method
+  // that returns one field of its receiver says which field it returns.
+  if symbolic {
+    match f.self_ty {
+      Some(_) =>
+        env.vars.set("self", TaintInfo::single(SYMBOLIC_SELF_PREFIX, f.loc))
+      None => ()
+    }
+  }
   {
     analyzer,
     env,
@@ -55,10 +70,14 @@ fn Analyzer::new_ctx(
     return_taint: TaintInfo::empty(),
     injections: [],
     current: f.name,
+    current_key: f.key,
     closure_depth: 0,
     in_progress: [],
     breaks: [],
     raises: [],
+    return_fields: [],
+    call_fields: [],
+    last_record_fields: [],
   }
 }
 
@@ -80,10 +99,14 @@ pub fn Analyzer::compute_globals(analyzer : Analyzer) -> Unit {
         return_taint: TaintInfo::empty(),
         injections: [],
         current: name,
+        current_key: "",
         closure_depth: 0,
         in_progress: [],
         breaks: [],
         raises: [],
+        return_fields: [],
+        call_fields: [],
+        last_record_fields: [],
       }
       let taint = ctx.eval(expr)
       match analyzer.globals.get(name) {
@@ -105,18 +128,6 @@ pub fn Analyzer::compute_globals(analyzer : Analyzer) -> Unit {
 }
 
 ///|
-/// | Parses the index carried by a symbolic label.
-fn parse_index(text : String) -> Int32 {
-  let mut value = 0
-  for c in text.iter() {
-    if c >= '0' && c <= '9' {
-      value = value * 10 + (c.to_int() - '0'.to_int())
-    }
-  }
-  value
-}
-
-///|
 /// | Computes the taint summary of every function. The summary tells which
 /// parameters reach the return value and what the return value is tainted
 /// with regardless of the arguments.
@@ -130,22 +141,38 @@ pub fn Analyzer::compute_summaries(analyzer : Analyzer) -> Unit {
       let body_taint = analyzer.eval_body(ctx, f)
       let total = TaintInfo::union(ctx.return_taint, body_taint)
       let taint_params : Array[Int32] = []
+      let projections : Array[Projection] = []
       let concrete : Array[TaintMark] = []
       for mark in total.marks {
-        if mark.label.has_prefix(SYMBOLIC_PREFIX) {
-          let index = parse_index(
-            mark.label[SYMBOLIC_PREFIX.length():].to_owned(),
-          )
-          if !taint_params.contains(index) {
-            taint_params.push(index)
-          }
-        } else {
-          concrete.push(mark)
+        match parse_symbolic(mark.label) {
+          Some((owner, path)) =>
+            match owner {
+              ProjectionOwner::Param(i) =>
+                if path == "" {
+                  if !taint_params.contains(i) {
+                    taint_params.push(i)
+                  }
+                } else {
+                  let projection = { owner, path, }
+                  if !projections.contains(projection) {
+                    projections.push(projection)
+                  }
+                }
+              ProjectionOwner::Receiver => {
+                let projection = { owner, path, }
+                if !projections.contains(projection) {
+                  projections.push(projection)
+                }
+              }
+            }
+          None => concrete.push(mark)
         }
       }
       let summary = {
         taint_params: taint_params.copy(),
         return_taint: { marks: concrete, steps: [], },
+        field_taints: ctx.return_fields.copy(),
+        projections: projections.copy(),
       }
       if analyzer.summary_of(f.key) != summary {
         analyzer.summaries.set(f.key, summary)

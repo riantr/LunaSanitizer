@@ -5,6 +5,8 @@ pub(all) struct Analyzer {
   policy : Policy
   functions : Array[FunctionInfo]
   index : Map[String, Int32]
+  /// | The functions of every package that have the same short name.
+  groups : Map[String, Array[Int32]]
   globals : Map[String, TaintInfo]
   summaries : Map[String, Summary]
   local_functions : Map[String, Func]
@@ -18,6 +20,7 @@ pub fn Analyzer::new(units : Array[CodeUnit], policy : Policy) -> Analyzer {
     policy,
     functions: [],
     index: Map([]),
+    groups: Map([]),
     globals: Map([]),
     summaries: Map([]),
     local_functions: Map([]),
@@ -42,7 +45,11 @@ fn Analyzer::collect(analyzer : Analyzer, unit : CodeUnit) -> Unit {
               None => None
             }
             analyzer.add_function({
-              key: analyzer.key_of(unit.pkg, fun_decl.name.name),
+              key: analyzer.key_of(
+                unit.pkg,
+                qualified_name(type_name, fun_decl.name.name),
+              ),
+              short_key: analyzer.key_of(unit.pkg, fun_decl.name.name),
               name: fun_decl.name.name,
               aliases: analyzer.aliases_of(
                 unit.pkg,
@@ -51,6 +58,7 @@ fn Analyzer::collect(analyzer : Analyzer, unit : CodeUnit) -> Unit {
               ),
               params: parameter_names(fun_decl.decl_params),
               body,
+              self_ty: receiver_type_of(fun_decl.decl_params, type_name),
               loc: fun_decl.loc,
             })
           }
@@ -79,7 +87,11 @@ fn Analyzer::collect(analyzer : Analyzer, unit : CodeUnit) -> Unit {
               None => None
             }
             analyzer.add_function({
-              key: analyzer.key_of(unit.pkg, method_name.name),
+              key: analyzer.key_of(
+                unit.pkg,
+                qualified_name(type_name, method_name.name),
+              ),
+              short_key: analyzer.key_of(unit.pkg, method_name.name),
               name: method_name.name,
               aliases: analyzer.aliases_of(
                 unit.pkg,
@@ -88,6 +100,7 @@ fn Analyzer::collect(analyzer : Analyzer, unit : CodeUnit) -> Unit {
               ),
               params: parameter_names_of(params),
               body: expr,
+              self_ty: receiver_type_of(Some(params), type_name),
               loc,
             })
           }
@@ -109,10 +122,12 @@ fn Analyzer::collect(analyzer : Analyzer, unit : CodeUnit) -> Unit {
       ) =>
         analyzer.add_function({
           key: analyzer.key_of(unit.pkg, view_func_name.name),
+          short_key: analyzer.key_of(unit.pkg, view_func_name.name),
           name: view_func_name.name,
           aliases: analyzer.aliases_of(unit.pkg, view_func_name.name, None),
           params: parameter_names_of(parameters),
           body,
+          self_ty: None,
           loc,
         })
       Impl::TopLetDef(
@@ -130,10 +145,12 @@ fn Analyzer::collect(analyzer : Analyzer, unit : CodeUnit) -> Unit {
         let name = if is_main { "main" } else { "top-level" }
         analyzer.add_function({
           key: analyzer.key_of(unit.pkg, name),
+          short_key: analyzer.key_of(unit.pkg, name),
           name,
           aliases: [name, "\{unit.pkg}.\{name}"],
           params: [],
           body: expr,
+          self_ty: None,
           loc,
         })
       }
@@ -188,6 +205,14 @@ fn Analyzer::add_function(analyzer : Analyzer, f : FunctionInfo) -> Unit {
       analyzer.index.set(key, index)
     }
   }
+  match analyzer.groups.get(f.short_key) {
+    Some(list) => {
+      let updated = list.copy()
+      updated.push(index)
+      analyzer.groups.set(f.short_key, updated)
+    }
+    None => analyzer.groups.set(f.short_key, [index])
+  }
   ()
 }
 
@@ -210,10 +235,45 @@ pub fn Analyzer::find_function(
   analyzer : Analyzer,
   candidates : Array[Array[String]],
 ) -> FunctionInfo? {
-  for candidate in candidates {
+  match analyzer.find_callees(candidates) {
+    Some(callees) => Some(callees[0])
+    None => None
+  }
+}
+
+///|
+/// | The functions a call site can mean. The first one is the callee the
+/// | analysis uses; the others are the functions of the same package with
+/// | the same short name, which a call that names the function without its
+/// | type can mean. The taint of the arguments of such a call reaches all
+/// | of them, because the analyser cannot tell which one is called.
+pub fn Analyzer::find_callees(
+  analyzer : Analyzer,
+  candidates : Array[Array[String]],
+) -> Array[FunctionInfo]? {
+  for i in 0..<candidates.length() {
+    let candidate = candidates[i]
     let key = normalize_path(candidate.join("."))
     match analyzer.index.get(key) {
-      Some(index) => return Some(analyzer.functions[index])
+      Some(index) => {
+        let callee = analyzer.functions[index]
+        // The last candidate is the name without the package and without
+        // the type: a call that means it can mean every function of that
+        // name in the package of the callee.
+        if i + 1 == candidates.length() {
+          match analyzer.groups.get(callee.short_key) {
+            Some(list) => {
+              let out : Array[FunctionInfo] = []
+              for group_index in list {
+                out.push(analyzer.functions[group_index])
+              }
+              return Some(out)
+            }
+            None => return Some([callee])
+          }
+        }
+        return Some([callee])
+      }
       None => ()
     }
   }
@@ -226,6 +286,35 @@ pub fn Analyzer::summary_of(analyzer : Analyzer, key : String) -> Summary {
   match analyzer.summaries.get(key) {
     Some(s) => s
     None => Summary::empty()
+  }
+}
+
+///|
+/// | The type of the receiver of a function that is declared as a
+/// | method: a top level function whose first parameter is the receiver.
+fn receiver_type_of(
+  params : @list.List[Parameter]?,
+  type_name : String?,
+) -> String? {
+  let names = parameter_names(params)
+  if !names.is_empty() && names[0] == "self" {
+    type_name
+  } else {
+    None
+  }
+}
+
+///|
+/// | The name of a function with the name of the type it belongs to: two
+/// | functions of one package can have the same name and belong to
+/// | different types, and the key of a function has to tell them apart.
+/// | The key of a function is what its summary is filed under, and a
+/// | summary that belongs to another function is a summary of the wrong
+/// | function.
+fn qualified_name(type_name : String?, name : String) -> String {
+  match type_name {
+    Some(tn) => "\{tn}.\{name}"
+    None => name
   }
 }
 

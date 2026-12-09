@@ -11,7 +11,11 @@ import {
 // Values
 pub const MAX_CLOSURE_DEPTH : Int32 = 8
 
+pub const MAX_PROJECTION_DEPTH : Int32 = 1
+
 pub const SYMBOLIC_PREFIX : String = "@@param:"
+
+pub const SYMBOLIC_SELF_PREFIX : String = "@@self"
 
 pub fn analyze(Array[CodeUnit], @taint.Policy) -> Array[Finding]
 
@@ -25,6 +29,10 @@ pub fn parameter_names(@list.List[@syntax.Parameter]?) -> Array[String]
 
 pub fn parameter_names_of(@list.List[@syntax.Parameter]) -> Array[String]
 
+pub fn parse_symbolic(String) -> (ProjectionOwner, String)?
+
+pub fn symbolic_label(ProjectionOwner, String) -> String
+
 pub fn type_name_of(@syntax.Type) -> String?
 
 pub fn var_name(@syntax.Var) -> String
@@ -36,6 +44,7 @@ pub(all) struct Analyzer {
   policy : @taint.Policy
   functions : Array[FunctionInfo]
   index : Map[String, Int32]
+  groups : Map[String, Array[Int32]]
   globals : Map[String, @taint.TaintInfo]
   summaries : Map[String, Summary]
   local_functions : Map[String, @syntax.Func]
@@ -45,6 +54,7 @@ pub fn Analyzer::collect_findings(Self, Map[String, Array[(Int32, @taint.TaintIn
 pub fn Analyzer::compute_globals(Self) -> Unit
 pub fn Analyzer::compute_param_seeds(Self) -> Map[String, Array[(Int32, @taint.TaintInfo)]]
 pub fn Analyzer::compute_summaries(Self) -> Unit
+pub fn Analyzer::find_callees(Self, Array[Array[String]]) -> Array[FunctionInfo]?
 pub fn Analyzer::find_function(Self, Array[Array[String]]) -> FunctionInfo?
 pub fn Analyzer::new(Array[CodeUnit], @taint.Policy) -> Self
 pub fn Analyzer::note_local_function(Self, String, @syntax.Func) -> Unit
@@ -63,16 +73,21 @@ pub(all) struct Ctx {
   mut return_taint : @taint.TaintInfo
   mut injections : Array[Injection]
   mut current : String
+  current_key : String
   closure_depth : Int32
   in_progress : Array[String]
   mut breaks : Array[(String, @taint.TaintInfo)]
   mut raises : Array[@taint.TaintInfo]
+  mut return_fields : Array[FieldTaint]
+  mut call_fields : Array[FieldTaint]
+  mut last_record_fields : Array[FieldTaint]
 }
 pub fn Ctx::add_explained_taint(Self, @syntax.Expr, @taint.TaintInfo) -> Unit
 pub fn Ctx::bind_pattern(Self, @syntax.Pattern, @taint.TaintInfo) -> Unit
 pub fn Ctx::eval(Self, @syntax.Expr) -> @taint.TaintInfo
 pub fn Ctx::field_read_taint(Self, @syntax.Expr, String, @taint.TaintInfo) -> @taint.TaintInfo
 pub fn Ctx::field_taint(Self, @syntax.Expr, String) -> @taint.TaintInfo
+pub fn Ctx::field_taint_by_key(Self, String, String, @taint.TaintInfo) -> @taint.TaintInfo
 pub fn Ctx::lookup_var(Self, @syntax.Var) -> @taint.TaintInfo
 pub fn Ctx::mark_record_wide_of(Self, String) -> Unit
 pub fn Ctx::record_field_taint(Self, @syntax.Expr, @taint.TaintInfo) -> Unit
@@ -92,6 +107,12 @@ pub fn Env::merge(Self, Self) -> Self
 pub fn Env::new() -> Self
 pub fn Env::set(Self, String, @taint.TaintInfo) -> Unit
 
+#derive(Compare, Eq)
+pub(all) struct FieldTaint {
+  name : String
+  taint : @taint.TaintInfo
+}
+
 pub(all) struct Finding {
   sink : String
   sink_label : String
@@ -110,6 +131,8 @@ pub(all) struct FunctionInfo {
   params : Array[String]
   body : @syntax.Expr
   loc : @basic.Location
+  self_ty : String?
+  short_key : String
 }
 
 pub(all) struct Injection {
@@ -119,9 +142,23 @@ pub(all) struct Injection {
 }
 
 #derive(Compare, Eq)
+pub(all) struct Projection {
+  owner : ProjectionOwner
+  path : String
+}
+
+#derive(Compare, Eq)
+pub(all) enum ProjectionOwner {
+  Receiver
+  Param(Int32)
+}
+
+#derive(Compare, Eq)
 pub(all) struct Summary {
   taint_params : Array[Int32]
   return_taint : @taint.TaintInfo
+  field_taints : Array[FieldTaint]
+  projections : Array[Projection]
 }
 pub fn Summary::empty() -> Self
 

@@ -20,11 +20,13 @@ estimate.
 The scan is reproducible with the published tool:
 
 ```sh
-moonx riantr/LunaSanitizer@0.1.7 path/to/project
+moonx riantr/LunaSanitizer@0.1.8 path/to/project
 ```
 
-Round 8 is published as 0.1.7; the tool of 0.1.6 reports a field of a record
-that is built field by field as tainted when a sibling field of it is tainted.
+Round 9 is published as 0.1.8; the tool of 0.1.7 reports the receiver of a
+method call as tainted when the first argument of that call is tainted, and
+reports the text of an interpolation as a path into a record instead of the
+expression it stands for.
 
 The exit code is the verdict: `0` clean, `1` findings, `2` the target could
 not be located, `3` the scan found nothing but could not read every file.
@@ -45,6 +47,7 @@ every measurement, because the live corpus is rewritten while a scan runs.
 | 6 | 0.1.5 | **A value that is put into a container was lost.** A method that stores a value in its receiver took the value as an argument, the analyser saw that it was tainted and dropped it — so the receiver, and everything that was read out of it later, stayed clean. One `push` in the middle of the argument handling hid the whole command line of a tool. | 5 probes, each with a control: the probes produced 0 findings, the controls 1 | 379 → **567** (+188) |
 | 7 | 0.1.6 | **The standard error channel was not a sink.** The rule of the standard output is `print*`, and a glob matches from the start of a name, so `eprintln` — the way the standard library writes to the standard error channel — was not matched by it. A value that came from the command line and was printed there was not reported. | A census of every call name of the corpus: 8183 names, of which `eprintln` was used in 16 places and covered by no rule. With the rule added, the seven projects that hold those calls and their neighbours went from 57 findings to 66, and nothing was lost | 567 → **576** (+9) |
 | 8 | 0.1.7 | **A field of a record carried the taint of its siblings.** A record is one value for the analyser, so one tainted field made every field of it tainted, and a field that only holds a fixed text was reported as tainted. | Two probes that differ in the field that is read: the clean field of a tainted record produced 1 finding before and 0 after, the tainted field 1 before and 1 after | 576 → **576** (+0) |
+| 9 | 0.1.8 | **The receiver of a method was not its first parameter, and a summary was the summary of another function.** The parameters of a method were numbered from the first argument, so the taint of the receiver landed on the first argument; the key of a function did not carry the name of its type, so two functions of one package with the same name shared one summary. On top of that the text of an interpolation was read as a path into a record, and the path of a summary grew without end in a function that calls itself. | 29 probes, each with a control, measured with the build of the tag `v0.1.7`; the 41 findings that are gone were read one by one and every one of them was a false positive | 576 → **597** (+21) |
 
 One of the 9 findings of round 7 is a false positive of the analyser, and the
 review of the release found it: a field of a record carries the taint of the
@@ -500,16 +503,227 @@ One scan of the frozen corpus takes **281.8 s** against **255.1 s** before the
 change: the rounds differ by 27 s on the same machine, which is the noise of
 the machine and not the rule.
 
+## Round 9
+
+Round 9 is about **what a summary says** and **what a call means**. The round
+fixed nine defects: five that the corpus showed, two that the search for their
+root cause showed, and two that the measurement of the round showed.
+
+### The receiver of a method was not its first parameter
+
+A method written at the top level -- `fn Config::new(id : String) -> Config` --
+has its parameters numbered from the receiver, and the call site
+`config.new(id)` offers the receiver as the first argument. The analyser
+numbered the parameters of such a function from the first argument, so the
+taint of the receiver landed on the first argument and the taint of the first
+argument landed on the second one.
+
+The same was true for a method of a trait, whose parameters were numbered with
+a `self` in front of them although the method already has one. The receiver of
+a method is the parameter that is written as `self`, and a function that has no
+such parameter has no receiver at all.
+
+### A path in an interpolation was resolved to its first segment
+
+`"value=\{user.name}"` is a read of the field `name` of `user`. The analyser
+resolved the path of an interpolation to its first segment only, so it read the
+whole record `user` instead of the field `name` of it.
+
+### A call in an interpolation was read as a path
+
+`"value=\{format(user)}"` is a call. The tool chain keeps the *text* of an
+interpolation and not the expression it stands for, so the analyser read the
+text as a path into a record. The text is now parsed again with the official
+parser, at the place the interpolation has in its file, and the expression it
+stands for is evaluated like any other expression.
+
+### The path of a summary grew without end
+
+A summary says which field of its owner the returned value is. The path of
+that field grew in every round of the summary computation of a function that
+calls itself, and the number of marks of such a value grew with it. The
+summary of such a function now names **one** field of its owner, and a
+function that calls itself has no summary of the field it returns.
+
+`moonbit_Tracee` is the project that showed it: the scan of that project took
+more than **230 s** before the bound and went back to **2 s** after it.
+
+### The key of a function was the name of the function alone
+
+The summary of a function and the seeds of its parameters were filed under the
+name of the function and the name of its package. Two functions of one package
+that have the same name and belong to different types -- `Config::new` and
+`Sandbox::new` -- shared one summary and one set of seeds, so the summary of
+one function was the summary of the other one.
+
+The corpus has a project with **eight** functions named `new` in one package:
+`moonbit_WindowsSandbox`. The taint of the fourth argument of
+`ExecutionPlan::new` -- the environment -- landed on the fourth parameter of
+`Sandbox::new`, and the whole sandbox was tainted because of it.
+
+The key of a function now carries the name of its type, and the summary of a
+function is the summary of that function and of no other one.
+
+### The label of a summary never reaches a report
+
+A label like `@@param:0.order` is the name of a step of the summary
+computation and not a source of taint. The corpus showed such a label in a
+report of `moonbit_AppContainer`, and the reason was the collision of the
+keys: the summary of `AppDescriptor::new` was the summary of
+`AppContainer::new`, and the field of the record that `AppContainer::new`
+builds was read as the field of the record that `AppDescriptor::new` builds.
+
+A label of the summary computation is now left out of a report, and a finding
+that has no other label is not reported at all.
+
+### The taint of the receiver did not cross into the method
+
+The receiver of a method is the first parameter of the method, so the taint of
+the receiver has to reach the body of the method. The analyser read the
+receiver of a method as the first *argument* of the call, and the fix of the
+first defect of this round left the receiver of the method with no taint at
+all.
+
+`moonbit_PlatformIO` is the project that showed it: the path of the Python
+interpreter comes from the environment and reaches `@process.run`, the finding
+was gone after the fix of the first defect, and it came back when the taint of
+the receiver was given to the parameter it belongs to.
+
+### A call that names a function without its type reached one function only
+
+A call like `render(text)` does not say which `render` is called. The taint of
+its arguments has to reach every function of that name in the package, or the
+analysis reports a flow that does not happen and misses one that does.
+
+The analyser knows the **group** of a call site: the functions of the same
+package with the same short name. The taint of the arguments of such a call
+reaches every function of the group, and every function of the group is given
+the taint of the receiver of the call when the call is a method call.
+
+`moonbit_PlatformIO` showed this one too: `@device.DeviceBackend::list_ports(backend)`
+names the method of a trait and not the type that implements it, so the call can
+mean any of the three implementations of the package.
+
+### The evidence
+
+Every defect of the round has a probe that says what the number was before the
+change and what it is after it, and every probe has a control that says that
+the analysis did not stop working. The numbers of the *before* column were
+measured with the build of the tag `v0.1.7`, so that the column is a
+measurement and not a recollection.
+
+| Probe | Before | After |
+| --- | --- | --- |
+| the field of a record that a constructor built, read in an interpolation | 1 | 0 |
+| the label of an enum value that a record holds | 1 | 0 |
+| the tainted field of a record reaches the sink (control) | 1 | 1 |
+| the whole record reaches the sink (control) | 1 | 1 |
+| the argument of a method, in an interpolation | 0 | 1 |
+| the argument of a plain function, in an interpolation | 0 | 1 |
+| the argument of a method of a trait, in an interpolation | 0 | 1 |
+| the argument of a top level method, in an interpolation | 0 | 1 |
+| the argument of a plain function, bound and printed (control) | 1 | 1 |
+| the argument of a plain function, printed directly (control) | 1 | 1 |
+| the first argument of a plain function (control) | 1 | 1 |
+| the argument of a top level method, bound and printed (control) | 1 | 1 |
+| the argument of a method of a trait, bound and printed (control) | 1 | 1 |
+| the field of the receiver of a top level method | 1 | 0 |
+| the field of the receiver of a method of a trait | 1 | 0 |
+| the receiver of a method that carries the taint (control) | 1 | 1 |
+| the argument of a method of a trait that returns its argument | 0 | 1 |
+| the argument of a top level method that returns its argument | 0 | 1 |
+| the field of a record that a constructor built | 1 | 0 |
+| the method of a record that a constructor built | 1 | 0 |
+| the field of a record that a constructor built, under another name | 1 | 0 |
+| the call in an interpolation | 0 | 1 |
+| the source in an interpolation | 0 | 1 |
+| two interpolations (control) | 1 | 1 |
+| the qualified call of a method (control) | 1 | 1 |
+| the call of a method (control) | 1 | 1 |
+| two functions of one package with the same name keep their own summary | 0 | 1 |
+| a function with the same name as another one keeps its own summary | 0 | 0 |
+| the argument of a method of a trait reaches the value it returns | 0 | 1 |
+| the taint of the receiver reaches the body of the method | 0 | 1 |
+| the taint of an ambiguous call reaches every function of the name | 2 | 1 |
+
+The last probe is the one that shows the last defect of the round: before the
+change the probe reported **two** findings -- the sink of the second function
+of the group, and the value of the first one read as the record reads -- and
+after it reports the one finding that is left.
+
+The probes of the first rounds of this project were **wrong** in a way that
+had to be found out first: five of them wrote a method of a trait as
+`impl S { fn get(self : S) }` or `impl S with { fn get(self : S) }`, and
+neither of those is valid MoonBit -- a trait method is written
+`impl Trait for S with get(self : S)`. The probes measured a parse error and
+not the analysis, and their numbers were the numbers of a file that could not
+be read. They were rewritten with the syntax of the language, and the numbers
+of the rewritten probes are the ones in the table. Every probe of this round
+reports **0** parse errors, so the number of a probe is a number of the
+analysis and not a number of a file that could not be read.
+
+### What the fix was worth on the corpus
+
+The measurement was taken on the frozen snapshot of the corpus, with two builds
+that differ in the fix and in nothing else.
+
+| | before | after |
+| --- | --- | --- |
+| files scanned | 1123 | 1123 |
+| files read in full | 1117 | 1117 |
+| findings | 576 | **597** |
+
+**41** findings are gone, **62** are new, and **10** findings are the same
+finding with more origins than they had. Every one of the 41 findings that are
+gone was read one by one, and every one of them was a false positive:
+
+* **10** of them are the findings of `moonbit_WindowsSandbox`. The plan of the
+  sandbox is a record that is built field by field, and its environment is
+  cleaned by `sanitize_env` before it is used. The analyser read the whole
+  record as tainted because of the environment and reported the workspace and
+  the program of the sandbox with it.
+* **26** of them are the findings of `moonbit_WireShark`. Their taint was the
+  receiver of a method call, and the receiver of a method call was the first
+  *argument* of that call -- the taint of the command line reached the
+  receiver of `render_status` and of `render_packet_list`, and the fields of
+  that receiver were read as the record reads. The command line does not reach
+  the status of a capture.
+* **1** of them is the finding of `moonbit_TCPDump`: the reason why a capture
+  stopped is printed on the standard error channel, and every assignment of
+  that field in the file is a fixed text.
+* **4** of them are the findings of `moonbit_VisualExpert`. Their taint was the
+  command line as well, and the command line does not reach the symbol that is
+  printed. The file that the symbol comes from does reach it, and the
+  analyser does not model that flow in either build: the report of that
+  project carries no `file` label at all.
+
+Every one of the 62 findings that are new is a flow that happens. The ones
+that are worth naming:
+
+* `moonbit_QiAnXin` reports the query of its event store with the host id of
+  the command line in it. The rule `query` is a rule for a database and it
+  matches every method of that name, an in-memory store included.
+* `moonbit_CheatEngine` and `moonbit_IDA` report the rendering of the records
+  that the command line and the analysed file filled.
+* `moonbit_WireShark` reports the filter expression of the command line that
+  reaches the evaluator of the filter and the rendering of the expression.
+* `moonbit_PlatformIO` reports the path of the Python interpreter of the
+  environment that reaches `@process.run`.
+
+The ten findings that changed are the same findings with more origins: the
+file that is read twice reaches the same sink through two paths now, and the
+two origins are both in the report.
+
 ## The final scan
 
 69 projects, 1123 files, 1117 read in full, 16 not.
 
 | | |
 | --- | --- |
-| Findings | **576** in 34 projects; 35 projects are clean |
-| Severity | 77 critical, 117 high, 153 medium, 229 low |
-| Taint label | 525 `cli`, 181 `env`, 134 `file`, 18 `http`, 18 `stdin` — one finding can carry several labels, so they do not add up to the number of findings |
-| Most frequent sinks | `print*` 220, `render*` 153, `eval` 50, `write_text` 37, `read_text` 26, `process.run` 16, `fs.mkdir` 15, `read_file*` 14, `eprintln` 9 |
+| Findings | **597** in 33 projects; 36 projects are clean |
+| Severity | 86 critical, 120 high, 163 medium, 228 low |
+| Taint label | 554 `cli`, 181 `env`, 168 `file`, 18 `http`, 19 `stdin` — one finding can carry several labels, so they do not add up to the number of findings |
+| Most frequent sinks | `print*` 220, `render*` 163, `eval` 58, `write_text` 37, `read_text` 26, `fs.mkdir` 14, `read_file*` 14, `process.run` 11, `eprintln` 8, `query` 7 |
 
 The `cli` label dominates because these projects are command line tools: a
 path that comes from `args()` is reported as a path finding, and a value
@@ -548,6 +762,13 @@ same 16 that cannot be read and the same 576 findings, and the report of every
 one of the 69 projects is the same file byte for byte as the report of the
 build of round 7.
 
+The same holds for round 9: a scan of the live corpus with the build of round
+9 counts 70 projects, 1140 files, 1134 that are read in full, the same 16 that
+cannot be read and 617 findings. The corpus grew by one project since the
+snapshot was taken -- `moonbit_Checkmarx`, with 17 files and 20 findings -- and
+the report of every one of the 69 projects of the snapshot is the same file,
+line for line, as the report of the frozen scan.
+
 ## What the scan still does not see
 
 * **The rules match on the name of a call.** A function of your own named
@@ -579,11 +800,20 @@ build of round 7.
   a prefix of it has to be named on its own. The census of round 7 is the way
   to find those names: list the calls of a corpus and read the list against
   the rules.
-* **A record that comes from a function carries the taint of the whole
-  record.** The summary of a function says that its result is tainted, not
-  which field of it is, so every field of such a record is read as the record
-  reads -- a field that only holds a fixed text is reported as tainted. That is
-  the one false positive of round 7, and it is the one this corpus shows.
+* **A record that comes from the caller carries the taint of the whole
+  record.** The summary of a function says which field of its result carries
+  which taint, so a record that a known function returns keeps its fields
+  apart. A record that is a parameter of the function that reads it carries
+  the taint of the whole record, and every field of it is read as the record
+  reads.
+* **The taint of the receiver of a method crosses into the method as the taint
+  of the whole record.** The receiver is the first parameter of the method, and
+  the analyser does not know which field of it holds the taint, so a field of
+  the receiver is read as the record reads.
+* **A call whose name is shared by several functions of the package reaches all
+  of them.** The taint of the arguments of such a call is given to every
+  function of that name, and the summary of the callee is the summary of the
+  function that the call names most precisely.
 * **A record that a method writes into carries the taint of the whole record**
   as well: the analyser cannot name the field the method writes.
 

@@ -19,6 +19,7 @@ using @syntax {
   type Label,
   type Accessor,
   type Argument,
+  type FieldDef,
   type ArrayPattern,
   type ArrayPatterns,
   type InterpElem,
