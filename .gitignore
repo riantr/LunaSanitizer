@@ -9,3 +9,8 @@ target
 # The path is anchored at the root so that the historical reports under
 # src/<sanitizer>/reports/ stay tracked.
 /reports/
+
+# The timeline the flywheel writes when it is driven: a run artefact, the way
+# the reports of a scan are. The machine, the table and the evidence are the
+# source; the timeline is what a run of them produces.
+maked/timeline/

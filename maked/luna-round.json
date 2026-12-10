@@ -1,0 +1,622 @@
+{
+  "format": "maked.model.v1",
+  "name": "LunaSanitizer round",
+  "domains": [
+    {
+      "id": "corpus",
+      "letter": "C",
+      "title": "Corpus",
+      "title_zh": "语料",
+      "role": "the corpus",
+      "role_zh": "这份语料",
+      "anchor": "corpus_unscanned"
+    },
+    {
+      "id": "probes",
+      "letter": "P",
+      "title": "Probes",
+      "title_zh": "探针",
+      "role": "the probe",
+      "role_zh": "这枚探针",
+      "anchor": "probe_unwritten"
+    },
+    {
+      "id": "analyzer",
+      "letter": "A",
+      "title": "Analyzer",
+      "title_zh": "分析器",
+      "role": "the analyser",
+      "role_zh": "这台分析器",
+      "anchor": "analyzer_unchanged"
+    },
+    {
+      "id": "ledger",
+      "letter": "L",
+      "title": "Ledger",
+      "title_zh": "台账",
+      "role": "the ledger",
+      "role_zh": "这本台账",
+      "anchor": "round_unwritten"
+    },
+    {
+      "id": "release",
+      "letter": "R",
+      "title": "Release",
+      "title_zh": "发布",
+      "role": "the release",
+      "role_zh": "这次发布",
+      "anchor": "release_unmade"
+    }
+  ],
+  "outcomes": [
+    {
+      "kind": "moved",
+      "label": "Advanced",
+      "label_zh": "前进"
+    },
+    {
+      "kind": "held",
+      "label": "Kept",
+      "label_zh": "守住"
+    },
+    {
+      "kind": "block",
+      "label": "No way",
+      "label_zh": "无路"
+    }
+  ],
+  "edges": [
+    {
+      "en": "The corpus was scanned",
+      "zh": "语料扫过了"
+    },
+    {
+      "en": "The defect was pinned",
+      "zh": "缺陷钉住了"
+    },
+    {
+      "en": "The analyser was changed",
+      "zh": "分析器改过了"
+    },
+    {
+      "en": "The round was written down",
+      "zh": "这一轮写进台账了"
+    },
+    {
+      "en": "The release was published",
+      "zh": "这次发布出去了"
+    }
+  ],
+  "positions": [
+    {
+      "id": "corpus_unscanned",
+      "label": "Unscanned",
+      "label_zh": "未扫描",
+      "gloss": "The corpus has not been scanned with the analyser that is published now.",
+      "gloss_zh": "语料还没有用当前已发布的分析器扫过。",
+      "domain": "corpus"
+    },
+    {
+      "id": "corpus_scanned",
+      "label": "Scanned",
+      "label_zh": "已扫描",
+      "gloss": "The corpus has been scanned; the difference against the published scan is the round's input.",
+      "gloss_zh": "语料扫过了；与已发布扫描的差就是这一轮的输入。",
+      "domain": "corpus"
+    },
+    {
+      "id": "probe_unwritten",
+      "label": "No probe yet",
+      "label_zh": "尚无探针",
+      "gloss": "No probe pins the defect this round found.",
+      "gloss_zh": "还没有探针钉住这一轮发现的缺陷。",
+      "domain": "probes"
+    },
+    {
+      "id": "probe_falsified",
+      "label": "Falsified",
+      "label_zh": "已证伪",
+      "gloss": "A probe pins the defect and fails against the published build.",
+      "gloss_zh": "探针钉住了缺陷，并且在已发布的构建上失败。",
+      "domain": "probes"
+    },
+    {
+      "id": "analyzer_unchanged",
+      "label": "Unchanged",
+      "label_zh": "未改动",
+      "gloss": "The analyser is as it was published.",
+      "gloss_zh": "分析器还是已发布时的样子。",
+      "domain": "analyzer"
+    },
+    {
+      "id": "analyzer_fixed",
+      "label": "Fixed",
+      "label_zh": "已修复",
+      "gloss": "The analyser is changed, the probe passes against it, and the suite is green.",
+      "gloss_zh": "分析器改过了，探针对它通过，整套测试是绿的。",
+      "domain": "analyzer"
+    },
+    {
+      "id": "round_unwritten",
+      "label": "Not written down",
+      "label_zh": "尚未写下",
+      "gloss": "The round is not in the ledger yet.",
+      "gloss_zh": "这一轮还没有写进台账。",
+      "domain": "ledger"
+    },
+    {
+      "id": "round_written",
+      "label": "Written down",
+      "label_zh": "已写下",
+      "gloss": "The round is in the ledger: the section, the limits and the version.",
+      "gloss_zh": "这一轮写进了台账：章节、限制清单与版本号。",
+      "domain": "ledger"
+    },
+    {
+      "id": "release_unmade",
+      "label": "Not released",
+      "label_zh": "尚未发布",
+      "gloss": "No release has been made for this round.",
+      "gloss_zh": "这一轮还没有发布。",
+      "domain": "release"
+    },
+    {
+      "id": "release_published",
+      "label": "Published",
+      "label_zh": "已发布",
+      "gloss": "The release is published and the published artefact is verified against the local build.",
+      "gloss_zh": "发布出去了，而且已发布的产物与本地构建逐项一致。",
+      "domain": "release"
+    }
+  ],
+  "slots": [
+    {
+      "id": "scan",
+      "designation": "Scan",
+      "designation_zh": "扫描",
+      "gloss": "Scan the corpus with the analyser that is published now, and diff it against the published scan.",
+      "gloss_zh": "用当前已发布的分析器扫语料，并与已发布的扫描作差。"
+    },
+    {
+      "id": "probe",
+      "designation": "Probe",
+      "designation_zh": "探针",
+      "gloss": "Write a probe that pins the defect, with the expectations fixed before the change, and run it against the published build.",
+      "gloss_zh": "写一枚钉住缺陷的探针，先固定期望，再对已发布的构建运行。"
+    },
+    {
+      "id": "fix",
+      "designation": "Fix",
+      "designation_zh": "修复",
+      "gloss": "Change the analyser so the probe passes, and run the whole suite.",
+      "gloss_zh": "改分析器让探针通过，并跑完整套测试。"
+    },
+    {
+      "id": "record",
+      "designation": "Record",
+      "designation_zh": "记录",
+      "gloss": "Re-scan the frozen corpus, read every difference one by one, and write the round into the ledger with the version.",
+      "gloss_zh": "重扫冻结语料，逐条读每一处差异，把这一轮连同版本号写进台账。"
+    },
+    {
+      "id": "ship",
+      "designation": "Ship",
+      "designation_zh": "发布",
+      "gloss": "Run the release gate, commit, tag, push to both remotes, and check the published artefact against the local build.",
+      "gloss_zh": "跑发布门禁，提交、打 tag、双推，并把已发布的产物与本地构建逐项核对。"
+    }
+  ],
+  "rules": [
+    {
+      "from": "corpus_unscanned",
+      "slot": "scan",
+      "outcome": {
+        "kind": "moved",
+        "edge": "The corpus was scanned",
+        "to": "corpus_scanned"
+      }
+    },
+    {
+      "from": "corpus_unscanned",
+      "slot": "probe",
+      "outcome": {
+        "kind": "block",
+        "reason": "the probe is not this turn's act: the ring is on the corpus's turn, and the corpus has not been scanned yet"
+      }
+    },
+    {
+      "from": "corpus_unscanned",
+      "slot": "fix",
+      "outcome": {
+        "kind": "block",
+        "reason": "the fix is not this turn's act: the ring is on the corpus's turn, and the corpus has not been scanned yet"
+      }
+    },
+    {
+      "from": "corpus_unscanned",
+      "slot": "record",
+      "outcome": {
+        "kind": "block",
+        "reason": "the record is not this turn's act: the ring is on the corpus's turn, and the corpus has not been scanned yet"
+      }
+    },
+    {
+      "from": "corpus_unscanned",
+      "slot": "ship",
+      "outcome": {
+        "kind": "block",
+        "reason": "the ship is not this turn's act: the ring is on the corpus's turn, and the corpus has not been scanned yet"
+      }
+    },
+    {
+      "from": "corpus_scanned",
+      "slot": "scan",
+      "outcome": {
+        "kind": "held",
+        "edge": "The corpus was scanned",
+        "to": "corpus_scanned"
+      }
+    },
+    {
+      "from": "corpus_scanned",
+      "slot": "probe",
+      "outcome": {
+        "kind": "block",
+        "reason": "the probe is not this turn's act: the ring is on the corpus's turn, and the corpus is scanned, and the round is not finished"
+      }
+    },
+    {
+      "from": "corpus_scanned",
+      "slot": "fix",
+      "outcome": {
+        "kind": "block",
+        "reason": "the fix is not this turn's act: the ring is on the corpus's turn, and the corpus is scanned, and the round is not finished"
+      }
+    },
+    {
+      "from": "corpus_scanned",
+      "slot": "record",
+      "outcome": {
+        "kind": "block",
+        "reason": "the record is not this turn's act: the ring is on the corpus's turn, and the corpus is scanned, and the round is not finished"
+      }
+    },
+    {
+      "from": "corpus_scanned",
+      "slot": "ship",
+      "outcome": {
+        "kind": "block",
+        "reason": "the ship is not this turn's act: the ring is on the corpus's turn, and the corpus is scanned, and the round is not finished"
+      }
+    },
+    {
+      "from": "probe_unwritten",
+      "slot": "scan",
+      "outcome": {
+        "kind": "block",
+        "reason": "the scan is not this turn's act: the ring is on the probes's turn, and the defect has not been pinned yet"
+      }
+    },
+    {
+      "from": "probe_unwritten",
+      "slot": "probe",
+      "outcome": {
+        "kind": "moved",
+        "edge": "The defect was pinned",
+        "to": "probe_falsified"
+      }
+    },
+    {
+      "from": "probe_unwritten",
+      "slot": "fix",
+      "outcome": {
+        "kind": "block",
+        "reason": "the fix is not this turn's act: the ring is on the probes's turn, and the defect has not been pinned yet"
+      }
+    },
+    {
+      "from": "probe_unwritten",
+      "slot": "record",
+      "outcome": {
+        "kind": "block",
+        "reason": "the record is not this turn's act: the ring is on the probes's turn, and the defect has not been pinned yet"
+      }
+    },
+    {
+      "from": "probe_unwritten",
+      "slot": "ship",
+      "outcome": {
+        "kind": "block",
+        "reason": "the ship is not this turn's act: the ring is on the probes's turn, and the defect has not been pinned yet"
+      }
+    },
+    {
+      "from": "probe_falsified",
+      "slot": "scan",
+      "outcome": {
+        "kind": "block",
+        "reason": "the scan is not this turn's act: the ring is on the probes's turn, and the defect is pinned and falsified, and the change has not been made"
+      }
+    },
+    {
+      "from": "probe_falsified",
+      "slot": "probe",
+      "outcome": {
+        "kind": "held",
+        "edge": "The defect was pinned",
+        "to": "probe_falsified"
+      }
+    },
+    {
+      "from": "probe_falsified",
+      "slot": "fix",
+      "outcome": {
+        "kind": "block",
+        "reason": "the fix is not this turn's act: the ring is on the probes's turn, and the defect is pinned and falsified, and the change has not been made"
+      }
+    },
+    {
+      "from": "probe_falsified",
+      "slot": "record",
+      "outcome": {
+        "kind": "block",
+        "reason": "the record is not this turn's act: the ring is on the probes's turn, and the defect is pinned and falsified, and the change has not been made"
+      }
+    },
+    {
+      "from": "probe_falsified",
+      "slot": "ship",
+      "outcome": {
+        "kind": "block",
+        "reason": "the ship is not this turn's act: the ring is on the probes's turn, and the defect is pinned and falsified, and the change has not been made"
+      }
+    },
+    {
+      "from": "analyzer_unchanged",
+      "slot": "scan",
+      "outcome": {
+        "kind": "block",
+        "reason": "the scan is not this turn's act: the ring is on the analyzer's turn, and the analyser is still the published one"
+      }
+    },
+    {
+      "from": "analyzer_unchanged",
+      "slot": "probe",
+      "outcome": {
+        "kind": "block",
+        "reason": "the probe is not this turn's act: the ring is on the analyzer's turn, and the analyser is still the published one"
+      }
+    },
+    {
+      "from": "analyzer_unchanged",
+      "slot": "fix",
+      "outcome": {
+        "kind": "moved",
+        "edge": "The analyser was changed",
+        "to": "analyzer_fixed"
+      }
+    },
+    {
+      "from": "analyzer_unchanged",
+      "slot": "record",
+      "outcome": {
+        "kind": "block",
+        "reason": "the record is not this turn's act: the ring is on the analyzer's turn, and the analyser is still the published one"
+      }
+    },
+    {
+      "from": "analyzer_unchanged",
+      "slot": "ship",
+      "outcome": {
+        "kind": "block",
+        "reason": "the ship is not this turn's act: the ring is on the analyzer's turn, and the analyser is still the published one"
+      }
+    },
+    {
+      "from": "analyzer_fixed",
+      "slot": "scan",
+      "outcome": {
+        "kind": "block",
+        "reason": "the scan is not this turn's act: the ring is on the analyzer's turn, and the analyser is changed, and the round is not finished"
+      }
+    },
+    {
+      "from": "analyzer_fixed",
+      "slot": "probe",
+      "outcome": {
+        "kind": "block",
+        "reason": "the probe is not this turn's act: the ring is on the analyzer's turn, and the analyser is changed, and the round is not finished"
+      }
+    },
+    {
+      "from": "analyzer_fixed",
+      "slot": "fix",
+      "outcome": {
+        "kind": "held",
+        "edge": "The analyser was changed",
+        "to": "analyzer_fixed"
+      }
+    },
+    {
+      "from": "analyzer_fixed",
+      "slot": "record",
+      "outcome": {
+        "kind": "block",
+        "reason": "the record is not this turn's act: the ring is on the analyzer's turn, and the analyser is changed, and the round is not finished"
+      }
+    },
+    {
+      "from": "analyzer_fixed",
+      "slot": "ship",
+      "outcome": {
+        "kind": "block",
+        "reason": "the ship is not this turn's act: the ring is on the analyzer's turn, and the analyser is changed, and the round is not finished"
+      }
+    },
+    {
+      "from": "round_unwritten",
+      "slot": "scan",
+      "outcome": {
+        "kind": "block",
+        "reason": "the scan is not this turn's act: the ring is on the ledger's turn, and the round is not written down yet"
+      }
+    },
+    {
+      "from": "round_unwritten",
+      "slot": "probe",
+      "outcome": {
+        "kind": "block",
+        "reason": "the probe is not this turn's act: the ring is on the ledger's turn, and the round is not written down yet"
+      }
+    },
+    {
+      "from": "round_unwritten",
+      "slot": "fix",
+      "outcome": {
+        "kind": "block",
+        "reason": "the fix is not this turn's act: the ring is on the ledger's turn, and the round is not written down yet"
+      }
+    },
+    {
+      "from": "round_unwritten",
+      "slot": "record",
+      "outcome": {
+        "kind": "moved",
+        "edge": "The round was written down",
+        "to": "round_written"
+      }
+    },
+    {
+      "from": "round_unwritten",
+      "slot": "ship",
+      "outcome": {
+        "kind": "block",
+        "reason": "the ship is not this turn's act: the ring is on the ledger's turn, and the round is not written down yet"
+      }
+    },
+    {
+      "from": "round_written",
+      "slot": "scan",
+      "outcome": {
+        "kind": "block",
+        "reason": "the scan is not this turn's act: the ring is on the ledger's turn, and the round is written down, and it is not released"
+      }
+    },
+    {
+      "from": "round_written",
+      "slot": "probe",
+      "outcome": {
+        "kind": "block",
+        "reason": "the probe is not this turn's act: the ring is on the ledger's turn, and the round is written down, and it is not released"
+      }
+    },
+    {
+      "from": "round_written",
+      "slot": "fix",
+      "outcome": {
+        "kind": "block",
+        "reason": "the fix is not this turn's act: the ring is on the ledger's turn, and the round is written down, and it is not released"
+      }
+    },
+    {
+      "from": "round_written",
+      "slot": "record",
+      "outcome": {
+        "kind": "held",
+        "edge": "The round was written down",
+        "to": "round_written"
+      }
+    },
+    {
+      "from": "round_written",
+      "slot": "ship",
+      "outcome": {
+        "kind": "block",
+        "reason": "the ship is not this turn's act: the ring is on the ledger's turn, and the round is written down, and it is not released"
+      }
+    },
+    {
+      "from": "release_unmade",
+      "slot": "scan",
+      "outcome": {
+        "kind": "block",
+        "reason": "the scan is not this turn's act: the ring is on the release's turn, and the release is not made yet"
+      }
+    },
+    {
+      "from": "release_unmade",
+      "slot": "probe",
+      "outcome": {
+        "kind": "block",
+        "reason": "the probe is not this turn's act: the ring is on the release's turn, and the release is not made yet"
+      }
+    },
+    {
+      "from": "release_unmade",
+      "slot": "fix",
+      "outcome": {
+        "kind": "block",
+        "reason": "the fix is not this turn's act: the ring is on the release's turn, and the release is not made yet"
+      }
+    },
+    {
+      "from": "release_unmade",
+      "slot": "record",
+      "outcome": {
+        "kind": "block",
+        "reason": "the record is not this turn's act: the ring is on the release's turn, and the release is not made yet"
+      }
+    },
+    {
+      "from": "release_unmade",
+      "slot": "ship",
+      "outcome": {
+        "kind": "moved",
+        "edge": "The release was published",
+        "to": "release_published"
+      }
+    },
+    {
+      "from": "release_published",
+      "slot": "scan",
+      "outcome": {
+        "kind": "block",
+        "reason": "the scan is not this turn's act: the ring is on the release's turn, and the release is published, and the next round starts a new session"
+      }
+    },
+    {
+      "from": "release_published",
+      "slot": "probe",
+      "outcome": {
+        "kind": "block",
+        "reason": "the probe is not this turn's act: the ring is on the release's turn, and the release is published, and the next round starts a new session"
+      }
+    },
+    {
+      "from": "release_published",
+      "slot": "fix",
+      "outcome": {
+        "kind": "block",
+        "reason": "the fix is not this turn's act: the ring is on the release's turn, and the release is published, and the next round starts a new session"
+      }
+    },
+    {
+      "from": "release_published",
+      "slot": "record",
+      "outcome": {
+        "kind": "block",
+        "reason": "the record is not this turn's act: the ring is on the release's turn, and the release is published, and the next round starts a new session"
+      }
+    },
+    {
+      "from": "release_published",
+      "slot": "ship",
+      "outcome": {
+        "kind": "held",
+        "edge": "The release was published",
+        "to": "release_published"
+      }
+    }
+  ],
+  "continuations": []
+}

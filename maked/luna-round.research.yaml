@@ -1,0 +1,113 @@
+# The mapping table for the LunaSanitizer round machine.
+#
+# The table says what a document means: which words make a rule fire, and
+# which act the rule drives. The acts are the machine's, so this table fits
+# maked/luna-round.json and not the built-in machine, whose slots have other
+# names.
+#
+#   MAKED_MODEL=maked/luna-round.json
+#   MAKED_RESEARCH=maked/luna-round.research.yaml
+#   MAKED_CORPUS=maked/luna-round.corpus.yaml
+#   acts: scan, probe, fix, record, ship
+#
+# The order is the priority. The first rule that matches wins, so a document
+# that carries the mark of one act is read as that act even when it also
+# mentions another one.
+#
+# The marks are exact lines, not words: "act: scan" is a line a document
+# carries, and the phrases beside it are the ones only the documents of that
+# act carry. A loose word such as "corpus" would fire on every document of
+# the corpus -- the ledger of every round talks about the corpus -- and a
+# table whose first rule fires on everything is a table that reads every
+# document as a scan. The notes say what else a reader may add to a rule,
+# and what has to be taken out of the others when they add it.
+#
+# The file's name decides how it is read: a .yaml file is read as YAML and
+# every other file as JSON. It is written back in the same syntax, so an
+# edit made in the browser does not turn the file into something else.
+format: maked.research.v1
+mapping:
+  - label: A scan of the corpus
+    label_zh: 一次语料扫描
+    keywords:
+      - "act: scan"
+      - "the corpus was scanned"
+    keywords_zh:
+      - "act: scan"
+      - "语料扫过了"
+    slot: scan
+    notes: >
+      The document says what a scan of the corpus with the published analyser
+      found. A reader who wants a scan report, a census of the findings or a
+      count of the files to be added here must take the loose words of the
+      other rules out first, because the first rule that matches wins.
+    notes_zh: >
+      这份文档说的是：用已发布的分析器扫语料，扫出了什么。想把「扫描报告」
+      「findings 普查」这类词加进来的读者，必须先把其它规则里的松词拿掉，
+      因为第一条命中的规则说了算。
+  - label: A probe that pins a defect
+    label_zh: 一枚钉住缺陷的探针
+    keywords:
+      - "act: probe"
+      - "a probe was written"
+    keywords_zh:
+      - "act: probe"
+      - "探针写好了"
+    slot: probe
+    notes: >
+      The document says that a probe was written, that its expectations were
+      fixed before the change, and that it was run against the published
+      build to show the defect is real.
+    notes_zh: >
+      这份文档说的是：探针写好了，期望在改动之前就固定了，并且对已发布的
+      构建跑过，用来证明缺陷是真的。
+  - label: A change of the analyser
+    label_zh: 一次分析器改动
+    keywords:
+      - "act: fix"
+      - "the analyser was changed"
+    keywords_zh:
+      - "act: fix"
+      - "分析器改过了"
+    slot: fix
+    notes: >
+      The document says what the analyser was changed to, and that the probe
+      passes against the change and the whole suite is green.
+    notes_zh: >
+      这份文档说的是：分析器改成了什么，以及探针对改动通过、整套测试是绿的。
+  - label: A reconciliation of the corpus
+    label_zh: 一次语料核对
+    keywords:
+      - "act: record"
+      - "every difference was read"
+    keywords_zh:
+      - "act: record"
+      - "每一处差异都读了"
+    slot: record
+    notes: >
+      The document says that the frozen corpus was scanned again, that the
+      difference was computed, and that every difference was read one by one:
+      what is gone and what appeared.
+    notes_zh: >
+      这份文档说的是：冻结语料重扫了，差算出来了，每一处差异都逐条读过：
+      哪些消失了，哪些新增了。
+  - label: A release
+    label_zh: 一次发布
+    keywords:
+      - "act: ship"
+      - "the release was published"
+    keywords_zh:
+      - "act: ship"
+      - "这次发布出去了"
+    slot: ship
+    notes: >
+      The document says that the gate was green, that the version was
+      committed, tagged and pushed to both remotes, that the build on the
+      registry runs like the local one, and that the release is published.
+    notes_zh: >
+      这份文档说的是：门禁是绿的，版本提交了、打 tag 了、双推了，registry 上的
+      产物与本地一致，这次发布已经发布出去了。
+fallback:
+  label: Nothing the table knows
+  label_zh: 表里没有的东西
+  slot: ""

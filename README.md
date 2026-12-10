@@ -161,6 +161,24 @@ that work — the defects it found in the analyser, the measurement each fix
 was worth, and what the scan still does not see — is in
 [`docs/corpus-analysis.md`](docs/corpus-analysis.md).
 
+## The flywheel
+
+Those nine rounds were the same round nine times, and the order of their steps
+was never written down — it lived in the head of whoever was doing the round.
+It is a machine now: three files that
+[MAKED](https://github.com/riantr/MAKED) reads, and a script that turns it.
+
+```powershell
+.\tools\luna-flywheel.ps1 -Mode status
+```
+
+The round is five acts — the corpus, the probes, the analyser, the ledger, the
+release — and the table says which of them is legal where; every other act is
+refused by name, with the reason. The machine is
+`maked/luna-round.json`, the table that says what a document means is
+`maked/luna-round.research.yaml`, and the evidence is `maked/evidence/`. The
+description is in [`docs/flywheel.md`](docs/flywheel.md).
+
 ## Running a single sanitizer
 
 Every sanitizer has its own executable package, so it can be run on its own

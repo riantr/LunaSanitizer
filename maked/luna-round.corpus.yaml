@@ -1,0 +1,26 @@
+# The corpus the LunaSanitizer flywheel reads.
+#
+# The corpus is the evidence: one document per act, one act per round, and
+# the documents are read in the order their names say -- a round's five acts
+# are numbered 1 to 5, so the file names sort in the order the ring turns.
+#
+# The corpus is a folder of the round's own evidence, not a folder of
+# everything the project has. A document that is not evidence of an act is
+# not evidence of the flywheel, and reading it would only make the machine
+# look busy.
+#
+#   MAKED_MODEL=maked/luna-round.json
+#   MAKED_RESEARCH=maked/luna-round.research.yaml
+#   MAKED_CORPUS=maked/luna-round.corpus.yaml
+#
+# The path is relative to the folder MAKED runs in, which is the root of the
+# repository. max_results is a cap and not a count: the corpus reports how
+# many documents it holds and how many were read, so a cap that bites is
+# visible rather than silent.
+format: maked.corpus.v1
+source:
+  kind: local
+  query: ""
+  url: ""
+  path: maked/evidence
+  max_results: 500
