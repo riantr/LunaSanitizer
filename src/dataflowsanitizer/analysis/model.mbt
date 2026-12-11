@@ -48,6 +48,77 @@ pub(all) struct Summary {
 }
 
 ///|
+/// | Merges two summaries of the same function into one that knows everything
+/// | that either of them knows.
+///
+/// | A summary is what the analyser knows about a function, and what it knows
+/// | only grows: a flow that was seen in one round of the fixpoint is a flow
+/// | that happened, and the round that follows does not make it untrue. So the
+/// | merge keeps the marks, the parameters, the fields and the projections of
+/// | both, and the fixpoint over it converges.
+pub fn Summary::merge(old : Summary, new : Summary) -> Summary {
+  {
+    taint_params: merge_indices(old.taint_params, new.taint_params),
+    return_taint: @taint.TaintInfo::union(old.return_taint, new.return_taint),
+    field_taints: merge_field_taints(old.field_taints, new.field_taints),
+    projections: merge_projections(old.projections, new.projections),
+  }
+}
+
+///|
+/// | Merges two lists of indices, keeping the order of the first one.
+fn merge_indices(old : Array[Int32], new : Array[Int32]) -> Array[Int32] {
+  let out = old.copy()
+  for index in new {
+    if !out.contains(index) {
+      out.push(index)
+    }
+  }
+  out
+}
+
+///|
+/// | Merges two lists of projections, keeping the order of the first one.
+fn merge_projections(
+  old : Array[Projection],
+  new : Array[Projection],
+) -> Array[Projection] {
+  let out = old.copy()
+  for projection in new {
+    if !out.contains(projection) {
+      out.push(projection)
+    }
+  }
+  out
+}
+
+///|
+/// | Merges two lists of field taints: the taint of a field that both know
+/// | about is the taint of both.
+fn merge_field_taints(
+  old : Array[FieldTaint],
+  new : Array[FieldTaint],
+) -> Array[FieldTaint] {
+  let out = old.copy()
+  for field in new {
+    let mut merged = false
+    for i in 0..<out.length() {
+      if out[i].name == field.name {
+        out[i] = {
+          name: field.name,
+          taint: @taint.TaintInfo::union(out[i].taint, field.taint),
+        }
+        merged = true
+      }
+    }
+    if !merged {
+      out.push(field)
+    }
+  }
+  out
+}
+
+///|
 /// | An empty summary.
 pub fn Summary::empty() -> Summary {
   {

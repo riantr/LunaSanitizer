@@ -162,6 +162,7 @@ pub(all) struct Summary {
   projections : Array[Projection]
 }
 pub fn Summary::empty() -> Self
+pub fn Summary::merge(Self, Self) -> Self
 
 // Type aliases
 

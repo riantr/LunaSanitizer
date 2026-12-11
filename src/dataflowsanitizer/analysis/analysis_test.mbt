@@ -6,6 +6,14 @@ fn unit_of(source : String) -> @analysis.CodeUnit {
 }
 
 ///|
+/// | Parses a snippet of MoonBit code into an analysable unit of the same
+/// | package, under the given file name.
+fn unit_named(source : String, file : String) -> @analysis.CodeUnit {
+  let (impls, _) = @parser.parse_string(source, name=file)
+  { pkg: "test", file, impls, }
+}
+
+///|
 /// | Analyses a snippet of MoonBit code with the default policy.
 fn findings_of(source : String) -> Array[@analysis.Finding] {
   @analysis.analyze([unit_of(source)], @taint.Policy::default_policy())
@@ -861,6 +869,57 @@ test "the same interpolation in two places keeps the place of its own sink" {
   }
   assert_true(on_the_third)
   assert_true(on_the_fourth)
+}
+
+///|
+/// | A project that keeps one file per build target has two definitions of
+/// | the same name in one package: `moonbit_DependencyWalker` keeps
+/// | `read_text_file` in `fs_native.mbt` and in `fs_other.mbt`, and `main` in
+/// | `entry_async.mbt` and in `entry_sync.mbt`. The key of a function is its
+/// | package and its name, so the two definitions share one summary, and the
+/// | summary of the name is the summary of both of them: the taint that only
+/// | one of the two has must not be lost.
+test "two definitions of one name in one package keep the taint of both" {
+  let units = [
+    unit_named(
+      "fn read_text_file(path : String) -> String { @fs.read_text(path) }", "fs_native.mbt",
+    ),
+    unit_named(
+      "fn read_text_file(path : String) -> String { \"no file here: \\{path}\" }",
+      "fs_other.mbt",
+    ),
+    unit_named(
+      "fn main { let p = args()[0]\n println(read_text_file(p)) }", "main.mbt",
+    ),
+  ]
+  let findings = @analysis.analyze(units, @taint.Policy::default_policy())
+  // The reader is a sink as well as a source, so the tainted path reaches it
+  // too; the finding of the output is the one this test is about.
+  let printed = findings.filter(fn(finding) { finding.sink == "print*" })
+  assert_eq(printed.length(), 1)
+  let labels = printed[0].taints.map(fn(taint) { taint.label })
+  assert_true(labels.contains("cli"))
+  assert_true(labels.contains("file"))
+  // The order of the files is the order of the file system, and it is not
+  // sorted: the report must not depend on it.
+  let reversed = [
+    unit_named(
+      "fn main { let p = args()[0]\n println(read_text_file(p)) }", "main.mbt",
+    ),
+    unit_named(
+      "fn read_text_file(path : String) -> String { \"no file here: \\{path}\" }",
+      "fs_other.mbt",
+    ),
+    unit_named(
+      "fn read_text_file(path : String) -> String { @fs.read_text(path) }", "fs_native.mbt",
+    ),
+  ]
+  let other = @analysis.analyze(reversed, @taint.Policy::default_policy())
+  let other_printed = other.filter(fn(finding) { finding.sink == "print*" })
+  assert_eq(other_printed.length(), 1)
+  let other_labels = other_printed[0].taints.map(fn(taint) { taint.label })
+  assert_true(other_labels.contains("cli"))
+  assert_true(other_labels.contains("file"))
 }
 
 ///|

@@ -174,8 +174,13 @@ pub fn Analyzer::compute_summaries(analyzer : Analyzer) -> Unit {
         field_taints: ctx.return_fields.copy(),
         projections: projections.copy(),
       }
-      if analyzer.summary_of(f.key) != summary {
-        analyzer.summaries.set(f.key, summary)
+      // The summary of a function is merged into the summary the analyser
+      // already has, and not replaced by it: what the analyser knows about a
+      // function only grows, and a fixpoint over a growing summary converges.
+      let old = analyzer.summary_of(f.key)
+      let merged = Summary::merge(old, summary)
+      if merged != old {
+        analyzer.summaries.set(f.key, merged)
         changed = true
       }
       ()

@@ -25,7 +25,7 @@ measured the frozen snapshot and the live corpus, and both say the same thing.
 The scan is reproducible with the published tool:
 
 ```sh
-moonx riantr/LunaSanitizer@0.1.9 path/to/project
+moonx riantr/LunaSanitizer@0.1.10 path/to/project
 ```
 
 Round 9 is published as 0.1.8; the tool of 0.1.7 reports the receiver of a
@@ -36,6 +36,11 @@ expression it stands for.
 Round 10 is published as 0.1.9; the tool of 0.1.8 parses the text of an
 interpolation again at every evaluation of that interpolation, and a scan of
 the corpus takes more than twice the time it has to take.
+
+Round 11 is published as 0.1.10; the tool of 0.1.9 gives one summary to two
+definitions of the same name in one package, and the summary that survives is
+the one of the definition that comes last in the order of the files -- an
+order that is the order of the file system.
 
 The exit code is the verdict: `0` clean, `1` findings, `2` the target could
 not be located, `3` the scan found nothing but could not read every file.
@@ -58,6 +63,7 @@ every measurement, because the live corpus is rewritten while a scan runs.
 | 8 | 0.1.7 | **A field of a record carried the taint of its siblings.** A record is one value for the analyser, so one tainted field made every field of it tainted, and a field that only holds a fixed text was reported as tainted. | Two probes that differ in the field that is read: the clean field of a tainted record produced 1 finding before and 0 after, the tainted field 1 before and 1 after | 576 → **576** (+0) |
 | 9 | 0.1.8 | **The receiver of a method was not its first parameter, and a summary was the summary of another function.** The parameters of a method were numbered from the first argument, so the taint of the receiver landed on the first argument; the key of a function did not carry the name of its type, so two functions of one package with the same name shared one summary. On top of that the text of an interpolation was read as a path into a record, and the path of a summary grew without end in a function that calls itself. | 29 probes, each with a control, measured with the build of the tag `v0.1.7`; the 41 findings that are gone were read one by one and every one of them was a false positive | 576 → **597** (+21) |
 | 10 | 0.1.9 | **The analyser parsed the same text again and again.** The text of an interpolation was parsed with the official parser at every evaluation of that interpolation, and the body of a function is evaluated once per round while its summary is computed -- up to sixteen rounds -- and once per round again while the seeds of its parameters are computed, so the text of one place was parsed up to 33 times. | The two builds measured one after the other on every project, so that the drift of the machine is inside every pair and cancels out: 1160.4 s → 350.3 s on the frozen corpus and 652.2 s → 296.5 s on the live corpus, and the 69 and the 70 scan outputs are the same files, byte for byte | 597 → **597** (+0) |
+| 11 | 0.1.10 | **Two definitions of the same name in one package fought over one summary.** A project that keeps one file per build target has two definitions of one name in one package, and the key of a function is its package and its name, so the two shared one summary and replaced each other in every round of the fixpoint. The taint that only one definition had was lost, and the summary that survived was the one of the definition that came last in the order of the files -- an order that is the order of the file system. | The fixpoint of the summaries never settled: it ran its sixteen rounds for every project of the corpus, every time, and 17 functions of `moonbit_KuiwanCodeSecurity` and 2 of `moonbit_DependencyWalker` changed in every round. The regression test is two definitions of one name in one package, in either order, and the taint of both must be in the report | 617 → **617** (+0), and 34 findings of `moonbit_DependencyWalker` name the content of the file as an origin of the flow |
 
 One of the 9 findings of round 7 is a false positive of the analyser, and the
 review of the release found it: a field of a record carries the taint of the
@@ -814,6 +820,111 @@ Every finding is the same: **617** findings on the corpus and
 same places, and the 70 scan outputs of the corpus are the same
 files, byte for byte. The fix takes the time back and it does not change one
 thing the analyser says.
+
+## Round 11
+
+**Two definitions of the same name in one package fought over one summary.** The
+summary of a function was *replaced* by the summary that the next round of the
+fixpoint computed, and a project that keeps one file per build target has two
+definitions of the same name in one package. The two replaced each other, round
+after round, and the fixpoint of the summaries never settled: it ran its
+sixteen rounds -- the limit -- for every project of the corpus, every time.
+
+### The question the tenth round left open
+
+The tenth round left a question open: one file of the corpus was scanned in
+195 s in one run and in 667 s in another, and nothing explained the
+difference. The eleventh round asked whether the *work* of the analyser is the
+same from run to run, because the time of a run on this machine moves by a
+factor of three and cannot answer that.
+
+A build that counts its own work answers it: the number of rounds of every
+fixpoint and the number of function bodies that were evaluated. That number
+does not depend on the machine. Five scans of one project of the corpus gave
+the same count every time -- the analyser is deterministic, and the 195 s and
+the 667 s were the machine and not the analyser.
+
+But the count said something else: **the fixpoint of the summaries never
+settled.** It ran its sixteen rounds -- the limit -- every time.
+
+### The two definitions
+
+The build was asked which summary never settles, and it named them:
+`moonbit_KuiwanCodeSecurity` has **17** of them, `moonbit_DependencyWalker`
+has **2**, and their summaries have two shapes that alternate.
+
+The reason is that a project that keeps one file per build target has two
+definitions of the same name in one package. `moonbit_DependencyWalker` keeps
+`read_text_file` in `fs_native.mbt` -- which reads the file -- and in
+`fs_other.mbt` -- which says that the target cannot read files -- and `main` in
+`entry_async.mbt` and in `entry_sync.mbt`. The key of a function is its
+package and its name, so the two definitions share one summary, and the
+summary of one replaced the summary of the other.
+
+Three things follow from it, and all three are defects:
+
+* The fixpoint never converges, so every scan paid for sixteen rounds of the
+  summaries whatever the project needed.
+* The summary that survived was the one of the definition that came last in
+  the order of the files -- and the order of the files is the order of the
+  file system, which is not sorted. **The report of a project depended on the
+  order of its directory.**
+* The taint that only one of the two definitions has was lost whenever the
+  other one won. The content of the file that `read_text_file` reads was not
+  in the summary in half of the rounds, and the reports of
+  `moonbit_DependencyWalker` named only the command line as the origin of 34
+  flows that the content of the file reaches as well.
+
+### The fix
+
+What the analyser knows about a function only grows: a flow that was seen in
+one round is a flow that happened, and the round that follows does not make it
+untrue. So the summary that a round computes is **merged** into the summary
+the analyser already has -- the marks, the parameters, the fields and the
+projections of both are kept -- the way the seeds of the parameters are merged
+already.
+
+The summary of a name is then the summary of every definition of that name,
+and that is the right answer: a call that names the function may mean either
+definition, because only one of them is compiled for the target that is
+built.
+
+| | before | after |
+| --- | --- | --- |
+| rounds of the fixpoint of the summaries, `moonbit_DependencyWalker` | 16 | **4** |
+| function bodies evaluated there | 2336 | **584** |
+| rounds of the fixpoint of the summaries, `moonbit_KuiwanCodeSecurity` | 16 | **9** |
+| function bodies evaluated there | 12144 | **6831** |
+
+`moonbit_WireShark` has no two definitions of one name, and its fixpoint
+settled in seven rounds before the fix and settles in seven rounds after it:
+the fix does not make the fixpoint slower anywhere.
+
+### What the fix is worth
+
+| | before | after |
+| --- | --- | --- |
+| one scan of the corpus (70 projects, 1142 files) | 271.7 | **252.3** |
+
+One scan of the corpus takes **92.9%** of the time it took before. The two
+projects that have two definitions of one name are the ones that gain the
+most: `moonbit_KuiwanCodeSecurity` went from 55.5 s to 42.3 s and
+`moonbit_DependencyWalker` from 15.4 s to 10.7 s.
+
+The findings are the same: **617** findings before and **617** after, in the
+same places, with the same sinks and the same arguments. Four projects of the
+corpus report more than they did, and every one of the four reports the same
+finding with more of the truth in it:
+
+* **`moonbit_DependencyWalker`** names the content of the file that
+  `read_text_file` reads as an origin of the flow, next to the command line,
+  in **34** findings. The flow is real -- `load_graph` reads the file, and the
+  graph it builds is what `graph_output` renders -- and the report named only
+  the command line before.
+* **`moonbit_PE-bear`, `moonbit_Tetragon` and `moonbit_Themida`** name the
+  fields the taint travelled through -- the `source`, the `sink` and the
+  `detector` of `moonbit_Tetragon` -- which the summary of the second
+  definition of `main` had taken away.
 
 ## The final scan
 

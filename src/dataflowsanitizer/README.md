@@ -294,6 +294,14 @@ carries the taint explicitly and is exact.
   other one, and a call that names a function without its type can mean every
   function of that name in the package: the taint of its arguments reaches
   every one of them.
+* **The summary of a function only grows.** A summary is what the analyser
+  knows about a function, and a flow that was seen in one round of the
+  fixpoint is a flow that happened: the summary of a round is merged into the
+  summary the analyser already has, so the fixpoint settles. A project that
+  keeps one file per build target has two definitions of the same name in one
+  package, and the summary of the name is the summary of both of them -- a
+  call that names the function may mean either definition, because only one
+  of them is compiled for the target that is built.
 * **No type inference.** The analysis is purely syntactic: it does not know
   that a value is a `String`, only that it is tainted.
 * **Dynamic taint tracking is content based** and therefore best effort, as
