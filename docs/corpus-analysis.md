@@ -17,16 +17,25 @@ estimate.
 | Files read in full | 1117 |
 | Files the parser could not read | 16 — an upstream gap of `moonbitlang/parser` (`package` used as an identifier, the `loop` expression) |
 
+The live corpus has grown since that snapshot was taken: it holds **70 projects**
+and **1142 files**, 1136 of them read in full, and the project that appeared
+since — `moonbit_Checkmarx` — brings 20 findings with it. The tenth round
+measured the frozen snapshot and the live corpus, and both say the same thing.
+
 The scan is reproducible with the published tool:
 
 ```sh
-moonx riantr/LunaSanitizer@0.1.8 path/to/project
+moonx riantr/LunaSanitizer@0.1.9 path/to/project
 ```
 
 Round 9 is published as 0.1.8; the tool of 0.1.7 reports the receiver of a
 method call as tainted when the first argument of that call is tainted, and
 reports the text of an interpolation as a path into a record instead of the
 expression it stands for.
+
+Round 10 is published as 0.1.9; the tool of 0.1.8 parses the text of an
+interpolation again at every evaluation of that interpolation, and a scan of
+the corpus takes more than twice the time it has to take.
 
 The exit code is the verdict: `0` clean, `1` findings, `2` the target could
 not be located, `3` the scan found nothing but could not read every file.
@@ -48,6 +57,7 @@ every measurement, because the live corpus is rewritten while a scan runs.
 | 7 | 0.1.6 | **The standard error channel was not a sink.** The rule of the standard output is `print*`, and a glob matches from the start of a name, so `eprintln` — the way the standard library writes to the standard error channel — was not matched by it. A value that came from the command line and was printed there was not reported. | A census of every call name of the corpus: 8183 names, of which `eprintln` was used in 16 places and covered by no rule. With the rule added, the seven projects that hold those calls and their neighbours went from 57 findings to 66, and nothing was lost | 567 → **576** (+9) |
 | 8 | 0.1.7 | **A field of a record carried the taint of its siblings.** A record is one value for the analyser, so one tainted field made every field of it tainted, and a field that only holds a fixed text was reported as tainted. | Two probes that differ in the field that is read: the clean field of a tainted record produced 1 finding before and 0 after, the tainted field 1 before and 1 after | 576 → **576** (+0) |
 | 9 | 0.1.8 | **The receiver of a method was not its first parameter, and a summary was the summary of another function.** The parameters of a method were numbered from the first argument, so the taint of the receiver landed on the first argument; the key of a function did not carry the name of its type, so two functions of one package with the same name shared one summary. On top of that the text of an interpolation was read as a path into a record, and the path of a summary grew without end in a function that calls itself. | 29 probes, each with a control, measured with the build of the tag `v0.1.7`; the 41 findings that are gone were read one by one and every one of them was a false positive | 576 → **597** (+21) |
+| 10 | 0.1.9 | **The analyser parsed the same text again and again.** The text of an interpolation was parsed with the official parser at every evaluation of that interpolation, and the body of a function is evaluated once per round while its summary is computed -- up to sixteen rounds -- and once per round again while the seeds of its parameters are computed, so the text of one place was parsed up to 33 times. | The two builds measured one after the other on every project, so that the drift of the machine is inside every pair and cancels out: 1160.4 s → 350.3 s on the frozen corpus and 652.2 s → 296.5 s on the live corpus, and the 69 and the 70 scan outputs are the same files, byte for byte | 597 → **597** (+0) |
 
 One of the 9 findings of round 7 is a false positive of the analyser, and the
 review of the release found it: a field of a record carries the taint of the
@@ -718,10 +728,92 @@ two origins are both in the report.
 One scan of the frozen corpus takes **407 s** against **231 s** before the
 change. The two builds were measured one after the other on the same machine,
 project by project, so the difference is the change and not the load of the
-machine: the round resolves the fields of a record at every call and names the
-field that a method returns, and the corpus pays for the two. The one project
-the round made pathological -- `moonbit_Tracee`, whose summary grew without end
--- went from more than 230 s to 1.7 s.
+machine. The one project the round made pathological -- `moonbit_Tracee`,
+whose summary grew without end -- went from more than 230 s to 1.7 s.
+
+**Round 10 measured what this cost was, and it was not what this round
+thought.** The reading here was that the round resolves the fields of a record
+at every call and names the field that a method returns, and that the corpus
+pays for the two. The corpus pays for something else: the re-parsing of the
+interpolations, which this round added. The numbers above are measurements
+and they stand; the reading of them was a guess, and it was the wrong one.
+
+## Round 10
+
+**The analyser spent most of its time parsing the same text again.** The ninth
+round made the text of an interpolation an expression that is parsed with the
+official parser, and the parser was called once for every evaluation of that
+interpolation. The body of a function is evaluated again and again -- the
+summary of a function is computed in rounds, and every round evaluates every
+body -- so the text of one interpolation was parsed dozens of times.
+
+### The measurement that opened the round
+
+One scan of the frozen corpus took **407 s** after round 9 and **231 s** before
+it, and round 9 did not say why. Its own reading was that the round resolves the
+fields of a record at every call and names the field that a method returns, and
+that the corpus pays for the two. **That reading is wrong**, and the tenth round
+measured the cost instead of guessing at it.
+
+The first thing the measurement had to say was about the measurement itself:
+**the time of a scan of the corpus is not a number that means one thing.** The
+same build, on the same frozen corpus, took 407 s in the measurement of round 9
+and 1160.4 s in the measurement of the tenth round -- almost three
+times as long. The same build on the live corpus took 417 s in a single scan of
+the tenth round and 652.2 s in the measurement below, a drift of one and
+a half. The corpus did not move: one project measured in the live corpus
+and in the frozen snapshot of it gave nearly the same time in both places
+(DependencyWalker 80.2 s against 86.7 s, WireShark 52.3 s against 47.4 s, and
+the same findings in both). The machine moves, and on the frozen corpus it
+moved by a factor of almost three.
+
+So the two builds are measured **one after the other on every project** of the
+corpus: the drift of the machine is inside every pair, and it cancels out. What
+a pair says is the difference of the two builds and not the speed of the
+machine.
+
+### The cost of the re-parsing
+
+The parser of the tool chain keeps the text of an interpolation and not the
+expression, because the expression is only needed to build the tree of the
+file. Round 9 parses that text again, with the official parser, at the place
+the interpolation has in its file.
+
+A function body is evaluated once per round while the summary of the function
+is computed -- up to sixteen rounds -- and once per round again while the seeds
+of its parameters are computed, and once more when the findings are collected:
+the text of an interpolation is parsed up to **33 times** for the same place,
+and the parse of a place is a whole parse of a whole file -- the text is put at
+the line and the column it has in its file, so that the positions of the
+expression are the positions of the code.
+
+### The fix
+
+The expression of a place is parsed once and kept. The key of the cache is the
+place -- the file, the line, the column and the text -- because the expression
+of a place carries the positions of that place: a sink inside an interpolation
+is reported at the line of that interpolation, and a cache that kept the
+expression of the text alone would report the line of another interpolation
+that holds the same text. The regression test of the round is exactly that: the
+same text of an interpolation at two places of a file, and the sink of each of
+them is reported at its own line.
+
+### What the fix is worth
+
+| | before | after |
+| --- | --- | --- |
+| one scan of the corpus (70 projects, 1142 files) | 652.2 | 296.5 |
+| one scan of the frozen corpus (69 projects) | 1160.4 | 350.3 |
+
+One scan of the corpus takes **45.5%** of the time it took before. The
+project that was the worst before, `moonbit_KuiwanCodeSecurity`, went from 156.5 to
+64.6.
+
+Every finding is the same: **617** findings on the corpus and
+**597** findings on the frozen corpus, before and after, in the
+same places, and the 70 scan outputs of the corpus are the same
+files, byte for byte. The fix takes the time back and it does not change one
+thing the analyser says.
 
 ## The final scan
 
@@ -733,6 +825,10 @@ the round made pathological -- `moonbit_Tracee`, whose summary grew without end
 | Severity | 86 critical, 120 high, 163 medium, 228 low |
 | Taint label | 554 `cli`, 181 `env`, 168 `file`, 18 `http`, 19 `stdin` — one finding can carry several labels, so they do not add up to the number of findings |
 | Most frequent sinks | `print*` 220, `render*` 163, `eval` 58, `write_text` 37, `read_text` 26, `fs.mkdir` 14, `read_file*` 14, `process.run` 11, `eprintln` 8, `query` 7 |
+
+The live corpus gives the same picture with one project more: **617 findings**
+in 34 projects, 36 clean, 86 critical, 130 high, 165 medium, 236 low. The
+findings of the 69 projects that both corpora hold are the same, one by one.
 
 The `cli` label dominates because these projects are command line tools: a
 path that comes from `args()` is reported as a path finding, and a value

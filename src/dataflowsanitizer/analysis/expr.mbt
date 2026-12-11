@@ -1324,7 +1324,7 @@ fn Ctx::eval_interp(ctx : Ctx, elems : @list.List[InterpElem]) -> TaintInfo {
 /// | expression it stands for, so the text is parsed again here and the
 /// | expression is evaluated like any other expression.
 fn Ctx::lookup_source(ctx : Ctx, source : String, loc : Location) -> TaintInfo {
-  match parse_interp_expr(source, loc) {
+  match parse_interp_expr(ctx.analyzer.interp_cache, source, loc) {
     Some(expr) => {
       // A call inside the interpolation may return a record, and the fields
       // of that record belong to the call and not to the string around it, so

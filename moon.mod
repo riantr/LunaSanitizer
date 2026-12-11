@@ -16,7 +16,7 @@
 // exist" -- the registry holds no prebuilt wasm for this module.
 name = "riantr/LunaSanitizer"
 
-version = "0.1.8"
+version = "0.1.9"
 
 readme = "README.md"
 

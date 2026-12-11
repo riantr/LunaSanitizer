@@ -11,6 +11,9 @@ pub(all) struct Analyzer {
   summaries : Map[String, Summary]
   local_functions : Map[String, Func]
   global_exprs : Array[(String, Expr)]
+  /// | The expression of every interpolated source that has been parsed, by the
+  /// | place the interpolation has in its file.
+  interp_cache : Map[String, Expr]
 }
 
 ///|
@@ -22,6 +25,7 @@ pub fn Analyzer::new(units : Array[CodeUnit], policy : Policy) -> Analyzer {
     index: Map([]),
     groups: Map([]),
     globals: Map([]),
+    interp_cache: Map([]),
     summaries: Map([]),
     local_functions: Map([]),
     global_exprs: [],

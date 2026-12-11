@@ -49,6 +49,7 @@ pub(all) struct Analyzer {
   summaries : Map[String, Summary]
   local_functions : Map[String, @syntax.Func]
   global_exprs : Array[(String, @syntax.Expr)]
+  interp_cache : Map[String, @syntax.Expr]
 }
 pub fn Analyzer::collect_findings(Self, Map[String, Array[(Int32, @taint.TaintInfo)]]) -> Array[Finding]
 pub fn Analyzer::compute_globals(Self) -> Unit

@@ -838,6 +838,32 @@ test "the arguments of a method of a trait follow its receiver" {
 }
 
 ///|
+/// | The same text of an interpolation at two places of a file is two places.
+/// | The expression of a place carries the positions of that place, so the
+/// | text of an interpolation is parsed once per place and not once per
+/// | text: a sink inside the second interpolation is reported at the line of
+/// | the second interpolation, and not at the line of the first one, whose
+/// | text is the same.
+test "the same interpolation in two places keeps the place of its own sink" {
+  let findings = findings_of(
+    "fn main {\n  let arg = args()[0]\n  let a = \"v=\\{exec(arg)}\"\n" +
+    "  let b = \"v=\\{exec(arg)}\"\n  eprintln(b)\n}",
+  )
+  let mut on_the_third = false
+  let mut on_the_fourth = false
+  for finding in findings {
+    if finding.loc.start.lnum == 3 {
+      on_the_third = true
+    }
+    if finding.loc.start.lnum == 4 {
+      on_the_fourth = true
+    }
+  }
+  assert_true(on_the_third)
+  assert_true(on_the_fourth)
+}
+
+///|
 /// | A method of a trait that returns the field of its receiver returns
 /// | that field, and not the record it is called on.
 test "a method of a trait returns the field of its receiver" {

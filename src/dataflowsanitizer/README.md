@@ -174,6 +174,15 @@ value therefore propagates the taint of the argument to the result, and a
 value that is tainted inside a callee is reported at the sink of the callee
 with the origin of the taint in the caller.
 
+Both computations evaluate a body once per round, so the text of an
+interpolation inside a body would be parsed again and again: the official
+parser keeps the text of an interpolation and not the expression, so the text
+is parsed again at the place the interpolation has in its file. The expression
+of that place is therefore parsed once and kept. The key of the cache is the
+place -- the file, the line, the column and the text -- because the expression
+carries the positions of that place, and a sink inside an interpolation is
+reported at the line of that interpolation.
+
 ### 5. Closures
 
 A closure is a function of its own, and its body is analysed:
