@@ -12,7 +12,7 @@ the truth in it:
 
 * `moonbit_DependencyWalker` names the content of the file that
   `read_text_file` reads as an origin of the flow, next to the command line,
-  in 34 findings. The flow is real -- `load_graph` reads the file, and the
+  in 33 findings. The flow is real -- `load_graph` reads the file, and the
   graph it builds is what `graph_output` renders -- and the report named only
   the command line before.
 * `moonbit_PE-bear`, `moonbit_Tetragon` and `moonbit_Themida` name the fields
