@@ -872,7 +872,7 @@ Three things follow from it, and all three are defects:
 * The taint that only one of the two definitions has was lost whenever the
   other one won. The content of the file that `read_text_file` reads was not
   in the summary in half of the rounds, and the reports of
-  `moonbit_DependencyWalker` named only the command line as the origin of 34
+  `moonbit_DependencyWalker` named only the command line as the origin of 33
   flows that the content of the file reaches as well.
 
 ### The fix
