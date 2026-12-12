@@ -10,7 +10,8 @@
 | --- | --- | --- |
 | files scanned (live corpus) | 1094 | **1098** |
 | files read in full | 1088 | **1092** |
-| files the parser could not read | 16 | 16 |
+| files the parser could not read | 6 | 6 |
+| parse errors the parser reported | 16 | 16 |
 | findings | 347 | **347** |
 
 The four files that are new to the scan are the ones of

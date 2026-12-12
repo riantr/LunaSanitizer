@@ -7,5 +7,5 @@
 The evidence of this round, as it stands in the table of
 rounds:
 
-> 16 of 1094 files failed to parse, and the scan still said *clean*
+> 6 of the 1094 files of the corpus failed to parse, in 16 errors, and the scan still said *clean*
 

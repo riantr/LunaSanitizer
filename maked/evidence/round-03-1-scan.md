@@ -12,5 +12,5 @@ The sink rules named `process.run`, `fs.remove`, `fs.mkdir`, `fs.rename`, `fs.ch
 The difference the round was worth on the corpus: 250 → **331** (+81)
 
 The corpus of that round: 69 projects, 1123 `.mbt` files, 1117 read in
-full and 16 the parser could not read. The scan is reproducible with the
+full and 6 the parser could not read. The scan is reproducible with the
 published tool: `moonx riantr/LunaSanitizer@0.1.2 path/to/project`.

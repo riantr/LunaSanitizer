@@ -12,5 +12,5 @@ The policy named `get_cli_args`, `get_args` and `getenv` — **functions no pack
 The difference the round was worth on the corpus: 12 → **250** (+238)
 
 The corpus of that round: 69 projects, 1123 `.mbt` files, 1117 read in
-full and 16 the parser could not read. The scan is reproducible with the
+full and 6 the parser could not read. The scan is reproducible with the
 published tool: `moonx riantr/LunaSanitizer@0.1.1 path/to/project`.

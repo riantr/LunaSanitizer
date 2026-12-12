@@ -5,7 +5,7 @@
 - release: 0.1.10
 
 The corpus was scanned with the analyser that was published at the time. The
-live corpus holds 70 projects, 1142 files, 1136 of them read in full and 16 the
+live corpus holds 70 projects, 1142 files, 1136 of them read in full and 6 the
 parser could not read, and the scan finds **617** findings in 34 projects.
 
 The census of the call names of the corpus was taken again as well -- 8303 free

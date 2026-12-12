@@ -12,5 +12,5 @@ The HTTP response was not a source at all, and the analyser never evaluated the 
 The difference the round was worth on the corpus: 331 → **347** (+16)
 
 The corpus of that round: 69 projects, 1123 `.mbt` files, 1117 read in
-full and 16 the parser could not read. The scan is reproducible with the
+full and 6 the parser could not read. The scan is reproducible with the
 published tool: `moonx riantr/LunaSanitizer@0.1.3 path/to/project`.

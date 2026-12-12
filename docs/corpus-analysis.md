@@ -15,7 +15,10 @@ estimate.
 | Projects | 69 (`moonbit_*`) |
 | Files | 1123 `.mbt` — the 1098 of round 5, plus 25 files of a project that appeared since (`moonbit_BurpSuiteProfessional`) |
 | Files read in full | 1117 |
-| Files the parser could not read | 16 — an upstream gap of `moonbitlang/parser` (`package` used as an identifier, the `loop` expression) |
+| Files the parser could not read | 6 — an upstream gap of `moonbitlang/parser` (`package` used as an identifier, the `loop` expression); the parser reported 16 errors in them |
+
+The scan counts the two apart: 6 files could not be read in full, and the
+parser reported 16 errors in them.
 
 The live corpus has grown since that snapshot was taken: it holds **70 projects**
 and **1142 files**, 1136 of them read in full, and the project that appeared
@@ -53,7 +56,7 @@ every measurement, because the live corpus is rewritten while a scan runs.
 
 | Round | Release | Defect | Evidence | Corpus findings |
 | --- | --- | --- | --- | --- |
-| 1 | 0.1.0 | A file the parser could not read was counted as clean, so a target was "shown" to be free of flows it was never read for. Parse errors had no position. | 16 of 1094 files failed to parse, and the scan still said *clean* | 12 → 12 |
+| 1 | 0.1.0 | A file the parser could not read was counted as clean, so a target was "shown" to be free of flows it was never read for. Parse errors had no position. | 6 of the 1094 files of the corpus failed to parse, in 16 errors, and the scan still said *clean* | 12 → 12 |
 | 2 | 0.1.1 | The policy named `get_cli_args`, `get_args` and `getenv` — **functions no package has**. The real API of `moonbitlang/core/env` is `args()` and `get_env_vars()`, so command line and environment taint was missed entirely. | The corpus uses `env.args()` in 47 places; none of them produced a finding | 12 → **250** (+238) |
 | 3 | 0.1.2 | The sink rules named `process.run`, `fs.remove`, `fs.mkdir`, `fs.rename`, `fs.chmod`, `fs.symlink`, `fs.create`, `read_text`, `write_text` — several of them under names no package uses — and the source rule `read_to_string` never existed at all. **Command execution and most path operations were invisible.** On top of that the analyser dropped the package of a method receiver, so a qualified rule could not match the import syntax that is used today. | `@process.run` appears in the corpus in 8 places; no finding reached it | 250 → **331** (+81) |
 | 4 | 0.1.3 | The HTTP response was not a source at all, and the analyser never evaluated the body of a closure — so **every flow that crossed a closure was invisible**. | 8 closure shapes (capture, parameter, result, local function, `letrec`) all produced 0 findings, while two control cases that only wrap a value in a constructor produced 1 — so the constructor was not the blocker | 331 → **347** (+16) |
@@ -212,7 +215,8 @@ that produces none is a blind spot of the analyser and not a broken probe.
 | --- | --- | --- |
 | files scanned (live corpus) | 1094 | **1098** |
 | files read in full | 1088 | **1092** |
-| files the parser could not read | 16 | 16 |
+| files the parser could not read | 6 | 6 |
+| parse errors the parser reported | 16 | 16 |
 | findings | 347 | **347** |
 
 The four files that are new to the scan are the ones of
@@ -928,7 +932,7 @@ finding with more of the truth in it:
 
 ## The final scan
 
-69 projects, 1123 files, 1117 read in full, 16 not.
+69 projects, 1123 files, 1117 read in full, 6 not.
 
 | | |
 | --- | --- |
@@ -987,19 +991,19 @@ of a replayed request, and the body of an HTTP response that is printed or
 written to a file.
 
 A scan of the live corpus with the build of round 7 counts the same 1123
-files, the same 1117 that are read in full, the same 16 that cannot be read
-and the same 576 findings as the frozen snapshot the measurement was made on,
-in 69 of 69 projects.
+files, the same 1117 that are read in full, the same 6 files that cannot be
+read and the same 576 findings as the frozen snapshot the measurement was
+made on, in 69 of 69 projects.
 
 The same holds for round 8: a scan of the live corpus with the build of
 round 8 counts the same 1123 files, the same 1117 that are read in full, the
-same 16 that cannot be read and the same 576 findings, and the report of every
-one of the 69 projects is the same file byte for byte as the report of the
-build of round 7.
+same 6 files that cannot be read and the same 576 findings, and the report
+of every one of the 69 projects is the same file byte for byte as the report
+of the build of round 7.
 
 The same holds for round 9: a scan of the live corpus with the build of round
-9 counts 70 projects, 1140 files, 1134 that are read in full, the same 16 that
-cannot be read and 617 findings. The corpus grew by one project since the
+9 counts 70 projects, 1140 files, 1134 that are read in full, the same 6 files
+that cannot be read and 617 findings. The corpus grew by one project since the
 snapshot was taken -- `moonbit_Checkmarx`, with 17 files and 20 findings -- and
 the report of every one of the 69 projects of the snapshot is the same file,
 line for line, as the report of the frozen scan.
@@ -1013,9 +1017,9 @@ line for line, as the report of the frozen scan.
 * **A qualified rule reads the package name off the call site**, which is
   the name the *source* uses. A project that imports the package under
   another name is not recognised; the rule has to be added to a policy file.
-* **16 files cannot be parsed at all.** That is an upstream gap of
-  `moonbitlang/parser`, and the scan says *incomplete* instead of *clean*
-  for every target that holds one.
+* **6 files cannot be parsed at all**, and the parser reported 16 errors in
+  them. That is an upstream gap of `moonbitlang/parser`, and the scan says
+  *incomplete* instead of *clean* for every target that holds one.
 * **A closure is resolved by the name it is bound to in the scope.** A
   closure that travels in a record or in a container is not resolved, and
   neither is one that is only reachable through a field.
