@@ -941,6 +941,18 @@ The live corpus gives the same picture with one project more: **617 findings**
 in 34 projects, 36 clean, 86 critical, 130 high, 165 medium, 236 low. The
 findings of the 69 projects that both corpora hold are the same, one by one.
 
+The published artefact says the same about the live corpus. `moonx
+riantr/LunaSanitizer@0.1.10` -- the wasm the registry holds -- reads the 70
+projects of the corpus and finds **617** findings in 34 of them, 36 projects
+clean, 86 critical, 130 high, 165 medium and 236 low, over 1142 files: the
+numbers of the live corpus, read off the artefact the release made and not off
+a build that is gone.
+
+The whole corpus took 61.4 s with it. The rounds were measured with the
+native debug build of the repository, which is another artefact and another
+target, so the seconds are not comparable; the findings are, and they are the
+same.
+
 The `cli` label dominates because these projects are command line tools: a
 path that comes from `args()` is reported as a path finding, and a value
 that comes from `args()` and is printed is reported as an output finding.
