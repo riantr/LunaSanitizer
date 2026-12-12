@@ -25,6 +25,17 @@ and **1142 files**, 1136 of them read in full, and the project that appeared
 since — `moonbit_Checkmarx` — brings 20 findings with it. The tenth round
 measured the frozen snapshot and the live corpus, and both say the same thing.
 
+The census of the call names was taken again today with the script of the
+rounds, on the corpus as it is now: **8303** free names, the number the
+eleventh round counted, `eprintln` in **16** places and `@process.run` in **8**
+places, the numbers of rounds 7 and 3, and `env.args()` in **50** places where
+round 2 counted 47 — the corpus grew two call sites since, and the project
+that came later holds one more. The qualified calls of the standard library
+that rounds 10 and 11 counted (127) are counted through the
+`import "moonbitlang/..."` lines of the corpus, and the corpus writes its
+packages as `using @pkg` now, so that number belongs to the corpus of that
+time.
+
 The scan is reproducible with the published tool:
 
 ```sh
