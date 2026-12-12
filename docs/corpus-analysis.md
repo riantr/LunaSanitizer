@@ -15,7 +15,7 @@ estimate.
 | Projects | 69 (`moonbit_*`) |
 | Files | 1123 `.mbt` — the 1098 of round 5, plus 25 files of a project that appeared since (`moonbit_BurpSuiteProfessional`) |
 | Files read in full | 1117 |
-| Files the parser could not read | 6 — an upstream gap of `moonbitlang/parser` (`package` used as an identifier, the `loop` expression); the parser reported 16 errors in them |
+| Files the parser could not read | 6 — an upstream gap of `moonbitlang/parser` (`package` used as an identifier, the `loop` expression) |
 
 The scan counts the two apart: 6 files could not be read in full, and the
 parser reported 16 errors in them.
