@@ -937,6 +937,13 @@ finding with more of the truth in it:
 | Taint label | 554 `cli`, 181 `env`, 168 `file`, 18 `http`, 19 `stdin` — one finding can carry several labels, so they do not add up to the number of findings |
 | Most frequent sinks | `print*` 220, `render*` 163, `eval` 58, `write_text` 37, `read_text` 26, `fs.mkdir` 14, `read_file*` 14, `process.run` 11, `eprintln` 8, `query` 7 |
 
+The table was measured with the build of the tag `v0.1.9`, and the published
+artefact says the same over the same 69 projects -- 597 findings in 33 of
+them, 36 clean, the same severity -- with one label more: **201** `file` where
+the table says 168. The difference of 33 is the eleventh round: with the build
+of the table `moonbit_DependencyWalker` named the content of the file in no
+finding at all, and the published artefact names it in 33.
+
 The live corpus gives the same picture with one project more: **617 findings**
 in 34 projects, 36 clean, 86 critical, 130 high, 165 medium, 236 low. The
 findings of the 69 projects that both corpora hold are the same, one by one.
