@@ -245,6 +245,17 @@ pub fn Policy::default_policy() -> Policy {
       { pattern: "read_binary", label: "file", },
       { pattern: "read_lines", label: "file", },
       { pattern: "read_to_string", label: "file", },
+      // The current generation of the `fs` package reads a file into a
+      // string or into bytes with `read_file_to_string` and
+      // `read_file_to_bytes`, and it reads the whole file into bytes with
+      // `read_file`. The rules above name the readers of the older
+      // generations, so the content of a file that a project reads with the
+      // current one was not a source at all: a file read with a fixed path
+      // carried no taint, and a file read with a tainted path carried the
+      // taint of the path instead of the taint of the content.
+      { pattern: "read_file_to_string", label: "file", },
+      { pattern: "read_file_to_bytes", label: "file", },
+      { pattern: "read_file", label: "file", },
       // `moonbitlang/core/env` exposes the command line as `args()`; the
       // `get_cli_args` / `get_args` names are kept so that user written
       // wrappers around it are recognised as well.
@@ -319,6 +330,15 @@ pub fn Policy::default_policy() -> Policy {
       { pattern: "fs.create", label: "path", severity: High, args: [], },
       { pattern: "fs.opendir", label: "path", severity: High, args: [], },
       { pattern: "fs.readdir", label: "path", severity: High, args: [], },
+      // The current generation of the package names its directory operations
+      // differently: `moonbitlang/x/fs` says `create_dir`, `remove_dir`
+      // and `read_dir` where `moonbitlang/async/fs` says `mkdir`, `rmdir`
+      // and `readdir`. The rules above name the older generation, so the
+      // directory that a project creates, removes or reads with the current
+      // one was invisible to the analyser.
+      { pattern: "fs.create_dir", label: "path", severity: High, args: [], },
+      { pattern: "fs.remove_dir", label: "path", severity: High, args: [], },
+      { pattern: "fs.read_dir", label: "path", severity: High, args: [], },
       { pattern: "fs.walk", label: "path", severity: High, args: [], },
       { pattern: "fs.tmpdir", label: "path", severity: High, args: [], },
       {

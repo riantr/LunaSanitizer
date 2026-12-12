@@ -302,6 +302,14 @@ carries the taint explicitly and is exact.
   package, and the summary of the name is the summary of both of them -- a
   call that names the function may mean either definition, because only one
   of them is compiled for the target that is built.
+* **The rules name both generations of the standard library.** The `fs`
+  package moved: `moonbitlang/async/fs` and `moonbitlang/core/async/fs` say
+  `mkdir`, `rmdir` and `readdir`, while `moonbitlang/x/fs` says `create_dir`,
+  `remove_dir` and `read_dir`. The readers are named as well -- `read_text`
+  and `read_file` of the older ones, `read_file_to_string` and `read_file`
+  of the current one. A rule that names only one generation misses every
+  project written against the other, so the policy names the operations of
+  both.
 * **No type inference.** The analysis is purely syntactic: it does not know
   that a value is a `String`, only that it is tainted.
 * **Dynamic taint tracking is content based** and therefore best effort, as

@@ -80,6 +80,49 @@ test "the content of a file is an untrusted source" {
 }
 
 ///|
+/// | The current generation of the `fs` package creates a directory with
+/// | `create_dir`, and a path that comes from the command line and reaches it
+/// | is a path flow.
+test "a path reaching create_dir of the current fs is reported" {
+  let findings = findings_of(
+    "fn main { let dir = args()[0]\n @fs.create_dir(dir) }",
+  )
+  assert_eq(findings.length(), 1)
+  assert_eq(findings[0].sink, "fs.create_dir")
+  assert_eq(findings[0].sink_label, "path")
+  assert_eq(findings[0].severity, @taint.High)
+  assert_eq(findings[0].taints[0].label, "cli")
+}
+
+///|
+/// | The content of a file that is read with a fixed path is untrusted all
+/// | the same: the path is not the thing that carries the taint, the content
+/// | is.
+test "the content of a file read with a fixed path is reported" {
+  let findings = findings_of(
+    "fn main { let content = @fs.read_file_to_string(\"/etc/hosts\")\n println(content) }",
+  )
+  assert_eq(findings.length(), 1)
+  assert_eq(findings[0].sink, "print*")
+  assert_eq(findings[0].taints.length(), 1)
+  assert_eq(findings[0].taints[0].label, "file")
+}
+
+///|
+/// | The current generation of the `fs` package reads the whole file into
+/// | bytes with `read_file`, and what the file says is as untrusted as the
+/// | file it came from.
+test "the content of a file read with read_file is reported" {
+  let findings = findings_of(
+    "fn main { let content = @fs.read_file(\"/etc/hosts\")\n println(content) }",
+  )
+  assert_eq(findings.length(), 1)
+  assert_eq(findings[0].sink, "print*")
+  assert_eq(findings[0].taints.length(), 1)
+  assert_eq(findings[0].taints[0].label, "file")
+}
+
+///|
 /// | The other side of an HTTP connection chooses the response, so the
 /// | response body is untrusted input.
 test "the response of an http request is an untrusted source" {

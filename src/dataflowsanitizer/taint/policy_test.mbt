@@ -116,6 +116,66 @@ test "the default policy knows the real fs and process functions" {
 }
 
 ///|
+/// | The current generation of the `fs` package names its directory
+/// | operations `create_dir`, `remove_dir` and `read_dir`, where the older
+/// | `moonbitlang/async/fs` says `mkdir`, `rmdir` and `readdir`. The rules
+/// | name the older generation, so the directory operations of the current
+/// | one were invisible to the analyser.
+test "the default policy knows the directory operations of the current fs" {
+  let policy = @taint.Policy::default_policy()
+  assert_eq(
+    policy
+    .sink_for([["fs", "create_dir"], ["create_dir"]])
+    .map(fn(s) { s.label }),
+    Some("path"),
+  )
+  assert_eq(
+    policy
+    .sink_for([["fs", "remove_dir"], ["remove_dir"]])
+    .map(fn(s) { s.label }),
+    Some("path"),
+  )
+  assert_eq(
+    policy.sink_for([["fs", "read_dir"], ["read_dir"]]).map(fn(s) { s.label }),
+    Some("path"),
+  )
+  assert_eq(
+    policy
+    .sink_for([["fs", "create_dir"], ["create_dir"]])
+    .map(fn(s) { s.severity }),
+    Some(@taint.High),
+  )
+  // The older generation keeps its own rules.
+  assert_eq(
+    policy.sink_for([["fs", "rmdir"], ["rmdir"]]).map(fn(s) { s.label }),
+    Some("path"),
+  )
+}
+
+///|
+/// | The current generation of the `fs` package reads a file into a string
+/// | or into bytes, and it reads the whole file into bytes; the content of
+/// | that file is as untrusted as the file it came from.
+test "the default policy knows the readers of the current fs" {
+  let policy = @taint.Policy::default_policy()
+  assert_eq(
+    policy.source_for([["fs", "read_file_to_string"], ["read_file_to_string"]]),
+    Some("file"),
+  )
+  assert_eq(
+    policy.source_for([["fs", "read_file_to_bytes"], ["read_file_to_bytes"]]),
+    Some("file"),
+  )
+  assert_eq(
+    policy.source_for([["fs", "read_file"], ["read_file"]]),
+    Some("file"),
+  )
+  // A glob matches a whole segment of the name, so the rule of `read_file`
+  // does not reach the readers whose name says more than that.
+  assert_eq(policy.source_for([["fs", "read_file_at"]]), None)
+}
+
+///|
 test "the default policy knows the http requests" {
   let policy = @taint.Policy::default_policy()
   // The two generations of the package name their requests differently, so

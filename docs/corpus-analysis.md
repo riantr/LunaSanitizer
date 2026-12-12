@@ -1019,6 +1019,174 @@ snapshot was taken -- `moonbit_Checkmarx`, with 17 files and 20 findings -- and
 the report of every one of the 69 projects of the snapshot is the same file,
 line for line, as the report of the frozen scan.
 
+## The second corpus
+
+The projects that Qoder works on live under `D:\src\qoder\Projects`, and
+they are a corpus of their own: the analyser had never seen them, and they
+are written against a different generation of the standard library.
+
+| | |
+| --- | --- |
+| Path | `D:\src\qoder\Projects` |
+| Projects | 40 -- every directory of it that holds MoonBit sources, except the scratch directory `.rtsan_probe` and `LesionAnalysis`, which is a .NET solution |
+| Files | 1465 read by the analyser, 1459 of them read in full, 6 not |
+| Parse errors | 34, in those 6 files |
+| Findings | **663** in 29 projects; 11 projects are clean |
+
+The 1465 files are not only the sources of the projects: 602 of them are the
+copies of the standard library that two of the projects hold -- 168 in
+`moonbit_DependencyWalker\.repos\moonbitlang\x\0.5.7` and 434 in
+`moonbit_PumaScan\.tmp`, where the copies of the `lexer`, of the `parser` and
+of the `x` collection are. The analyser skips `_build`, `.mooncakes`, `.git`
+and `node_modules`, and it does not skip `target`, so those copies are read
+with the sources of the projects that hold them. The findings of the corpus
+are about both, and the copy of the `x` collection is the one that shows
+which generation of the `fs` package the projects are written against.
+
+The scan with the published analyser took 524.3 s. The severity of the 663
+findings is 45 critical, 176 high, 151 medium and 291 low, and their taint
+labels are 714 `cli`, 210 `env`, 57 `stdin` and 45 `file`.
+
+## Round 12
+
+### The two generations of the `fs` package
+
+The scan of the second corpus found this defect in the analyser itself:
+
+**The rules of the policy named the older generation of the `fs` package.**
+The package moved: `moonbitlang/async/fs` and `moonbitlang/core/async/fs` say
+`mkdir`, `rmdir` and `readdir`, while `moonbitlang/x/fs` says `create_dir`,
+`remove_dir` and `read_dir`; the readers of the older ones are `read_text`
+and `read_file`, the readers of the current one are `read_file_to_string`
+and `read_file`. The rules named the older generation, and this corpus is
+written against the newer one.
+
+The names were not guessed: the corpus holds a copy of both generations --
+`moonbit_DependencyWalker\.repos\moonbitlang\x\0.5.7\fs` is the current
+`moonbitlang/x/fs` and `moonbit_Codacy\.mooncakes\moonbitlang\async\src\fs`
+the older `moonbitlang/async/fs` -- and the rules name the functions of the
+older one.
+
+Two things follow from it, and both are defects:
+
+* **A directory that a project creates, removes or reads was invisible.**
+  The rules `fs.mkdir`, `fs.rmdir` and `fs.readdir` name functions of a
+  package that this corpus does not use, and the calls that it makes --
+  `fs.create_dir` 37 times, `fs.remove_dir` 34 times and `fs.read_dir` 28
+  times -- are matched by no rule at all. A path that came from the command
+  line and reached one of them was not reported.
+* **The content of a file was not a source.** The sources named `read_text`,
+  `read_binary` and `read_lines`, the readers of the older generations; the
+  readers of the current one, `read_file_to_string` (73 places),
+  `read_file_to_bytes` (32 places) and `read_file` (26 places), were not
+  sources. A file that is read with a fixed path carried no taint at all, so
+  what the file said was invisible wherever it went, and a file that is read
+  with a tainted path carried the taint of the path instead of the taint of
+  the content.
+
+The first corpus calls none of `create_dir`, `remove_dir`, `read_dir` and
+`read_file_to_string`, but five of its projects read a file all the same, and
+the content of what they read was not a source there either:
+`moonbit_EMET` and `moonbit_KuiwanCodeSecurity` call `fs.read_file` of the
+older generation 21 times, `moonbit_CFFExplorer` and `moonbit_checksec` call
+`fs.read_file_to_bytes` of the current one 3 times, and `moonbit_Ghidra` has
+a `read_file` of its own. The rules of the round therefore change the first
+corpus as well, and the measurement below says by how much. The numbers of
+the earlier rounds stay the numbers of their own releases; they are not
+rewritten, but the release of this round finds more in the first corpus than
+the release before it did.
+
+### The census of the call names
+
+The census of the call names of the second corpus says where the gap is:
+21,631 names, of which the rules of the policy cover 278. Every qualified
+call of the corpus was looked at as well, package by package: the only calls
+of the standard library that no rule covers are the three directory
+operations and the two readers above. One more reader is covered, but only
+as a sink: the rule `read_file*` names `fs.read_file` as a path, and what
+that call returns is the content of the file. The rest are the projects'
+own modules -- `nativemem`, `construction`, `policy`, `scanner` and the rest
+-- and the functions of the standard library that touch nothing dangerous,
+such as `fs.path_exists`, `fs.is_file` and `fs.file_size`.
+
+### The evidence
+
+The defect was pinned by nine probes, and every one of them was run against
+the published build before the analyser was changed:
+
+| probe | what it calls | the published build | after the change |
+| --- | --- | --- | --- |
+| `create_dir` | `@fs.create_dir` | 0 findings | 1 |
+| `remove_dir` | `@fs.remove_dir` | 0 findings | 1 |
+| `read_dir` | `@fs.read_dir` | 0 findings | 1 |
+| `read_fixed` | `@fs.read_file_to_string` with a fixed path | 0 findings | 1, the origin is `file` |
+| `read_tainted` | `@fs.read_file_to_string` with a tainted path | 2 findings, the origin is `cli` | 2, the origins are `cli` and `file` |
+| `read_file_fixed` | `@fs.read_file` with a fixed path | 0 findings | 1, the origin is `file` |
+| `mkdir` | `@fs.mkdir`, the older generation | 1 finding | 1 |
+| `write_to_file` | `@fs.write_string_to_file` | 1 finding | 1 |
+| `read_text` | `@fs.read_text`, the older generation | 2 findings, the origins are `cli` and `file` | the same |
+
+The last three are the controls: the rules that already exist must keep
+working, and they do. The readers are a source and a sink at the same time,
+so a reader with a tainted path is reported twice -- once for the path it
+reads and once for the content it returns.
+
+### The fix
+
+The policy of the default rules names the operations of both generations of
+the `fs` package:
+
+* the sinks `fs.create_dir`, `fs.remove_dir` and `fs.read_dir` join
+  `fs.mkdir`, `fs.rmdir` and `fs.readdir`;
+* the sources `read_file_to_string`, `read_file_to_bytes` and `read_file`
+  join `read_text`, `read_binary` and `read_lines`.
+
+The rules of the older generation are not wrong -- `moonbitlang/async/fs`
+really has `mkdir`, `rmdir`, `readdir`, `opendir`, `create` and `remove` --
+so they stay, and the names of the newer one join them.
+
+The regression tests of the round are five: two in the policy and three in
+the analysis. They fail without the change -- the directory is not reported,
+and the content of a file that is read with a fixed path is not reported
+either -- and they pass with it. The suite is 820 tests, and the five of
+them are the only ones that fail when the change is taken back.
+
+### What the fix is worth on the corpus
+
+Both corpora were scanned again, with the build of the tag `v0.1.10` and
+with the build of the round, measured one after the other on every project,
+so that the drift of the machine is inside every pair and cancels out. The
+counts do not depend on the build: over the 24 projects that were measured
+with all three of them -- the published wasm, the debug build and the release
+build of the tag -- the number of findings is the same.
+
+| corpus | findings before | findings after | new | gone | with more of the truth in it |
+| --- | --- | --- | --- | --- | --- |
+| the second corpus (40 projects, 1465 files) | 663 | 701 | 38 | 0 | 222 |
+| the first corpus (70 projects, 1142 files) | 617 | 631 | 14 | 0 | 42 |
+
+Not one finding of either corpus is gone. The rules of the older generation
+are still there, and the rules of the round only add what they did not say.
+
+The findings that appeared are of two kinds:
+
+* **The directory operations of the current generation are named now.** The
+  second corpus reports `fs.create_dir` 6, `fs.read_dir` 18 and
+  `fs.remove_dir` 1 more than it did, and every one of them is a path that
+  comes from the command line or from the environment and that reaches a
+  directory the project creates, removes or reads.
+* **The content of a file is a source now.** 13 findings of the second
+  corpus appeared because of it -- `render*` 8, `print*` 3 and
+  `write_*file*` 2 among them -- and 222 findings that were reported before
+  name the content of the file as an origin of the flow next to the command
+  line or the environment. The first corpus gains 14 findings the same way,
+  and 42 of its findings say more now.
+
+The two builds take 1028.3 s and 1026.6 s over the second corpus, and
+79.8 s and 82.9 s over the first one. They are the times of two native
+release builds and not of the published wasm, and the machine drifts, so they
+are a note and not a measurement.
+
 ## What the scan still does not see
 
 * **The rules match on the name of a call.** A function of your own named
