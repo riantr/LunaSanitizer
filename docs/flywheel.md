@@ -1,6 +1,6 @@
 # The flywheel
 
-The eleven rounds of this project were the same round eleven times: scan a corpus,
+The thirteen rounds of this project were the same round thirteen times: scan a corpus,
 find a defect in the analyser, pin it with a probe, change the analyser, read
 every difference the change made on the corpus, write the round down, release
 it. The order of those steps was never written down anywhere -- it lived in
@@ -46,7 +46,7 @@ all fifty pairs:
   state it would have had to act on: *"the probe is not this turn's act: the
   ring is on the corpus's turn, and the corpus has not been scanned yet"*.
 
-That is the whole discipline of the eleven rounds, written down: an act is only
+That is the whole discipline of the thirteen rounds, written down: an act is only
 legal where the table says it is, and everywhere else it is refused by name.
 
 A **round is one MAKED session**. The session starts at the anchors, the ring
@@ -60,7 +60,7 @@ round, named so that they are read in the order the ring turns
 (`round-09-3-fix.md` is the third act of the ninth round).
 
 A document is evidence, not a narration: it says what was measured, and the
-numbers in it are the numbers of a run of the tool. The forty-five documents
+numbers in it are the numbers of a run of the tool. The sixty-five documents
 that are in the corpus now were written from the ledger of this project
 (`docs/corpus-analysis.md`), so every fact in them is a fact that ledger
 already stands behind. The documents are a snapshot: the ledger is the source,
@@ -123,12 +123,12 @@ the same machine as tools: `maked_status`, `maked_options`, `maked_step`.
 
 ## What has been measured
 
-* The corpus holds **55** documents, one per act of the eleven rounds, and all
-  of them are read: 55 read, 55 held, nothing capped.
-* Every one of the 55 documents maps to the act it was written for: **0**
+* The corpus holds **65** documents, one per act of the thirteen rounds, and all
+  of them are read: 65 read, 65 held, nothing capped.
+* Every one of the 65 documents maps to the act it was written for: **0**
   mismatches between the slot the table gives a document and the act in its
   name.
-* All **11** rounds are driven by the machine: five steps each, the ring
+* All **13** rounds are driven by the machine: five steps each, the ring
   turning C to P to A to L to R, the group state going from Scattered to
   Settled as the round goes on, and one session per round in the timeline.
 

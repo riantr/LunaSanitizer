@@ -155,7 +155,7 @@ the analyser cannot name the field the method writes.
 
 ## Corpus analysis
 
-The rules of the taint analysis were built by scanning a corpus of 69
+The rules of the taint analysis were built by scanning a corpus of 70
 MoonBit projects and reading every finding against its source. The record of
 that work — the defects it found in the analyser, the measurement each fix
 was worth, and what the scan still does not see — is in
@@ -163,7 +163,7 @@ was worth, and what the scan still does not see — is in
 
 ## The flywheel
 
-Those nine rounds were the same round nine times, and the order of their steps
+Those thirteen rounds were the same round thirteen times, and the order of their steps
 was never written down — it lived in the head of whoever was doing the round.
 It is a machine now: three files that
 [MAKED](https://github.com/riantr/MAKED) reads, and a script that turns it.
