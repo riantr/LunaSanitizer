@@ -160,15 +160,58 @@ pub fn dot_candidates(
   receiver : Expr,
   method_value : String,
 ) -> Array[Array[String]] {
+  match receiver_path(receiver) {
+    Some(path) => path_candidates(path, method_value)
+    None => [[method_value]]
+  }
+}
+
+///|
+/// | The path of a receiver that is a path of names: `@stdio.stdout.text` is
+/// | the path `stdio.stdout.text`, and `out` is the path `out`. A receiver
+/// | that is anything else -- a call, a field of a call -- has no path.
+fn receiver_path(receiver : Expr) -> Array[String]? {
   match receiver {
     Ident(id~, loc=_) =>
       match id.name {
-        LongIdent::Ident(name~) => [[name, method_value], [method_value]]
-        LongIdent::Dot(pkg~, id=name) =>
-          [[pkg, name, method_value], [name, method_value], [method_value]]
+        LongIdent::Ident(name~) => Some([name])
+        LongIdent::Dot(pkg~, id=name) => Some([pkg, name])
       }
-    _ => [[method_value]]
+    Field(record~, accessor~, loc=_) =>
+      match accessor {
+        Accessor::Label(label) =>
+          match receiver_path(record) {
+            Some(path) => {
+              let out = path.copy()
+              out.push(label.name)
+              Some(out)
+            }
+            None => None
+          }
+        _ => None
+      }
+    _ => None
   }
+}
+
+///|
+/// | The candidates of a call whose receiver is a path of names: the whole
+/// | path with the name of the method, then the path without its first
+/// | segment, and so on, and the name of the method alone.
+fn path_candidates(
+  path : Array[String],
+  method_value : String,
+) -> Array[Array[String]] {
+  let out : Array[Array[String]] = []
+  let mut start = 0
+  while start < path.length() {
+    let candidate = path[start:].to_owned()
+    candidate.push(method_value)
+    out.push(candidate)
+    start = start + 1
+  }
+  out.push([method_value])
+  out
 }
 
 ///|

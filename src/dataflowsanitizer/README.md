@@ -310,6 +310,23 @@ carries the taint explicitly and is exact.
   of the current one. A rule that names only one generation misses every
   project written against the other, so the policy names the operations of
   both.
+* **The path of the receiver of a method call is kept.** The candidates of a
+  call are the whole path of the receiver with the name of the method, then
+  the path without its first segment, and so on, and the name of the method
+  alone. A receiver that is a path of names -- `@stdio.stdout.text` -- keeps
+  its path, so a rule can name the operation of the standard library that is
+  reached through a value of a package. A rule that named the name of the
+  method alone would match every method of that name, the method of the
+  builder of a string among them.
+* **The standard input and the standard output of the standard library are
+  named.** The readers of the standard input are `read_line`, `read_all` and
+  `read_until`; the writers of the standard output and of the standard
+  error are `print*` and `eprintln` for the builtins, `stdio.stdout.write`
+  and `stdio.stderr.write` for the channel of the `stdio` package of one
+  generation, and `stdio.stdout.text.write_string` and
+  `stdio.stderr.text.write_string` for the text view of the channel of the
+  current one. A rule that names only one of them misses every project
+  written against the other.
 * **No type inference.** The analysis is purely syntactic: it does not know
   that a value is a `String`, only that it is tainted.
 * **Dynamic taint tracking is content based** and therefore best effort, as

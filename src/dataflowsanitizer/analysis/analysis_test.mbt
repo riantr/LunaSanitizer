@@ -978,3 +978,43 @@ test "a method of a trait returns the field of its receiver" {
   )
   assert_eq(findings.length(), 0)
 }
+
+///|
+/// | The standard library writes to the standard output with its `stdio`
+/// | package, and the analyser has to keep the path of the writer to know
+/// | it: the method of the text view of the channel has the same name as the
+/// | method of the builder of a string.
+test "a value written to the standard output is reported" {
+  let findings = findings_of(
+    "fn main { let arg = args()[0]\n @stdio.stdout.text.write_string(arg) }",
+  )
+  assert_eq(findings.length(), 1)
+  assert_eq(findings[0].sink, "stdio.stdout.text.write_string")
+  assert_eq(findings[0].sink_label, "output")
+  assert_eq(findings[0].severity, @taint.Low)
+  assert_eq(findings[0].taints[0].label, "cli")
+}
+
+///|
+/// | The third reader of the standard input reads until a delimiter, and
+/// | what it reads is as untrusted as the input.
+test "the data read until a delimiter is untrusted" {
+  let findings = findings_of(
+    "fn main { let line = @stdio.stdin.text.read_until(\"\\n\")\n" +
+    "match line { Some(text) => println(text), None => () } }",
+  )
+  assert_eq(findings.length(), 1)
+  assert_eq(findings[0].sink, "print*")
+  assert_eq(findings[0].taints[0].label, "stdin")
+}
+
+///|
+/// | The builder of a string is not the standard output, and the rule of
+/// | the standard output must not reach it.
+test "the builder of a string is not the standard output" {
+  let findings = findings_of(
+    "fn main { let arg = args()[0]\n" +
+    " let out = StringBuilder(capacity=16)\n out.write_string(arg) }",
+  )
+  assert_eq(findings.length(), 0)
+}

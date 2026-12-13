@@ -237,6 +237,10 @@ pub fn Policy::default_policy() -> Policy {
     sources: [
       { pattern: "read_line", label: "stdin", },
       { pattern: "read_all", label: "stdin", },
+      // The `stdio` package reads the standard input line by line, all at
+      // once, or until a delimiter. The rules above name the first two; the
+      // third was not a source, so the data it read was not untrusted.
+      { pattern: "read_until", label: "stdin", },
       // The content of a file is as untrusted as the file it came from. The
       // rule used to be named `read_to_string`, a function no standard
       // library has, so it never matched anything; these are the readers
@@ -361,6 +365,37 @@ pub fn Policy::default_policy() -> Policy {
       // two channels carry the same kind of untrusted data, so the second one
       // is named on its own.
       { pattern: "eprintln", label: "output", severity: Low, args: [], },
+      // The standard library writes to the standard output and to the
+      // standard error through its `stdio` package, and not only through the
+      // builtins that the rules above name. One generation of the package
+      // writes to the channel itself (`@stdio.stdout.write`), and the
+      // current one writes to its text view
+      // (`@stdio.stdout.text.write_string`). A tainted value that a program
+      // prints was not reported at all.
+      {
+        pattern: "stdio.stdout.write",
+        label: "output",
+        severity: Low,
+        args: [],
+      },
+      {
+        pattern: "stdio.stderr.write",
+        label: "output",
+        severity: Low,
+        args: [],
+      },
+      {
+        pattern: "stdio.stdout.text.write_string",
+        label: "output",
+        severity: Low,
+        args: [],
+      },
+      {
+        pattern: "stdio.stderr.text.write_string",
+        label: "output",
+        severity: Low,
+        args: [],
+      },
     ],
     sanitizers: [
       { pattern: "escape*", clears: [], },

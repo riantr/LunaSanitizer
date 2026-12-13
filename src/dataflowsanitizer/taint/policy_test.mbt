@@ -281,3 +281,39 @@ test "taint info unions and filters labels" {
   assert_true(merged.has_label("http"))
   assert_false(merged.has_label("sql"))
 }
+
+///|
+/// | The `stdio` package reads the standard input with `read_line`,
+/// | `read_all` and `read_until`, and it writes to the standard output and
+/// | to the standard error with `write` in one generation of the package and
+/// | with `write_string` on the text view of the channel in the current one.
+test "the default policy knows the standard input and the standard output" {
+  let policy = @taint.Policy::default_policy()
+  assert_eq(policy.source_for([["read_until"]]), Some("stdin"))
+  assert_eq(
+    policy
+    .sink_for([["stdio", "stdout", "write"], ["write"]])
+    .map(fn(s) { s.label }),
+    Some("output"),
+  )
+  assert_eq(
+    policy
+    .sink_for([["stdio", "stderr", "write"], ["write"]])
+    .map(fn(s) { s.label }),
+    Some("output"),
+  )
+  assert_eq(
+    policy
+    .sink_for([["stdio", "stdout", "text", "write_string"], ["write_string"]])
+    .map(fn(s) { s.label }),
+    Some("output"),
+  )
+  assert_eq(
+    policy
+    .sink_for([["stdio", "stderr", "text", "write_string"], ["write_string"]])
+    .map(fn(s) { s.label }),
+    Some("output"),
+  )
+  // The builder of a string is not a writer of the standard output.
+  assert_eq(policy.sink_for([["write_string"]]), None)
+}

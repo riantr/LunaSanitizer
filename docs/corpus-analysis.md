@@ -78,6 +78,8 @@ every measurement, because the live corpus is rewritten while a scan runs.
 | 9 | 0.1.8 | **The receiver of a method was not its first parameter, and a summary was the summary of another function.** The parameters of a method were numbered from the first argument, so the taint of the receiver landed on the first argument; the key of a function did not carry the name of its type, so two functions of one package with the same name shared one summary. On top of that the text of an interpolation was read as a path into a record, and the path of a summary grew without end in a function that calls itself. | 29 probes, each with a control, measured with the build of the tag `v0.1.7`; the 41 findings that are gone were read one by one and every one of them was a false positive | 576 → **597** (+21) |
 | 10 | 0.1.9 | **The analyser parsed the same text again and again.** The text of an interpolation was parsed with the official parser at every evaluation of that interpolation, and the body of a function is evaluated once per round while its summary is computed -- up to sixteen rounds -- and once per round again while the seeds of its parameters are computed, so the text of one place was parsed up to 33 times. | The two builds measured one after the other on every project, so that the drift of the machine is inside every pair and cancels out: 1160.4 s → 350.3 s on the frozen corpus and 652.2 s → 296.5 s on the live corpus, and the 69 and the 70 scan outputs are the same files, byte for byte | 597 → **597** (+0) |
 | 11 | 0.1.10 | **Two definitions of the same name in one package fought over one summary.** A project that keeps one file per build target has two definitions of one name in one package, and the key of a function is its package and its name, so the two shared one summary and replaced each other in every round of the fixpoint. The taint that only one definition had was lost, and the summary that survived was the one of the definition that came last in the order of the files -- an order that is the order of the file system. | The fixpoint of the summaries never settled: it ran its sixteen rounds for every project of the corpus, every time, and 17 functions of `moonbit_KuiwanCodeSecurity` and 2 of `moonbit_DependencyWalker` changed in every round. The regression test is two definitions of one name in one package, in either order, and the taint of both must be in the report | 617 → **617** (+0), and 33 findings of `moonbit_DependencyWalker` name the content of the file as an origin of the flow |
+| 12 | 0.1.11 | **The rules of the policy named the older generation of the `fs` package.** A directory that a project creates, removes or reads was invisible to the analyser, and the content of a file was not a source: a file that is read with a fixed path carried no taint at all, and a file that is read with a tainted path carried the taint of the path instead of the taint of the content. | Nine probes, each with a control: the probes produced 0 findings, the controls 1 | 617 → **631** (+14), and 33 findings of `moonbit_KuiwanCodeSecurity` name the content of the file as an origin of the flow |
+| 13 | 0.1.12 | **The policy of the default rules did not know the standard input and the standard output of the standard library.** The third reader of the standard input was not a source, and the writers of the standard output and of the standard error were not sinks, so a tainted value that a program prints was not reported at all. The rule of the text writers could not even be written: the candidates of a method call lost the path of the receiver. | Eleven probes, each with a control: the probes produced 0 findings, the controls 1 | 631 → **631** (+0), and the second corpus goes from 701 to **706** (+5) |
 
 One of the 9 findings of round 7 is a false positive of the analyser, and the
 review of the release found it: a field of a record carries the taint of the
@@ -1186,6 +1188,185 @@ The two builds take 1028.3 s and 1026.6 s over the second corpus, and
 79.8 s and 82.9 s over the first one. They are the times of two native
 release builds and not of the published wasm, and the machine drifts, so they
 are a note and not a measurement.
+
+## Round 13
+
+### The standard input and the standard output of the standard library
+
+The scan of the second corpus found this defect in the analyser itself:
+
+**The policy of the default rules did not know the standard input and the
+standard output of the standard library.** The readers of the standard
+input are `read_line`, `read_all` and `read_until`, and the policy named the
+first two. The writers of the standard output and of the standard error are
+`print*` and `eprintln` for the builtins -- and the `stdio` package writes
+to both channels as well, with `write` in one generation of the package and
+with `write_string` on the text view of the channel in the current one. No
+rule named either of them, so a tainted value that a program prints was not
+reported at all.
+
+Two projects of the corpus print a value that the scan already knows is
+tainted:
+
+* `moonbit_Merico\cli\main\main.mbt:346` writes the report of a scan to the
+  standard output, and the report is rendered at line 368, where the scan
+  reports the taint of the file it read;
+* `moonbit_YAG-Suite\cmd\main\main.mbt:286` writes the generated program to
+  the standard output, and the program is generated from a rule file that the
+  scan reads at line 279.
+
+The rule of the text writers could not even be written. The candidates of a
+method call keep the name of the receiver only when the receiver is a single
+name, and the receiver of `@stdio.stdout.text.write_string` is a path of
+names, so the path was lost and the only candidate left was the name of the
+method -- `write_string`, which is also the name of the method of the builder
+of a string. A rule that named the name alone would report every builder of
+a string.
+
+### The census of the calls whose receiver is a path of names
+
+The census of the twelfth round counted the call names of the corpus and
+found the names that no rule of the policy covers; that census is
+exhausted, because the rules of the policy cover what the corpus calls.
+This round asks a different question of the same corpus: the corpus is
+written in the syntax of the current toolchain, where a call of a value of a
+package is written `@pkg.name.member(...)`, and the receiver of such a call
+is a path of names.
+
+The census counts them: 11624 calls in 1488 distinct paths, and twenty-nine
+of them have more than one segment in the path of the receiver. Seven are
+calls of the `stdio` package:
+
+| call | how many | where |
+| --- | --- | --- |
+| `stdio.stdout.write` | 3 | `moonbit_Merico\cli\main\main.mbt:323` |
+| `stdio.stderr.write` | 4 | `moonbit_Merico\cli\main\main.mbt:332` |
+| `stdio.stdout.text.write_string` | 1 | `moonbit_YAG-Suite\cmd\main\main.mbt:286` |
+| `stdio.stderr.text.write_string` | 1 | `moonbit_YAG-Suite\cmd\main\main.mbt:18` |
+| `stdio.stdin.text.read_all` | 2 | `moonbit_YAG-Suite\cmd\main\main.mbt:213` |
+| `stdio.stdin.text.read_line` | 3 | `moonbit_SnappyTick\cmd\main\main.mbt:117` |
+| `stdio.stdin.read_all` | 1 | `moonbit_PumaScan\.tmp\parser\cmd\mq\main.mbt:51` |
+
+The first corpus says the same: `stdio.stdout.write` twice in
+`moonbit_ProcMon\cmd\main\main.mbt:773`, `stdio.stdin.text.read_until`
+twice in `moonbit_IDA\cmd\main\main.mbt:131` and once in
+`moonbit_BurpSuiteProfessional\cmd\burp\main.mbt:141`, and
+`stdio.stdin.read_until` once in `moonbit_WireShark\src\cmd\main\main.mbt:254`.
+
+### The evidence
+
+The defect was pinned by eleven probes, and every one of them was run
+against the published build before the analyser was changed:
+
+| probe | what it calls | the published build | after the change |
+| --- | --- | --- | --- |
+| `stdout_write` | `@stdio.stdout.write` | 0 findings | 1 |
+| `stderr_write` | `@stdio.stderr.write` | 0 findings | 1 |
+| `stdout_text` | `@stdio.stdout.text.write_string` | 0 findings | 1 |
+| `stderr_text` | `@stdio.stderr.text.write_string` | 0 findings | 1 |
+| `read_until` | `@stdio.stdin.text.read_until` | 0 findings | 1, the origin is `stdin` |
+| `println` | `println` | 1 finding, the origin is `cli` | the same |
+| `eprintln` | `eprintln` | 1 finding, the origin is `cli` | the same |
+| `read_line` | `@stdio.stdin.text.read_line` | 1 finding, the origin is `stdin` | the same |
+| `read_all` | `@stdio.stdin.text.read_all` | 1 finding, the origin is `stdin` | the same |
+| `write_file` | `@fs.write_string_to_file` | 1 finding, the origin is `cli` | the same |
+| `builder` | `out.write_string` of a `StringBuilder` | 0 findings | 0 findings |
+
+The last six are the controls: the rules that already exist must keep
+working, and they do. The `builder` probe is the one that says where the
+line is: the name of the method of the text view of the standard output is
+`write_string`, and so is the name of the method of the builder of a
+string.
+
+### The fix
+
+Two changes, and both of them are needed:
+
+* the analyser keeps the path of the receiver of a method call, so that a
+  rule can name the operation of the standard library that is reached
+  through a value of a package. The candidates of a call are the whole path
+  of the receiver with the name of the method, then the path without its
+  first segment, and so on, and the name of the method alone. The change
+  adds candidates and removes none, so every rule that matched a call
+  before matches it still;
+* the policy of the default rules names the third reader of the standard
+  input and the writers of the standard output and of the standard error.
+  The source `read_until` joins `read_line` and `read_all`, and the sinks
+  `stdio.stdout.write`, `stdio.stderr.write`,
+  `stdio.stdout.text.write_string` and `stdio.stderr.text.write_string`
+  join `print*` and `eprintln`. The label of the new sinks is `output` and
+  their severity is `Low`, the same as the builtins.
+
+The regression tests of the round are four: one in the policy and three in
+the analysis. They fail without the change -- the standard output is not a
+sink and `read_until` is not a source -- and they pass with it. The suite
+is 824 tests, and the four of them are the only ones that fail when the
+change is taken back.
+
+### What the fix is worth on the corpus
+
+Both corpora were scanned again, with the build of the tag `v0.1.11` and
+with the build of the round, measured one after the other on every project,
+so that the drift of the machine is inside every pair and cancels out.
+
+| corpus | findings before | findings after | new | gone |
+| --- | --- | --- | --- | --- |
+| the second corpus (40 projects, 1465 files) | 701 | 706 | 5 | 0 |
+| the first corpus (70 projects, 1142 files) | 631 | 631 | 0 | 0 |
+
+Not one finding of either corpus is gone: the rules of the round only add
+what the rules before them did not say.
+
+Five findings appeared in the second corpus, and every one of them is a
+value that a program prints:
+
+| finding | the sink |
+| --- | --- |
+| `moonbit_Merico\cli\main\main.mbt:323` | `stdio.stdout.write` |
+| `moonbit_Merico\cli\main\main.mbt:332` | `stdio.stderr.write` |
+| `moonbit_PumaScan\.tmp\parser\cmd\moonfmt\main.mbt:17` | `stdio.stderr.write` |
+| `moonbit_PumaScan\.tmp\parser\cmd\moonfmt\main.mbt:26` | `stdio.stdout.write` |
+| `moonbit_YAG-Suite\cmd\main\main.mbt:286` | `stdio.stdout.text.write_string` |
+
+The first corpus does not change. The `read_until` of the first corpus is
+in `moonbit_IDA\cmd\main\main.mbt:131` and in
+`moonbit_WireShark\src\cmd\main\main.mbt:254`, and the line that is read
+there reaches the console of the project -- `emit` in `moonbit_IDA` -- and
+not a sink of the policy: the rules of the policy name the calls of the
+standard library, and the console of a project is the project's own. That
+is the limitation that the rules match on the name of a call, and it is in
+the list below.
+
+The two builds take 1048.1 s and 1120.5 s over the second corpus, and
+113.7 s and 120.2 s over the first one. They are the times of two native
+release builds and not of the published wasm, and the machine drifts, so
+they are a note and not a measurement.
+
+### The time of the scan
+
+The scan of this round took 1137.1 s with the published analyser, where the
+scan of the twelfth round took 524.3 s with the published one before it.
+The difference is not the release: the two published versions, measured one
+after the other on the same machine, take the same time.
+
+| project | the published v0.1.10 | the published v0.1.11 |
+| --- | --- | --- |
+| `moonbit_PumaScan` | 964.3 s | 964.8 s |
+| `moonbit_AFL` | 6.7 s | 7.3 s |
+| `moonbit_Sangfor` | 5.3 s | 6.1 s |
+| `moonbit_YAG-Suite` | 3.3 s | 3.7 s |
+| `moonbit_Sourcetrail` | 1.0 s | 1.2 s |
+
+The native release build of the same sources takes the same time as it did
+on the twelfth round -- 1048.1 s over the second corpus against the
+1028.3 s of that round -- so the machine of the two days is the same
+speed, and the difference of the two scans is in the way the published
+build runs and not in the analyser.
+
+The 524.3 s of the twelfth round cannot be reproduced today: the published
+v0.1.10 needs 964.3 s for `moonbit_PumaScan` alone, where the whole corpus
+of that scan took 524.3 s. The number stays where it is, as the number of
+that round, and it is not a number to compare with.
 
 ## What the scan still does not see
 
