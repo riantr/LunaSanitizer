@@ -8,6 +8,8 @@ import {
 }
 
 // Values
+pub fn count_origins(Array[@analysis.Finding]) -> Int32
+
 pub fn format_finding(@analysis.Finding) -> String
 
 pub fn format_findings(Array[@analysis.Finding]) -> String

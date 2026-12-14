@@ -68,13 +68,15 @@ PARSED	220 file(s)
 PARSE_ERRORS	0
 no taint flow reaches a sink
 FINDINGS	0
+ORIGINS	0
 SUMMARY	clean: no taint flow reaches a sink
 ```
 
 `SCANNED` is the number of files found in the target, `PARSED` the number of
 them that were read in full. A file the analyser could not read is reported
-with the position of the problem and counted as not covered. This is an
-excerpt from a real scan:
+with the position of the problem and counted as not covered.
+
+This is an excerpt from a real scan:
 
 ```
 PARSE_ERROR	.../moonbit_ZeroPath/payloads.mbt:593:13: Unexpected token package, you may expect `true`, `false`, char, int, b'...', float, double, `-`, b"...", string, `_`, id (lowercase start), `extend`, `@pkg.id`, id (uppercase start), `&`, `(`, `[`, `{`.
@@ -82,8 +84,15 @@ SCANNED	16 file(s)
 PARSED	15 file(s)
 PARSE_ERRORS	5
 FINDINGS	0
+ORIGINS	0
 SUMMARY	incomplete: 1 file(s) could not be read in full; no taint flow reaches a sink in the rest
 ```
+
+`FINDINGS` is the number of findings and `ORIGINS` the number of origins
+they carry -- one for every (finding, origin) pair. A finding that gains an
+origin keeps its place and keeps the number of findings where it was, so the
+two numbers are read together: a change that adds no finding and moves the
+flows behind the findings moves `ORIGINS` and not `FINDINGS`.
 
 The exit code is the verdict: `0` clean, `1` findings, `2` the target could
 not be located, `3` the scan found nothing but could not read every file.

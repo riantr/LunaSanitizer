@@ -100,6 +100,21 @@ pub fn format_findings(findings : Array[Finding]) -> String {
 }
 
 ///|
+/// | The number of origins a report carries: one for every (finding, origin)
+/// | pair.
+///
+/// | A finding that gains an origin keeps its place and keeps the number of
+/// | findings where it was, so a count of findings cannot see the change. This
+/// | is the number that can, and it is printed next to `FINDINGS`.
+pub fn count_origins(findings : Array[Finding]) -> Int32 {
+  let mut total = 0
+  for finding in findings {
+    total = total + finding.taints.length()
+  }
+  total
+}
+
+///|
 /// | Formats the findings as a JSON document.
 pub fn format_json(findings : Array[Finding]) -> String {
   let items : Array[JsonFinding] = []

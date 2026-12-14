@@ -38,6 +38,33 @@ test "a finding mentions the sink, the severity and the origin" {
 }
 
 ///|
+/// | Builds a finding that carries a given number of origins.
+fn finding_with_origins(origins : Int32) -> @analysis.Finding {
+  let taints : Array[@taint.TaintMark] = []
+  for i in 0..<origins {
+    taints.push({ label: "stdin", origin: location_of("app.mbt", 3 + i), })
+  }
+  { ..finding_of(), taints, }
+}
+
+///|
+test "the origins of a report are counted, not the findings" {
+  let one = finding_with_origins(1)
+  let three = finding_with_origins(3)
+  let none = finding_with_origins(0)
+  assert_eq(@report.count_origins([one]), 1)
+  assert_eq(@report.count_origins([one, three]), 1 + 3)
+  assert_eq(@report.count_origins([one, three, none]), 4)
+  assert_eq(@report.count_origins([none]), 0)
+}
+
+///|
+test "a report with no finding carries no origin" {
+  let empty : Array[@analysis.Finding] = []
+  assert_eq(@report.count_origins(empty), 0)
+}
+
+///|
 test "the findings are formatted as JSON" {
   let json = @report.format_json([finding_of()])
   assert_true(json.contains("\"sink\": \"exec\""))

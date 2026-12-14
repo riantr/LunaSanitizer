@@ -137,6 +137,7 @@ pub fn run() -> Int32 {
     println(@report.format_findings(findings))
   }
   println("FINDINGS\t\{findings.length()}")
+  println("ORIGINS\t\{@report.count_origins(findings)}")
   if findings.is_empty() {
     if incomplete == 0 {
       println("SUMMARY\tclean: no taint flow reaches a sink")

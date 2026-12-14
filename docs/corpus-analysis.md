@@ -80,6 +80,7 @@ every measurement, because the live corpus is rewritten while a scan runs.
 | 11 | 0.1.10 | **Two definitions of the same name in one package fought over one summary.** A project that keeps one file per build target has two definitions of one name in one package, and the key of a function is its package and its name, so the two shared one summary and replaced each other in every round of the fixpoint. The taint that only one definition had was lost, and the summary that survived was the one of the definition that came last in the order of the files -- an order that is the order of the file system. | The fixpoint of the summaries never settled: it ran its sixteen rounds for every project of the corpus, every time, and 17 functions of `moonbit_KuiwanCodeSecurity` and 2 of `moonbit_DependencyWalker` changed in every round. The regression test is two definitions of one name in one package, in either order, and the taint of both must be in the report | 617 → **617** (+0), and 33 findings of `moonbit_DependencyWalker` name the content of the file as an origin of the flow |
 | 12 | 0.1.11 | **The rules of the policy named the older generation of the `fs` package.** A directory that a project creates, removes or reads was invisible to the analyser, and the content of a file was not a source: a file that is read with a fixed path carried no taint at all, and a file that is read with a tainted path carried the taint of the path instead of the taint of the content. | Nine probes, each with a control: the probes produced 0 findings, the controls 1 | 617 → **631** (+14), and 33 findings of `moonbit_KuiwanCodeSecurity` name the content of the file as an origin of the flow |
 | 13 | 0.1.12 | **The policy of the default rules did not know the standard input and the standard output of the standard library.** The third reader of the standard input was not a source, and the writers of the standard output and of the standard error were not sinks, so a tainted value that a program prints was not reported at all. The rule of the text writers could not even be written: the candidates of a method call lost the path of the receiver. | Eleven probes, each with a control: the probes produced 0 findings, the controls 1 | 631 → **631** (+0), and the second corpus goes from 701 to **706** (+5) |
+| 14 | 0.1.13 | **The report stated the number of findings and not the number of origins.** A finding is its head line and the origins that reach its sink, and a version that adds a source can leave the number of findings exactly where it was -- every finding the new source reaches may already exist -- while the flows behind those findings have moved. The thirteenth round measured by the count and published a reason that the corpus does not say. | Three probes, each with a control: the probes read `FINDINGS 1` with no line for the origins, the JSON of the same run holding two of them | 631 -> **631** (0) findings and 1096 -> **1184** (88) origins on the first corpus, 701 -> **706** (+5) findings and 1406 -> **1420** (+14) origins on the second one |
 
 One of the 9 findings of round 7 is a false positive of the analyser, and the
 review of the release found it: a field of a record carries the taint of the
@@ -1367,6 +1368,139 @@ The 524.3 s of the twelfth round cannot be reproduced today: the published
 v0.1.10 needs 964.3 s for `moonbit_PumaScan` alone, where the whole corpus
 of that scan took 524.3 s. The number stays where it is, as the number of
 that round, and it is not a number to compare with.
+
+## Round 14
+
+### The number of findings is not the number of flows
+
+A finding is not its head line alone. It carries the origins that reach its
+sink, and the report says how many findings it holds. Two versions of the
+analyser can therefore move the flows behind the findings and still say the
+same number: a source that a round adds can light up findings that already
+exist, reached by another origin, and no finding is new.
+
+The thirteenth round is that case, and this round measured it on the same two
+trees with the two published analysers:
+
+| corpus | findings v0.1.11 | findings v0.1.12 | origins v0.1.11 | origins v0.1.12 |
+| --- | --- | --- | --- | --- |
+| the first corpus | 631 | 631 | 1096 | 1184 |
+| the second corpus | 701 | 706 | 1406 | 1420 |
+
+The first corpus moves by **88** origins and by **0**
+findings, and nothing else moves: `cli`, `file`, `env` and `http` are the same
+on both sides, and every severity is the same. The second one moves by
+5 findings and by 14 origins.
+
+Three projects hold the 88 origins of the first corpus:
+
+| project | findings | origins | origins of the standard input |
+| --- | --- | --- | --- |
+| `moonbit_IDA` | 44 | 96 -> 137 | 0 -> 41 |
+| `moonbit_WireShark` | 37 | 39 -> 73 | 0 -> 34 |
+| `moonbit_ProcMon` | 14 | 25 -> 38 | 4 -> 17 |
+
+### What the record of the thirteenth round said
+
+The record of that round says the first corpus does not change, and gives a
+reason: *"the line that is read there reaches the console of the project --
+`emit` in `moonbit_IDA` -- and not a sink of the policy"*.
+
+The corpus says something else. `emit` in `moonbit_IDA` is
+`for l in lines { println(l) }`, and `println` is a sink of the policy: the
+finding `cmd/main/main.mbt:20:5` is in both reports and the origin of the
+standard input joins it. The value reaches 41 findings in
+`moonbit_IDA`, 34 in `moonbit_WireShark` and 17 in
+`moonbit_ProcMon`, among them the `eval` sink of `moonbit_WireShark`
+(critical) and its `write_binary` sink (path). What is true is narrower than
+what was written: the value reaches sinks that were already reached by
+another origin, so the number of findings does not move.
+
+That sentence is not rewritten here. The record of the thirteenth round is a
+document of that round; this section is where the correction lives, with the
+number that shows the difference and the instrument that was missing.
+
+### The census was read as a list of places
+
+The census of the thirteenth round keeps every call name with the number of
+times it is called and with **the first place** it was found, so
+`stdio.stdin.text.read_until` holds the count 2 and the place `moonbit_IDA`.
+The document of that round then named three sites for a count of two, and the
+third one was the site of `read_line` in `moonbit_BurpSuiteProfessional`. The
+first corpus reads the standard input in four places, and
+`moonbit_ProcMon`'s `cmd/main/main.mbt:774` is behind 13 of the
+88 origins.
+
+### The report says how many origins it carries
+
+`src/dataflowsanitizer/report/report.mbt` has a new function
+
+```moonbit
+pub fn count_origins(findings : Array[Finding]) -> Int32 {
+  let mut total = 0
+  for finding in findings {
+    total = total + finding.taints.length()
+  }
+  total
+}
+```
+
+and both report entry points -- `src/driver/scan.mbt`, which is what
+`moonx riantr/LunaSanitizer` runs, and `src/dataflowsanitizer/cli/cli.mbt` --
+print it as a stable line next to the number of findings:
+
+```
+FINDINGS	44
+ORIGINS	137
+```
+
+The number counts **pairs**, one for every finding and every origin the
+finding carries, because that is what a round's difference is made of: a
+finding that gains an origin keeps its place and the pair count moves by
+exactly one. A count of distinct source sites would answer another question
+and would not move when an existing finding gains another origin of a source
+it already had.
+
+### The evidence
+
+Every number of this section is a number of a run:
+
+* `maked/evidence/round-14-1-scan.md` -- the two corpora with the published
+  analyser, and the four scans behind the table above;
+* `maked/evidence/round-14-2-probe.md` -- three probes, expectations fixed
+  before the change, run against `riantr/LunaSanitizer@0.1.12`: one sink with
+  two origins reads `FINDINGS 1` and no origin, and the JSON of the same run
+  holds two;
+* `maked/evidence/round-14-3-fix.md` -- the change, the two tests, and the
+  mutation that makes one of them fail: the body of `count_origins` changed
+  to return the number of findings fails
+  `src/dataflowsanitizer/report/report_test.mbt:56` with `2 != 4`, and nothing
+  else.
+* `maked/evidence/round-14-4-record.md` -- the two builds measured one after
+  the other on every project of both corpora, read as findings with their
+  origins.
+
+### What the change is worth on the corpora
+
+Nothing moved, and that is the measurement: the change is in the report and
+not in the analysis.
+
+| corpus | projects | findings before | findings after | origins before | origins after | `ORIGINS` printed |
+| --- | --- | --- | --- | --- | --- | --- |
+| the first corpus | 70 | 631 | 631 | 1184 | 1184 | 70 |
+| the second corpus | 40 | 706 | 706 | 1420 | 1420 | 40 |
+
+Every finding is the same finding, in the same place, with the same
+origins, on both corpora: 0 of 110 projects moved. What the round
+adds is that the report now states the number a count of findings
+cannot see, and the case it was written for is the thirteenth round:
+88 origins with 0 findings.
+
+### The time of the two builds
+
+The two builds take 94.2 s over the first corpus and 934.4 s
+over the second one, wall clock of a machine that runs other work as well, so
+they are a note and not a measurement.
 
 ## What the scan still does not see
 

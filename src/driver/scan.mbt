@@ -5,9 +5,14 @@ using @taint {type Policy}
 /// | Run the family's static analysis over a directory and print the report.
 ///
 /// | The output lines are the ones a QA harness greps for: `TARGET`,
-/// | `SCANNED`, `PARSED`, `PARSE_ERRORS`, `FINDINGS` and `SUMMARY`. They are
-/// | stable on purpose -- a peer check that reads this module's output must
-/// | not have to parse prose.
+/// | `SCANNED`, `PARSED`, `PARSE_ERRORS`, `FINDINGS`, `ORIGINS` and `SUMMARY`.
+/// | They are stable on purpose -- a peer check that reads this module's output
+/// | must not have to parse prose.
+///
+/// | `ORIGINS` is the number of (finding, origin) pairs. A finding that gains
+/// | an origin does not change the number of findings, so the count of
+/// | findings alone cannot tell the flows that moved from the flows that did
+/// | not.
 ///
 /// | `SCANNED` is the number of files found, `PARSED` the number of them that
 /// | were read in full. A scan that could not read every file says so in
@@ -47,6 +52,7 @@ pub fn scan(
     println(@report.format_findings(findings))
   }
   println("FINDINGS\t\{findings.length()}")
+  println("ORIGINS\t\{@report.count_origins(findings)}")
   if findings.is_empty() {
     if incomplete == 0 {
       println("SUMMARY\tclean: no taint flow reaches a sink")

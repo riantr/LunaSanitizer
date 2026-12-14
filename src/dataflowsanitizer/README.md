@@ -213,6 +213,9 @@ its severity, the location of the call, the index of the offending argument,
 the taint labels with their origin and the propagation path. Findings can be
 rendered as text or as JSON.
 
+The text report ends with the two counts of the run: `FINDINGS`, the number of
+findings, and `ORIGINS`, the number of (finding, origin) pairs behind them.
+
 ## Policy files
 
 ```json
@@ -327,6 +330,13 @@ carries the taint explicitly and is exact.
   `stdio.stderr.text.write_string` for the text view of the channel of the
   current one. A rule that names only one of them misses every project
   written against the other.
+* **A finding is counted with the origins it carries.** The report says how
+  many findings it holds (`FINDINGS`) and how many origins they hold
+  (`ORIGINS`), one origin for every finding that a source reaches. A finding
+  that gains an origin keeps its place and keeps the number of findings where
+  it was, so a count of findings cannot see a change of flows: the two numbers
+  are read together. `count_origins` counts the pairs and not the distinct
+  source sites, because a round's difference is made finding by finding.
 * **No type inference.** The analysis is purely syntactic: it does not know
   that a value is a `String`, only that it is tainted.
 * **Dynamic taint tracking is content based** and therefore best effort, as
