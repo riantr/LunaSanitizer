@@ -1,0 +1,115 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "riantr/LunaSanitizer/src/memcheck"
+
+// Values
+pub const ASAN_COVERAGE : String = "native ASan (CL=/fsanitize=address) instruments the C that the native backend generates for every package, so a heap overflow, a use-after-free or a double-free in generated code is caught; the MoonBit runtime is prebuilt and not instrumented, GC-managed arrays are checked by the runtime, and stack-use-after-return detection is off (detect_stack_use_after_return=0)"
+
+pub const LEAK_COVERAGE : String = "the MSVC AddressSanitizer runtime on Windows has no LeakSanitizer: ASAN_OPTIONS detect_leaks=1 is rejected at startup (detect_leaks is not supported on this platform), so this run does not claim a dynamic leak check; what it establishes is the native AddressSanitizer result plus the static allocation/release surface below; the leaksanitizer engine tracks only allocations made through its own API (malloc/calloc/realloc/strdup/track), and a test binary that uses that API reports a leak as ERROR: LeakSanitizer and exits 23"
+
+pub fn audit_project(String) -> AuditReport
+
+pub fn audit_source(String, String) -> (Array[Candidate], Int32)
+
+pub fn build_env(Toolchain) -> Map[String, String]
+
+pub fn candidate_lines(Array[Candidate], Array[String]) -> Array[String]
+
+pub fn candidates_of(Array[Candidate], Array[String]) -> Array[Candidate]
+
+pub fn check_kinds() -> Array[String]
+
+pub fn count_kind(Array[Candidate], String) -> Int32
+
+pub fn count_occurrences(String, String) -> Int32
+
+pub async fn fetch(String) -> String
+
+pub fn find_packages(String) -> Array[String]
+
+pub fn find_toolchain() -> Toolchain?
+
+pub fn format_candidate(Candidate) -> String
+
+pub fn has_module(String) -> Bool
+
+pub fn is_coordinate(String) -> Bool
+
+pub fn memory_kinds() -> Array[String]
+
+pub fn native_evidence_lines(String, Bool) -> Array[String]
+
+pub fn normalize_root(String) -> String
+
+pub fn parse_summary(String) -> (Int32, Int32, Int32)?
+
+pub fn print_native_run(NativeRun, Array[String]) -> Unit
+
+pub async fn resolve(String) -> String?
+
+pub async fn run_native_asan(String, String, Bool, String) -> NativeRun
+
+pub fn skipped_directory(String) -> Bool
+
+pub fn split_coordinate(String) -> (String, String)
+
+pub fn surface_lines(Array[Candidate]) -> Array[String]
+
+// Errors
+
+// Types and methods
+pub(all) struct AuditReport {
+  source : String
+  files : Int32
+  parsed : Int32
+  parse_errors : Int32
+  unreadable : Int32
+  candidates : Array[Candidate]
+}
+pub fn AuditReport::incomplete(Self) -> Int32
+
+pub(all) struct Candidate {
+  file : String
+  line : Int32
+  column : Int32
+  kind : String
+  detail : String
+}
+
+pub struct NativeRun {
+  target : String
+  source : String
+  mode : String
+  toolchain : String
+  control : String
+  packages : Array[PackageResult]
+  asan_reports : Int32
+  leak_reports : Int32
+  failed_tests : Int32
+  exit_code : Int32
+  summary : String
+}
+
+pub struct PackageResult {
+  path : String
+  tests : Int32
+  passed : Int32
+  failed : Int32
+  asan_reports : Int32
+  leak_reports : Int32
+  status : String
+  detail : String
+}
+
+pub struct Toolchain {
+  root : String
+  bin : String
+  include_dir : String
+  lib : String
+  sdk_include : String
+  sdk_lib : String
+  version : String
+}
+
+// Type aliases
+
+// Traits

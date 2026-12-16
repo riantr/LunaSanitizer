@@ -1,12 +1,15 @@
 // The unified driver of `riantr/LunaSanitizer`.
 //
 // It resolves a QA target (a registry coordinate or a path), fetches a
-// coordinate when needed, and runs the family's static analysis over it.
+// coordinate when needed, and runs either the family's static analysis over
+// it or, with `--memcheck`, the target's own tests under the native
+// AddressSanitizer (both through `src/memcheck`).
 //
-// It needs the async runtime (file IO + `moon fetch`), which only some
-// backends provide: wasm and native do; js has none, and wasm-gc wants a
-// `run_async_main` that async does not export. Naming the supported set makes
-// check/test on those backends SKIP this package instead of failing.
+// It needs the async runtime (`moon fetch`, the native runner's process
+// spawn), which only some backends provide: wasm and native do; js has none,
+// and wasm-gc wants a `run_async_main` that async does not export. Naming the
+// supported set makes check/test on those backends SKIP this package instead
+// of failing.
 supported_targets = "+wasm+native"
 
 import {
@@ -14,8 +17,7 @@ import {
   "riantr/LunaSanitizer/src/dataflowsanitizer/project",
   "riantr/LunaSanitizer/src/dataflowsanitizer/report",
   "riantr/LunaSanitizer/src/dataflowsanitizer/taint",
-  "moonbitlang/async/fs" @afs,
-  "moonbitlang/async/process",
+  "riantr/LunaSanitizer/src/memcheck",
   "moonbitlang/core/env",
   "moonbitlang/x/fs" @xfs,
 }

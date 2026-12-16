@@ -1,8 +1,13 @@
 ///|
 fn usage() -> Unit {
   let lines = [
-    "ubsan - UndefinedBehaviorSanitizer core in pure MoonBit", "", "Usage: moon run cmd/ubsan --target wasm -- [options]",
-    "", "Options:", "  --checks=<spec>   comma-separated checks/groups (default: undefined)",
+    "ubsan - UndefinedBehaviorSanitizer core in pure MoonBit", "", "Usage:", "  moon run src/ubsan/cmd/ubsan --target wasm -- [<target>] [options]",
+    "", "  <target>  a registry coordinate (author/module[@version]) or a path",
+    "            to a MoonBit module. Without a target the built-in demos run.",
+    "            With a target the source is audited for the constructs a", "            C-style undefined-behaviour check would inspect (/ % << >>).",
+    "            This is static evidence only: MoonBit has no UBSan", "            instrumentation pass and MSVC has no UBSan runtime. The",
+    "            dynamic memory-safety evidence is", "            `moon run . --target native -- --memcheck <target>`.",
+    "", "Options (demo mode):", "  --checks=<spec>   comma-separated checks/groups (default: undefined)",
     "                    e.g. all, integer, null,alignment, implicit-conversion",
     "  --only=<substr>   run only demos whose name contains <substr>", "  --halt            set halt_on_error=1 (stop at the first report)",
     "  --list-checks     print every fine-grained check and exit", "  --help            show this message",
@@ -92,6 +97,77 @@ fn print_totals(rt : @u.Runtime) -> Unit {
 }
 
 ///|
+/// The first argument that is not a flag, skipping argv[0].
+fn target_argument(args : Array[String]) -> String {
+  let mut index = 1
+  while index < args.length() {
+    let argument = args[index]
+    if !argument.has_prefix("-") {
+      return argument
+    }
+    index = index + 1
+  }
+  ""
+}
+
+///|
+/// Audit a target module for the arithmetic constructs a C-style
+/// undefined-behaviour check would inspect. Static evidence only: no
+/// instrumentation is applied and no runtime report is produced.
+async fn run_target_audit(target : String) -> Int32 {
+  let source = match @memcheck.resolve(target) {
+    Some(directory) => directory
+    None => {
+      println("ERROR\tcannot locate source for target: \{target}")
+      return 2
+    }
+  }
+  let packages = @memcheck.find_packages(source)
+  if packages.is_empty() {
+    println(
+      "ERROR\tno MoonBit package (moon.pkg) found in \{@memcheck.normalize_root(source)}",
+    )
+    return 2
+  }
+  let report = @memcheck.audit_project(source)
+  println("TARGET\t\{target}")
+  println("SOURCE\t\{report.source}")
+  println("MODE\tstatic-audit")
+  println(
+    "EVIDENCE\tstatic evidence only: MoonBit has no undefined-behaviour instrumentation pass and MSVC has no UBSan runtime, so this lists the division, modulo and shift constructs a C-style UBSan check would inspect; it reports candidates, not runtime reports",
+  )
+  println(
+    "FILES\t\{report.files} (parsed=\{report.parsed}, incomplete=\{report.incomplete()})",
+  )
+  let kinds = @memcheck.check_kinds()
+  let found = @memcheck.candidates_of(report.candidates, kinds)
+  for line in @memcheck.candidate_lines(report.candidates, kinds) {
+    println(line)
+  }
+  println("CANDIDATES\t\{found.length()}")
+  if found.length() > 0 {
+    if report.incomplete() > 0 {
+      println(
+        "SUMMARY\t\{found.length()} candidate(s); \{report.incomplete()} file(s) could not be audited in full",
+      )
+    } else {
+      println("SUMMARY\t\{found.length()} candidate(s)")
+    }
+    1
+  } else if report.incomplete() > 0 {
+    println(
+      "SUMMARY\tincomplete: no candidate in \{report.parsed} file(s); \{report.incomplete()} file(s) could not be audited in full",
+    )
+    3
+  } else {
+    println(
+      "SUMMARY\tclean: no division, modulo or shift candidate in \{report.parsed} file(s)",
+    )
+    0
+  }
+}
+
+///|
 async fn main {
   let args = @env.args()
   if has_flag(args, "--help") || has_flag(args, "-h") {
@@ -101,6 +177,10 @@ async fn main {
   if has_flag(args, "--list-checks") {
     list_checks()
     return
+  }
+  let target = target_argument(args)
+  if target != "" {
+    @env.exit(run_target_audit(target))
   }
   let env_rt = @u.Runtime::from_env()
   let options = env_rt.options

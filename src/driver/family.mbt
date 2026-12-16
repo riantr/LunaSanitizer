@@ -34,7 +34,7 @@ pub fn family() -> Array[Sanitizer] {
       name: "lsan",
       detects: "allocations that were never released",
       targets: "native",
-      run: "moonx riantr/LunaSanitizer/src/leaksanitizer/cmd/main@latest",
+      run: "moon run src/leaksanitizer/cmd/main --target native",
     },
     {
       name: "msan",
@@ -58,7 +58,7 @@ pub fn family() -> Array[Sanitizer] {
       name: "khwasan",
       detects: "kernel-style hardware address tagging errors",
       targets: "native",
-      run: "moonx riantr/LunaSanitizer/src/khwasan/cmd/main@latest",
+      run: "moon run src/khwasan/cmd/main --target native",
     },
     {
       name: "rtsan",

@@ -95,6 +95,31 @@ moon run cmd/main --target native
 `cmd/main` is a self-contained tour: allocation, an in-bounds access, a
 heap-buffer-overflow, a use-after-free and a leak check.
 
+With a target argument (a registry coordinate or a path) it runs the target's
+own tests instead of the demo: every package is run serially under the native
+AddressSanitizer of MSVC (`CL=/fsanitize=address`, build output in a
+temporary `--target-dir`), after a negative control that must report
+`heap-buffer-overflow`. `--only <substr>` restricts the run to packages equal
+to or ending in `<substr>`.
+
+```bash
+moon run cmd/main --target native -- ./my-project
+moon run cmd/main --target native -- ./my-project --only src/util
+```
+
+The report lines are `TARGET`, `SOURCE`, `MODE`, `TOOLCHAIN`, `CONTROL`, one
+`PACKAGE` line per package (`tests`, `passed`, `failed`, `asan_reports`,
+`leak_reports`, `status`), `PACKAGES`, the `EVIDENCE` lines that state what
+the run covers (the generated C is instrumented; the MoonBit runtime is
+prebuilt and GC-managed arrays are checked by the runtime;
+`detect_stack_use_after_return=0`), the static `SURFACE` counts of raw memory
+calls, `ASAN_REPORTS`, `LEAK_REPORTS` and `SUMMARY`. The exit code is `0`
+clean, `1` reports or failed tests, `2` the target is not a MoonBit module,
+`3` incomplete (a package had no tests or did not finish -- never reported
+as clean), `4` the run could not be established (no MSVC AddressSanitizer
+toolchain on this machine, or the negative control did not trigger). Without
+a target the demo runs, unchanged.
+
 ## Options
 
 `ASAN_OPTIONS` is read at initialisation; `Runtime::init_with` takes the same

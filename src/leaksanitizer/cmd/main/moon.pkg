@@ -1,5 +1,7 @@
 import {
+  "moonbitlang/core/env",
   "riantr/LunaSanitizer/src/leaksanitizer",
+  "riantr/LunaSanitizer/src/memcheck",
 }
 
 supported_targets = "-all+native"

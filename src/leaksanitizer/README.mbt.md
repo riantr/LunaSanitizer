@@ -137,6 +137,34 @@ The program also performs a check when it exits. If leaks are found, the
 report is printed and the process exits with the configured exit code, which
 is `23` by default.
 
+## Running on a target module
+
+The executable `src/leaksanitizer/cmd/main` runs the built-in demo when it is
+called without arguments, and the target mode when it is given a target (a
+registry coordinate or a path to a MoonBit module):
+
+```bash
+moon run src/leaksanitizer/cmd/main --target native -- ./my-project
+moon run src/leaksanitizer/cmd/main --target native -- ./my-project --only src/util
+```
+
+With a target, every package of the module is run serially under the native
+AddressSanitizer of MSVC (`CL=/fsanitize=address`) after a negative control
+that must report `heap-buffer-overflow`, and the run is classified from the
+target's own tests (exit `0` clean, `1` reports or failed tests, `2` the
+target is not a runnable module, `3` incomplete -- some package had no tests
+or did not finish, `4` the run could not be established).
+
+Leak detection is not claimed from that run: the MSVC AddressSanitizer on
+Windows has no LeakSanitizer, and `ASAN_OPTIONS=detect_leaks=1` is rejected
+at startup (`AddressSanitizer: detect_leaks is not supported on this
+platform`). The evidence line says so, lists the static allocation/release
+surface of the target, and counts `ERROR: LeakSanitizer` reports printed by
+this engine when the target's own tests use its tracked API (`malloc`,
+`calloc`, `realloc`, `strdup`, `track`); a leaking test binary exits `23` and
+is reported as `leak-reports`. Allocations the target makes with plain
+`malloc`, or with another allocator, are not tracked by this engine.
+
 ## Options
 
 The options are read from the `LSAN_OPTIONS` environment variable and can also

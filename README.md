@@ -27,6 +27,12 @@ real process memory, and the kernel hardware-address model needs real
 pointers -- on wasm every tagged access is a simulated address and reports as
 a wild pointer.
 
+`src/memcheck` is not a sanitizer of its own: it is the shared project-evidence
+engine (target resolution, package enumeration, MSVC toolchain discovery, the
+native AddressSanitizer per-package runner and the static audit) that the root
+CLI and the `asan`, `ubsan` and `leaksanitizer` executables use when they are
+given a target.
+
 Each sanitizer ships its own package README next to its code, and each has a
 runnable demo package under `src/<sanitizer>/cmd/`.
 
@@ -105,8 +111,91 @@ Options:
 | --- | --- |
 | `--config <file>` | read the taint policy from a JSON file |
 | `--json` | print the findings as JSON |
+| `--memcheck` | run the target's own tests under the native AddressSanitizer instead of the taint scan (dynamic memory-safety evidence; see below) |
+| `--leaks` | with `--memcheck`: add the leak-surface evidence and count `ERROR: LeakSanitizer` reports (no dynamic leak check on Windows) |
+| `--only <substr>` | with `--memcheck`: run only packages equal to or ending in `<substr>` |
 | `--list` | list the sanitizers in this module and exit |
 | `-h`, `--help` | show the usage message |
+
+## Dynamic memory-safety evidence (`--memcheck`)
+
+The taint scan is static; `--memcheck` is the dynamic mode that answers the
+same question a native sanitizer answers for a real project: are the target's
+own tests clean under AddressSanitizer?
+
+```sh
+# run every package's tests under the MSVC AddressSanitizer
+moon run . --target native -- ./my-project --memcheck
+
+# one package only, with the leak-surface evidence
+moon run . --target native -- ./my-project --memcheck --leaks --only src/util
+```
+
+The mode resolves the target, enumerates the packages of the target module
+(`moon.pkg` directories; nested modules and workspaces, `_build` and caches
+are not part of it), finds the MSVC toolchain that carries the
+AddressSanitizer runtime on this machine, and runs each package's tests
+serially with `moon test --target native --target-dir <temp>` -- the root
+package is addressed by directory (`.`), the others by `--package <pkg>`. The
+build output goes to a throwaway directory, so the target's `_build` is neither
+read nor written. `CL=/fsanitize=address` instruments the C the native backend
+generates, and `ASAN_OPTIONS` sets `detect_stack_use_after_return=0` (the fake
+stack exhausts commit charge; QA hit error 1455). It never sets
+`detect_leaks=1`: the MSVC AddressSanitizer on Windows has no LeakSanitizer
+and rejects it at startup (`AddressSanitizer: detect_leaks is not supported
+on this platform`), which would abort every test binary before it ran.
+
+Before any package is run, a negative control -- a throwaway MoonBit module
+whose test overflows a heap block -- is built with the same `CL` setting and
+the same `moon test --target native` pipeline. If the control does not report
+`heap-buffer-overflow`, no package is run and the mode exits `4`: a clean run
+means something only when the instrumentation is really in the binaries.
+
+This is a real run against `moonbit_causalnex`:
+
+```
+TARGET	D:\src\MiniMax\Projects\MoonBit\moonbit_causalnex
+SOURCE	D:/src/MiniMax/Projects/MoonBit/moonbit_causalnex
+MODE	native-asan
+TOOLCHAIN	C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools\VC\Tools\MSVC\14.52.37025/bin/Hostx64/x64
+CONTROL	heap-buffer-overflow reported as expected
+PACKAGE	src/util	tests=8	passed=8	failed=0	asan_reports=0	leak_reports=0	status=ok
+PACKAGES	1 (ok=1, no-tests=0, incomplete=0, findings=0)
+EVIDENCE	native ASan (CL=/fsanitize=address) instruments the C that the native backend generates for every package, so a heap overflow, a use-after-free or a double-free in generated code is caught; the MoonBit runtime is prebuilt and not instrumented, GC-managed arrays are checked by the runtime, and stack-use-after-return detection is off (detect_stack_use_after_return=0)
+SURFACE_FILES	113 (parsed=113, incomplete=0)
+SURFACE	allocation	0
+SURFACE	release	0
+SURFACE	raw-memory	0
+ASAN_REPORTS	0
+LEAK_REPORTS	0
+SUMMARY	clean: 1 package(s), 8 test(s) passed under AddressSanitizer with 0 reports
+```
+
+`PACKAGE` gives the counts of one package (`status` is one of `ok`,
+`no-tests`, `test-failures`, `asan-reports`, `leak-reports`, `incomplete`),
+`SURFACE` is the static raw-memory call-site count of the whole target
+(`allocation` = `malloc`/`calloc`/`realloc`/`strdup`, `release` = `free`,
+`raw-memory` = `memcpy`/`memmove`/`memset`/`memcmp`), and `EVIDENCE` states
+what the run covers: the generated C is instrumented, the MoonBit runtime is
+prebuilt and not instrumented, GC-managed arrays are checked by the runtime,
+and `detect_stack_use_after_return` is off.
+
+The exit code is the verdict: `0` clean, `1` an AddressSanitizer report, a
+`LeakSanitizer` report or a failed test, `2` the target is not a MoonBit
+module (or `--only` matched no package), `3` incomplete -- some package had
+no tests or did not finish -- and `4` the run could not be established (no
+MSVC AddressSanitizer toolchain on this machine, or the negative control did
+not trigger). **A package without tests or without a summary is never counted
+as clean.** The mode needs Windows and the MSVC AddressSanitizer runtime; on
+any other machine it reports `unsupported` and exits `4`.
+
+`--leaks` does not claim a dynamic leak check on Windows. The MSVC
+AddressSanitizer has no LeakSanitizer (`detect_leaks=1` is rejected at
+startup, see above), so the mode prints an `EVIDENCE` line saying so, adds the
+allocation/release surface, and counts `ERROR: LeakSanitizer` reports that the
+`leaksanitizer` engine prints when the target's tests use its tracked API
+(`malloc`/`calloc`/`realloc`/`strdup`/`track`); a leaking test binary of the
+engine exits `23` and is classified as `leak-reports`.
 
 ## Known limitations
 
@@ -206,6 +295,36 @@ backend, so they are run from a checkout instead:
 moon run src/leaksanitizer/cmd/main --target native
 moon run src/khwasan/cmd/main --target native
 ```
+
+The three runtime sanitizers that produce project evidence also accept a
+target (a coordinate or a path) and an optional `--only <substr>`; without a
+target they run their built-in demo, as before:
+
+```sh
+moon run src/asan/cmd/main --target native -- ./my-project
+moon run src/asan/cmd/main --target native -- ./my-project --only src/util
+moon run src/ubsan/cmd/ubsan --target native -- ./my-project
+moon run src/leaksanitizer/cmd/main --target native -- ./my-project
+moon run src/leaksanitizer/cmd/main --target native -- ./my-project --only src/util
+```
+
+- **asan** runs the target's own tests, package by package, under the native
+  AddressSanitizer -- the same pipeline and report as `--memcheck` -- and
+  prints the coverage evidence and the static raw-memory surface of the
+  target.
+- **ubsan** performs the static audit: it parses every package of the target
+  and prints one `CANDIDATE` line per division, modulo and shift construct a
+  C-style undefined-behaviour check would inspect, under `MODE static-audit`.
+  This is static evidence only: MoonBit has no UBSan instrumentation pass and
+  MSVC has no UBSan runtime. Exit code `1` when it found a candidate, `3` when
+  a file parsed with errors and none was found, `0` otherwise.
+- **leaksanitizer** runs the target under the native AddressSanitizer as well
+  and adds the leak audit (`MODE native-asan-leak-audit`). On Windows the MSVC
+  AddressSanitizer rejects `detect_leaks=1` at startup, so the mode does not
+  claim a dynamic leak check: it prints the static allocation/release surface
+  and counts `ERROR: LeakSanitizer` reports printed by the leaksanitizer
+  engine when the target's tests use its tracked API; a leaking test binary
+  exits `23` and is classified as `leak-reports`.
 
 ## The workspace
 

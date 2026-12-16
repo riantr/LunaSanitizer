@@ -35,6 +35,9 @@ pub(all) struct Options {
   mut as_json : Bool
   mut list : Bool
   mut help : Bool
+  mut memcheck : Bool
+  mut leaks : Bool
+  mut only : String
 }
 
 pub(all) struct Sanitizer {

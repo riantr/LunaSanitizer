@@ -13,6 +13,18 @@ moon test                              # 190 个测试
 moon run cmd/ubsan -- --checks=all     # 29 个演示，触发全部 31 项检查
 ```
 
+带**目标参数**（注册表坐标或路径）时不跑演示，而是对目标模块做静态审计：
+
+```
+moon run cmd/ubsan --target native -- ./my-project
+```
+
+逐包解析目标的 `.mbt` 文件并打印 `MODE	static-audit`：`CANDIDATE` 行列出
+除法 `/`、取余 `%`、移位 `<<`/`>>` 候选站点（`CANDIDATES` 为总数），有候选时
+退出码 1、有文件解析不全且无候选时退出码 3、否则 0。**这只是静态证据**：
+MoonBit 没有 UBSan 插桩 pass，MSVC 也没有 UBSan 运行时；动态内存安全证据用
+根 CLI 的 `moon run . --target native -- --memcheck ./my-project`。
+
 ---
 
 ## 真实输出

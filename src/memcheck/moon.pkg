@@ -1,0 +1,20 @@
+// The project-evidence engine shared by the root CLI and the runtime sanitizer
+// executables.
+//
+// A QA target is a MoonBit module: the engine locates its packages, runs the
+// target's own tests package by package under a real native AddressSanitizer
+// (`CL=/fsanitize=address` on MSVC), and audits the source for the constructs
+// a sanitizer runtime can reason about.  It needs the async runtime (process
+// spawn + temporary build directories), which requires wasm or native.
+supported_targets = "+wasm+native"
+
+import {
+  "moonbitlang/async/fs" @afs,
+  "moonbitlang/async/process",
+  "moonbitlang/core/env",
+  "moonbitlang/lexer/basic",
+  "moonbitlang/parser",
+  "moonbitlang/parser/syntax",
+  "moonbitlang/x/fs",
+  "riantr/LunaSanitizer/src/dataflowsanitizer/project",
+}

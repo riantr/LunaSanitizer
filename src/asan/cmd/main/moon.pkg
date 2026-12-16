@@ -1,5 +1,12 @@
 import {
+  "moonbitlang/core/env",
   "riantr/LunaSanitizer/src/asan",
+  "riantr/LunaSanitizer/src/memcheck",
 }
+
+// The project mode of this executable spawns `moon` and reads temporary build
+// directories through the async runtime, which only wasm and native provide.
+
+supported_targets = "+wasm+native"
 
 pkgtype(kind: "executable")
