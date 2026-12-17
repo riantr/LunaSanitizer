@@ -63,8 +63,10 @@ A **target** is either a registry coordinate (`author/module`, optionally
 into a throwaway directory, so the scan never writes into the project you
 are standing in.
 
-The scan prints stable, greppable lines. This is a real run against
-`riantr/moonbit_doubleML@0.164.71`:
+Every report starts with a `TOOL` line naming the QA tool and its version
+(`riantr/LunaSanitizer@<version>`), in stdout and in a saved result file
+alike. The scan then prints stable, greppable lines; below are the scan
+lines of a real run against `riantr/moonbit_doubleML@0.164.71`:
 
 ```
 TARGET	riantr/moonbit_doubleML@0.164.71
@@ -101,7 +103,8 @@ two numbers are read together: a change that adds no finding and moves the
 flows behind the findings moves `ORIGINS` and not `FINDINGS`.
 
 The exit code is the verdict: `0` clean, `1` findings, `2` the target could
-not be located, `3` the scan found nothing but could not read every file.
+not be located, `3` the scan found nothing but could not read every file,
+`5` `--out` was given but the result file could not be written.
 **A target that was not read in full has not been shown to be free of taint
 flows**, so the scan says so instead of calling it clean.
 
@@ -114,8 +117,20 @@ Options:
 | `--memcheck` | run the target's own tests under the native AddressSanitizer instead of the taint scan (dynamic memory-safety evidence; see below) |
 | `--leaks` | with `--memcheck`: add the leak-surface evidence and count `ERROR: LeakSanitizer` reports (no dynamic leak check on Windows) |
 | `--only <substr>` | with `--memcheck`: run only packages equal to or ending in `<substr>` |
+| `--out <dir>` | also write the report to `<dir>` as `LunaSanitizer-<version>_<mode>_<target>.txt`; the directory is created if missing |
 | `--list` | list the sanitizers in this module and exit |
 | `-h`, `--help` | show the usage message |
+
+With `--out <dir>` the report is written to
+`<dir>/LunaSanitizer-<version>_<mode>_<target>.txt` (the directory is created
+if missing). `<mode>` is `taint-scan` for the scan, `native-asan` or
+`native-asan-leak-audit` for `--memcheck` (the ubsan CLI's target audit uses
+`static-audit`); with `--only <substr>` the mode gains `-only-<substr>`. `<target>` and `<substr>` are reduced to file-name
+characters (`[A-Za-z0-9._-]`, everything else collapsed to `_`). The saved
+file starts with the same `TOOL` line as stdout, so it still names the tool
+and version if the file is renamed. On success stdout ends with a
+`RESULT_FILE` line carrying the path; when the file cannot be written the
+report is still printed and the exit code is `5`.
 
 ## Dynamic memory-safety evidence (`--memcheck`)
 
@@ -129,6 +144,9 @@ moon run . --target native -- ./my-project --memcheck
 
 # one package only, with the leak-surface evidence
 moon run . --target native -- ./my-project --memcheck --leaks --only src/util
+
+# also save the report as LunaSanitizer-<version>_native-asan_<target>.txt
+moon run . --target native -- ./my-project --memcheck --out reports
 ```
 
 The mode resolves the target, enumerates the packages of the target module
@@ -151,7 +169,8 @@ the same `moon test --target native` pipeline. If the control does not report
 `heap-buffer-overflow`, no package is run and the mode exits `4`: a clean run
 means something only when the instrumentation is really in the binaries.
 
-This is a real run against `moonbit_causalnex`:
+A real run against `moonbit_causalnex`; every report starts with a `TOOL`
+line naming `riantr/LunaSanitizer@<version>`, followed by the lines below:
 
 ```
 TARGET	D:\src\MiniMax\Projects\MoonBit\moonbit_causalnex
@@ -183,9 +202,10 @@ and `detect_stack_use_after_return` is off.
 The exit code is the verdict: `0` clean, `1` an AddressSanitizer report, a
 `LeakSanitizer` report or a failed test, `2` the target is not a MoonBit
 module (or `--only` matched no package), `3` incomplete -- some package had
-no tests or did not finish -- and `4` the run could not be established (no
+no tests or did not finish -- `4` the run could not be established (no
 MSVC AddressSanitizer toolchain on this machine, or the negative control did
-not trigger). **A package without tests or without a summary is never counted
+not trigger), and `5` `--out` was given but the result file could not be
+written. **A package without tests or without a summary is never counted
 as clean.** The mode needs Windows and the MSVC AddressSanitizer runtime; on
 any other machine it reports `unsupported` and exits `4`.
 
@@ -297,15 +317,19 @@ moon run src/khwasan/cmd/main --target native
 ```
 
 The three runtime sanitizers that produce project evidence also accept a
-target (a coordinate or a path) and an optional `--only <substr>`; without a
-target they run their built-in demo, as before:
+target (a coordinate or a path), an optional `--only <substr>` and
+`--out <dir>` (the same result-file naming and `RESULT_FILE`/exit `5`
+contract as the root CLI; the ubsan audit uses the mode `static-audit`);
+without a target they run their built-in demo, as before:
 
 ```sh
 moon run src/asan/cmd/main --target native -- ./my-project
 moon run src/asan/cmd/main --target native -- ./my-project --only src/util
-moon run src/ubsan/cmd/ubsan --target native -- ./my-project
+moon run src/asan/cmd/main --target native -- ./my-project --out reports
+moon run src/ubsan/cmd/ubsan --target native -- ./my-project --out reports
 moon run src/leaksanitizer/cmd/main --target native -- ./my-project
 moon run src/leaksanitizer/cmd/main --target native -- ./my-project --only src/util
+moon run src/leaksanitizer/cmd/main --target native -- ./my-project --out reports
 ```
 
 - **asan** runs the target's own tests, package by package, under the native
@@ -317,7 +341,8 @@ moon run src/leaksanitizer/cmd/main --target native -- ./my-project --only src/u
   C-style undefined-behaviour check would inspect, under `MODE static-audit`.
   This is static evidence only: MoonBit has no UBSan instrumentation pass and
   MSVC has no UBSan runtime. Exit code `1` when it found a candidate, `3` when
-  a file parsed with errors and none was found, `0` otherwise.
+  a file parsed with errors and none was found, `0` otherwise, and `5` when
+  `--out` could not write the result file.
 - **leaksanitizer** runs the target under the native AddressSanitizer as well
   and adds the leak audit (`MODE native-asan-leak-audit`). On Windows the MSVC
   AddressSanitizer rejects `detect_leaks=1` at startup, so the mode does not

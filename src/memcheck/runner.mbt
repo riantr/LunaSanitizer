@@ -438,17 +438,24 @@ pub async fn run_native_asan(
 }
 
 ///|
-/// | Print the stable, greppable report of a native AddressSanitizer run.
+/// | The stable, greppable report of a native AddressSanitizer run, one line
+/// | per element joined by newlines with no trailing newline.
 ///
-/// | `extra` lines are printed after the per-package lines and before the
-/// | totals, so a caller can add the static surface of its sanitizer without
-/// | breaking the line grammar.
-pub fn print_native_run(run : NativeRun, extra : Array[String]) -> Unit {
-  println("TARGET\t\{run.target}")
-  println("SOURCE\t\{run.source}")
-  println("MODE\t\{run.mode}")
-  println("TOOLCHAIN\t\{run.toolchain}")
-  println("CONTROL\t\{run.control}")
+/// | The first line is `TOOL` (the tool coordinate and version), followed by
+/// | `TARGET`, `SOURCE`, `MODE`, `TOOLCHAIN`, `CONTROL`, one `PACKAGE` line
+/// | per package, `PACKAGES`, `extra`, `ASAN_REPORTS`, `LEAK_REPORTS` and
+/// | `SUMMARY`. `extra` lines are placed after the per-package lines and
+/// | before the totals, so a caller can add the static surface of its
+/// | sanitizer without breaking the line grammar.
+pub fn native_run_text(run : NativeRun, extra : Array[String]) -> String {
+  let lines : Array[String] = [
+    tool_banner(),
+    "TARGET\t\{run.target}",
+    "SOURCE\t\{run.source}",
+    "MODE\t\{run.mode}",
+    "TOOLCHAIN\t\{run.toolchain}",
+    "CONTROL\t\{run.control}",
+  ]
   let mut ok_packages = 0
   let mut no_test_packages = 0
   let mut incomplete_packages = 0
@@ -456,9 +463,9 @@ pub fn print_native_run(run : NativeRun, extra : Array[String]) -> Unit {
   for item in run.packages {
     let line = "PACKAGE\t\{item.path}\ttests=\{item.tests}\tpassed=\{item.passed}\tfailed=\{item.failed}\tasan_reports=\{item.asan_reports}\tleak_reports=\{item.leak_reports}\tstatus=\{item.status}"
     if item.detail == "" {
-      println(line)
+      lines.push(line)
     } else {
-      println(line + "\tdetail=\{item.detail}")
+      lines.push(line + "\tdetail=\{item.detail}")
     }
     if item.status == "ok" {
       ok_packages = ok_packages + 1
@@ -470,13 +477,20 @@ pub fn print_native_run(run : NativeRun, extra : Array[String]) -> Unit {
       failing_packages = failing_packages + 1
     }
   }
-  println(
+  lines.push(
     "PACKAGES\t\{run.packages.length()} (ok=\{ok_packages}, no-tests=\{no_test_packages}, incomplete=\{incomplete_packages}, findings=\{failing_packages})",
   )
   for line in extra {
-    println(line)
+    lines.push(line)
   }
-  println("ASAN_REPORTS\t\{run.asan_reports}")
-  println("LEAK_REPORTS\t\{run.leak_reports}")
-  println("SUMMARY\t\{run.summary}")
+  lines.push("ASAN_REPORTS\t\{run.asan_reports}")
+  lines.push("LEAK_REPORTS\t\{run.leak_reports}")
+  lines.push("SUMMARY\t\{run.summary}")
+  lines.join("\n")
+}
+
+///|
+/// | Print the stable, greppable report of a native AddressSanitizer run.
+pub fn print_native_run(run : NativeRun, extra : Array[String]) -> Unit {
+  println(native_run_text(run, extra))
 }

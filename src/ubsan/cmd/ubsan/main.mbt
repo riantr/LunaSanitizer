@@ -11,7 +11,9 @@ fn usage() -> Unit {
     "                    e.g. all, integer, null,alignment, implicit-conversion",
     "  --only=<substr>   run only demos whose name contains <substr>", "  --halt            set halt_on_error=1 (stop at the first report)",
     "  --list-checks     print every fine-grained check and exit", "  --help            show this message",
-    "", "Environment:", "  UBSAN_OPTIONS     halt_on_error, print_stacktrace, print_summary,",
+    "", "Options (target mode):", "  --out <dir>       also write the report to <dir> as",
+    "                    LunaSanitizer-<version>_static-audit_<target>.txt", "",
+    "Environment:", "  UBSAN_OPTIONS     halt_on_error, print_stacktrace, print_summary,",
     "                    report_error_type, silence_unsigned_overflow,", "                    symbolize, dedup, log_path, suppressions,",
     "                    strip_path_components, ignore_overflow_pattern", "", "Examples:",
     "  UBSAN_OPTIONS=print_stacktrace=1:report_error_type=1 \\", "    moon run cmd/ubsan --target wasm",
@@ -39,10 +41,16 @@ fn list_checks() -> Unit {
 ///|
 fn flag_value(args : Array[String], name : String) -> String? {
   let prefix = name + "="
-  for arg in args {
+  let mut index = 1
+  while index < args.length() {
+    let arg = args[index]
+    if arg == name && index + 1 < args.length() {
+      return Some(args[index + 1])
+    }
     if arg.has_prefix(prefix) {
       return Some(arg[prefix.length():].to_owned())
     }
+    index = index + 1
   }
   None
 }
@@ -97,11 +105,16 @@ fn print_totals(rt : @u.Runtime) -> Unit {
 }
 
 ///|
-/// The first argument that is not a flag, skipping argv[0].
+/// The first argument that is not a flag, skipping argv[0] and the values
+/// of the options that take one (`--checks`, `--only`, `--out`).
 fn target_argument(args : Array[String]) -> String {
   let mut index = 1
   while index < args.length() {
     let argument = args[index]
+    if argument == "--only" || argument == "--checks" || argument == "--out" {
+      index = index + 2
+      continue
+    }
     if !argument.has_prefix("-") {
       return argument
     }
@@ -111,10 +124,38 @@ fn target_argument(args : Array[String]) -> String {
 }
 
 ///|
+/// The `--out` directory, or "" when the option was not given. A bare
+/// `--out` with no value is a hard error, not a silent print-only run.
+fn out_argument(args : Array[String]) -> String {
+  match flag_value(args, "--out") {
+    Some(value) =>
+      if value == "" || value.has_prefix("--") {
+        println("ERROR\t--out requires a directory")
+        @env.exit(2)
+        ""
+      } else {
+        value
+      }
+    None =>
+      if has_flag(args, "--out") {
+        println("ERROR\t--out requires a directory")
+        @env.exit(2)
+        ""
+      } else {
+        ""
+      }
+  }
+}
+
+///|
 /// Audit a target module for the arithmetic constructs a C-style
 /// undefined-behaviour check would inspect. Static evidence only: no
 /// instrumentation is applied and no runtime report is produced.
-async fn run_target_audit(target : String) -> Int32 {
+///
+/// | When `out` is not empty the report is also written to
+/// | `out/LunaSanitizer-<version>_static-audit_<target>.txt`; 5 means that
+/// | file could not be written.
+async fn run_target_audit(target : String, out : String) -> Int32 {
   let source = match @memcheck.resolve(target) {
     Some(directory) => directory
     None => {
@@ -130,41 +171,46 @@ async fn run_target_audit(target : String) -> Int32 {
     return 2
   }
   let report = @memcheck.audit_project(source)
-  println("TARGET\t\{target}")
-  println("SOURCE\t\{report.source}")
-  println("MODE\tstatic-audit")
-  println(
+  let lines : Array[String] = [
+    @memcheck.tool_banner(),
+    "TARGET\t\{target}",
+    "SOURCE\t\{report.source}",
+    "MODE\tstatic-audit",
     "EVIDENCE\tstatic evidence only: MoonBit has no undefined-behaviour instrumentation pass and MSVC has no UBSan runtime, so this lists the division, modulo and shift constructs a C-style UBSan check would inspect; it reports candidates, not runtime reports",
-  )
-  println(
     "FILES\t\{report.files} (parsed=\{report.parsed}, incomplete=\{report.incomplete()})",
-  )
+  ]
   let kinds = @memcheck.check_kinds()
   let found = @memcheck.candidates_of(report.candidates, kinds)
   for line in @memcheck.candidate_lines(report.candidates, kinds) {
-    println(line)
+    lines.push(line)
   }
-  println("CANDIDATES\t\{found.length()}")
-  if found.length() > 0 {
+  lines.push("CANDIDATES\t\{found.length()}")
+  let verdict = if found.length() > 0 {
     if report.incomplete() > 0 {
-      println(
+      lines.push(
         "SUMMARY\t\{found.length()} candidate(s); \{report.incomplete()} file(s) could not be audited in full",
       )
     } else {
-      println("SUMMARY\t\{found.length()} candidate(s)")
+      lines.push("SUMMARY\t\{found.length()} candidate(s)")
     }
     1
   } else if report.incomplete() > 0 {
-    println(
+    lines.push(
       "SUMMARY\tincomplete: no candidate in \{report.parsed} file(s); \{report.incomplete()} file(s) could not be audited in full",
     )
     3
   } else {
-    println(
+    lines.push(
       "SUMMARY\tclean: no division, modulo or shift candidate in \{report.parsed} file(s)",
     )
     0
   }
+  let text = lines.join("\n")
+  let result_code = @memcheck.emit_result(text, out, "static-audit", target)
+  if result_code != 0 {
+    return result_code
+  }
+  verdict
 }
 
 ///|
@@ -179,8 +225,13 @@ async fn main {
     return
   }
   let target = target_argument(args)
+  let out = out_argument(args)
   if target != "" {
-    @env.exit(run_target_audit(target))
+    @env.exit(run_target_audit(target, out))
+  }
+  if out != "" {
+    println("ERROR\t--out requires a target")
+    @env.exit(2)
   }
   let env_rt = @u.Runtime::from_env()
   let options = env_rt.options

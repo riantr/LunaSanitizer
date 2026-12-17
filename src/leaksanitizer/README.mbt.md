@@ -146,6 +146,7 @@ registry coordinate or a path to a MoonBit module):
 ```bash
 moon run src/leaksanitizer/cmd/main --target native -- ./my-project
 moon run src/leaksanitizer/cmd/main --target native -- ./my-project --only src/util
+moon run src/leaksanitizer/cmd/main --target native -- ./my-project --out reports
 ```
 
 With a target, every package of the module is run serially under the native
@@ -153,7 +154,15 @@ AddressSanitizer of MSVC (`CL=/fsanitize=address`) after a negative control
 that must report `heap-buffer-overflow`, and the run is classified from the
 target's own tests (exit `0` clean, `1` reports or failed tests, `2` the
 target is not a runnable module, `3` incomplete -- some package had no tests
-or did not finish, `4` the run could not be established).
+or did not finish, `4` the run could not be established, `5` the result file
+could not be written).
+
+`--only <substr>` restricts the run to packages equal to or ending in
+`<substr>`, and `--out <dir>` also writes the report to
+`<dir>/LunaSanitizer-<version>_<mode>_<target>.txt` (the directory is created
+if missing; stdout then ends with a `RESULT_FILE` line carrying the path).
+Every report starts with a `TOOL` line naming the tool coordinate and
+version, in stdout and in a saved file alike.
 
 Leak detection is not claimed from that run: the MSVC AddressSanitizer on
 Windows has no LeakSanitizer, and `ASAN_OPTIONS=detect_leaks=1` is rejected

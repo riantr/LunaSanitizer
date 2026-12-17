@@ -17,11 +17,16 @@ moon run cmd/ubsan -- --checks=all     # 29 个演示，触发全部 31 项检�
 
 ```
 moon run cmd/ubsan --target native -- ./my-project
+moon run cmd/ubsan --target native -- ./my-project --out reports
 ```
 
-逐包解析目标的 `.mbt` 文件并打印 `MODE	static-audit`：`CANDIDATE` 行列出
+逐包解析目标的 `.mbt` 文件并打印 `TOOL` 行（QA 工具坐标与版本）和
+`MODE	static-audit`：`CANDIDATE` 行列出
 除法 `/`、取余 `%`、移位 `<<`/`>>` 候选站点（`CANDIDATES` 为总数），有候选时
-退出码 1、有文件解析不全且无候选时退出码 3、否则 0。**这只是静态证据**：
+退出码 1、有文件解析不全且无候选时退出码 3、否则 0。`--out <dir>` 把报告另存为
+`<dir>/LunaSanitizer-<version>_static-audit_<target>.txt`（目录不存在时创建，
+stdout 末行输出 `RESULT_FILE` 路径），写文件失败时退出码 5；保存的文件首行同样是
+`TOOL` 行。**这只是静态证据**：
 MoonBit 没有 UBSan 插桩 pass，MSVC 也没有 UBSan 运行时；动态内存安全证据用
 根 CLI 的 `moon run . --target native -- --memcheck ./my-project`。
 

@@ -22,6 +22,8 @@ pub async fn run(Array[String]) -> Int32
 
 pub fn scan(String, String, @taint.Policy, Bool) -> Int32
 
+pub fn scan_with_out(String, String, @taint.Policy, Bool, String) -> Int32
+
 pub fn split_coordinate(String) -> (String, String)
 
 pub fn usage() -> String
@@ -38,6 +40,8 @@ pub(all) struct Options {
   mut memcheck : Bool
   mut leaks : Bool
   mut only : String
+  mut out : String
+  mut out_missing : Bool
 }
 
 pub(all) struct Sanitizer {

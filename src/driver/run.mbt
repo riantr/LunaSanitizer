@@ -14,6 +14,11 @@ pub(all) struct Options {
   mut leaks : Bool
   /// | With `memcheck`: run only packages equal to or ending in this string.
   mut only : String
+  /// | A directory to write the report to, as
+  /// | `LunaSanitizer-<version>_<mode>_<target>.txt`; "" prints only.
+  mut out : String
+  /// | Whether `--out` was given without a directory.
+  mut out_missing : Bool
 }
 
 ///|
@@ -27,10 +32,12 @@ pub fn usage() -> String {
     "                   AddressSanitizer instead of the taint scan (dynamic", "                   memory-safety evidence)",
     "  --leaks          with --memcheck: add the leak-surface evidence and", "                   count ERROR: LeakSanitizer reports (no dynamic leak",
     "                   check on Windows: MSVC ASan rejects detect_leaks=1)", "  --only <substr>  with --memcheck: run only packages equal to or ending",
-    "                   in <substr>", "  --list           list the sanitizers in this module and exit",
+    "                   in <substr>", "  --out <dir>      also write the report to <dir>; the file is",
+    "                   named LunaSanitizer-<version>_<mode>_<target>.txt", "  --list           list the sanitizers in this module and exit",
     "  -h, --help       show this message", "", "Examples:", "  moonx riantr/LunaSanitizer@latest riantr/moonbit_doubleML@latest",
     "  moonx riantr/LunaSanitizer@latest ./my-project --json", "  moon run . --target native -- --memcheck ./my-project",
     "  moon run . --target native -- --memcheck ./my-project --leaks --only src/util",
+    "  moon run . --target native -- --memcheck ./my-project --out reports",
   ]
   let builder = StringBuilder()
   let mut first = true
@@ -59,6 +66,8 @@ pub fn parse_options(args : Array[String]) -> Options {
     memcheck: false,
     leaks: false,
     only: "",
+    out: "",
+    out_missing: false,
   }
   let mut index = 1
   while index < args.length() {
@@ -85,6 +94,23 @@ pub fn parse_options(args : Array[String]) -> Options {
       }
     } else if argument.has_prefix("--only=") {
       options.only = argument[7:].to_owned()
+    } else if argument == "--out" {
+      index = index + 1
+      if index < args.length() && args[index] != "" {
+        let value = args[index]
+        if value.has_prefix("--") {
+          options.out_missing = true
+        } else {
+          options.out = value
+        }
+      } else {
+        options.out_missing = true
+      }
+    } else if argument.has_prefix("--out=") {
+      options.out = argument[6:].to_owned()
+      if options.out == "" {
+        options.out_missing = true
+      }
     } else if !argument.has_prefix("-") && options.target == "" {
       options.target = argument
     }
@@ -102,7 +128,8 @@ pub fn parse_options(args : Array[String]) -> Options {
 /// | clean but could not read every file (or the native run was incomplete).
 /// | The `--memcheck` mode also returns 4 when the run could not be
 /// | established (no MSVC AddressSanitizer toolchain or the negative control
-/// | did not trigger).
+/// | did not trigger). With `--out <dir>`, 5 means the result file could not
+/// | be written; the report is still printed to stdout.
 pub async fn run(args : Array[String]) -> Int32 {
   let options = parse_options(args)
   if options.help {
@@ -112,6 +139,10 @@ pub async fn run(args : Array[String]) -> Int32 {
   if options.list {
     print_family()
     return 0
+  }
+  if options.out_missing {
+    println("ERROR\t--out requires a directory")
+    return 2
   }
   if options.target == "" {
     println(usage())
@@ -134,9 +165,14 @@ pub async fn run(args : Array[String]) -> Int32 {
       options.only,
     )
     let evidence = @memcheck.native_evidence_lines(run.source, options.leaks)
-    @memcheck.print_native_run(run, evidence)
+    let text = @memcheck.native_run_text(run, evidence)
+    let mode = @memcheck.result_mode(run.mode, options.only)
+    let result_code = @memcheck.emit_result(text, options.out, mode, target)
+    if result_code != 0 {
+      return result_code
+    }
     return run.exit_code
   }
   let policy = load_policy(options.config)
-  scan(target, directory, policy, options.as_json)
+  scan_with_out(target, directory, policy, options.as_json, options.out)
 }

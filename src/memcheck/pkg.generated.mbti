@@ -6,6 +6,12 @@ pub const ASAN_COVERAGE : String = "native ASan (CL=/fsanitize=address) instrume
 
 pub const LEAK_COVERAGE : String = "the MSVC AddressSanitizer runtime on Windows has no LeakSanitizer: ASAN_OPTIONS detect_leaks=1 is rejected at startup (detect_leaks is not supported on this platform), so this run does not claim a dynamic leak check; what it establishes is the native AddressSanitizer result plus the static allocation/release surface below; the leaksanitizer engine tracks only allocations made through its own API (malloc/calloc/realloc/strdup/track), and a test binary that uses that API reports a leak as ERROR: LeakSanitizer and exits 23"
 
+pub const TOOL_COORDINATE : String = "riantr/LunaSanitizer"
+
+pub const TOOL_NAME : String = "LunaSanitizer"
+
+pub const TOOL_VERSION : String = "0.1.15"
+
 pub fn audit_project(String) -> AuditReport
 
 pub fn audit_source(String, String) -> (Array[Candidate], Int32)
@@ -22,7 +28,11 @@ pub fn count_kind(Array[Candidate], String) -> Int32
 
 pub fn count_occurrences(String, String) -> Int32
 
+pub fn emit_result(String, String, String, String) -> Int32
+
 pub async fn fetch(String) -> String
+
+pub fn file_component(String, String) -> String
 
 pub fn find_packages(String) -> Array[String]
 
@@ -38,6 +48,8 @@ pub fn memory_kinds() -> Array[String]
 
 pub fn native_evidence_lines(String, Bool) -> Array[String]
 
+pub fn native_run_text(NativeRun, Array[String]) -> String
+
 pub fn normalize_root(String) -> String
 
 pub fn parse_summary(String) -> (Int32, Int32, Int32)?
@@ -46,6 +58,12 @@ pub fn print_native_run(NativeRun, Array[String]) -> Unit
 
 pub async fn resolve(String) -> String?
 
+pub fn result_file_name(String, String) -> String
+
+pub fn result_mode(String, String) -> String
+
+pub fn result_path(String, String, String) -> String
+
 pub async fn run_native_asan(String, String, Bool, String) -> NativeRun
 
 pub fn skipped_directory(String) -> Bool
@@ -53,6 +71,10 @@ pub fn skipped_directory(String) -> Bool
 pub fn split_coordinate(String) -> (String, String)
 
 pub fn surface_lines(Array[Candidate]) -> Array[String]
+
+pub fn tool_banner() -> String
+
+pub fn write_result(String, String, String, String) -> String?
 
 // Errors
 

@@ -133,3 +133,58 @@ test "find_toolchain returns a usable toolchain when one is installed" {
     None => ()
   }
 }
+
+///|
+test "the reported tool version matches moon.mod" {
+  let manifest = match
+    (Some(@fs.read_file_to_string("moon.mod")) catch { _ => None }) {
+    Some(text) => text
+    None => ""
+  }
+  assert_true(manifest.length() > 0)
+  let needle = "version = \""
+  let start = match manifest.find(needle) {
+    Some(index) => index + needle.length()
+    None => -1
+  }
+  assert_true(start >= 0)
+  let rest = manifest[start:].to_owned()
+  let end = match rest.find("\"") {
+    Some(index) => index
+    None => -1
+  }
+  assert_true(end > 0)
+  assert_eq(rest[:end].to_owned(), TOOL_VERSION)
+}
+
+///|
+test "result_parent_dir reads the parent on either separator" {
+  assert_eq(result_parent_dir("C:/out/luna"), "C:/out")
+  assert_eq(result_parent_dir("C:\\out\\luna"), "C:\\out")
+  assert_eq(result_parent_dir("C:/out"), "C:/")
+  assert_eq(result_parent_dir("/out"), "/")
+  assert_eq(result_parent_dir("out"), "")
+  assert_eq(result_parent_dir("a/b/"), "a")
+}
+
+///|
+test "native_run_text starts with the tool line" {
+  let run : NativeRun = {
+    target: "riantr/proj",
+    source: "D:/proj",
+    mode: "native-asan",
+    toolchain: "C:/tc/bin",
+    control: "heap-buffer-overflow reported as expected",
+    packages: [],
+    asan_reports: 0,
+    leak_reports: 0,
+    failed_tests: 0,
+    exit_code: 0,
+    summary: "clean",
+  }
+  let text = native_run_text(run, ["EXTRA\t1"])
+  assert_true(text.has_prefix(tool_banner() + "\nTARGET\triantr/proj\n"))
+  assert_true(text.contains("\nMODE\tnative-asan\n"))
+  assert_true(text.contains("\nEXTRA\t1\n"))
+  assert_true(text.has_suffix("\nSUMMARY\tclean"))
+}

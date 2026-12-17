@@ -175,3 +175,84 @@ test "format_candidate keeps the file, line, column, kind and detail" {
     0,
   )
 }
+
+///|
+test "file_component keeps a safe file name component" {
+  assert_eq(@memcheck.file_component("src/util", "target"), "src_util")
+  assert_eq(
+    @memcheck.file_component("D:\\src\\My Proj\\", "target"),
+    "D_src_My_Proj",
+  )
+  assert_eq(@memcheck.file_component("./my-project", "target"), "my-project")
+  assert_eq(@memcheck.file_component("../a//b", "target"), "a_b")
+  assert_eq(@memcheck.file_component("__a__b__", "target"), "a_b")
+  assert_eq(
+    @memcheck.file_component("riantr/moonbit_doubleML@0.164.71", "target"),
+    "riantr_moonbit_doubleML_0.164.71",
+  )
+  assert_eq(@memcheck.file_component("///", "target"), "target")
+  assert_eq(@memcheck.file_component("", "target"), "target")
+}
+
+///|
+test "result_mode records the --only filter" {
+  assert_eq(@memcheck.result_mode("native-asan", ""), "native-asan")
+  assert_eq(
+    @memcheck.result_mode("native-asan", "src/util"),
+    "native-asan-only-src_util",
+  )
+  assert_eq(
+    @memcheck.result_mode("native-asan-leak-audit", "util"),
+    "native-asan-leak-audit-only-util",
+  )
+}
+
+///|
+test "result_file_name carries the tool name, version, mode and target" {
+  let prefix = "LunaSanitizer-" + @memcheck.TOOL_VERSION + "_"
+  assert_eq(@memcheck.TOOL_NAME, "LunaSanitizer")
+  assert_eq(@memcheck.TOOL_COORDINATE, "riantr/LunaSanitizer")
+  assert_eq(
+    @memcheck.result_file_name("native-asan", "riantr/moonbit_causalnex@0.1.0"),
+    prefix + "native-asan_riantr_moonbit_causalnex_0.1.0.txt",
+  )
+  assert_eq(
+    @memcheck.result_file_name("taint-scan", "D:\\src\\proj"),
+    prefix + "taint-scan_D_src_proj.txt",
+  )
+  assert_eq(
+    @memcheck.result_file_name("static-audit", "./my-project"),
+    prefix + "static-audit_my-project.txt",
+  )
+  assert_eq(@memcheck.result_file_name("", ""), prefix + "result_target.txt")
+}
+
+///|
+test "result_path joins the output directory" {
+  let name = @memcheck.result_file_name("taint-scan", "riantr/proj")
+  assert_eq(
+    @memcheck.result_path("reports", "taint-scan", "riantr/proj"),
+    "reports/" + name,
+  )
+  assert_eq(
+    @memcheck.result_path("reports/", "taint-scan", "riantr/proj"),
+    "reports/" + name,
+  )
+  assert_eq(
+    @memcheck.result_path("D:\\reports", "taint-scan", "riantr/proj"),
+    "D:\\reports/" + name,
+  )
+  assert_eq(
+    @memcheck.result_path("C:/", "taint-scan", "riantr/proj"),
+    "C:/" + name,
+  )
+  assert_eq(@memcheck.result_path("", "taint-scan", "riantr/proj"), name)
+}
+
+///|
+test "tool_banner names the coordinate and version" {
+  assert_eq(
+    @memcheck.tool_banner(),
+    "TOOL\triantr/LunaSanitizer@" + @memcheck.TOOL_VERSION,
+  )
+}

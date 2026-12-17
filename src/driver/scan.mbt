@@ -4,10 +4,11 @@ using @taint {type Policy}
 ///|
 /// | Run the family's static analysis over a directory and print the report.
 ///
-/// | The output lines are the ones a QA harness greps for: `TARGET`,
-/// | `SCANNED`, `PARSED`, `PARSE_ERRORS`, `FINDINGS`, `ORIGINS` and `SUMMARY`.
-/// | They are stable on purpose -- a peer check that reads this module's output
-/// | must not have to parse prose.
+/// | The output lines are the ones a QA harness greps for: `TOOL`, `TARGET`,
+/// | `SCANNED`, `PARSED`, `PARSE_ERRORS`, `FINDINGS`, `ORIGINS` and `SUMMARY`
+/// | (plus `RESULT_FILE` when `--out` wrote a copy). They are stable on
+/// | purpose -- a peer check that reads this module's output must not have to
+/// | parse prose.
 ///
 /// | `ORIGINS` is the number of (finding, origin) pairs. A finding that gains
 /// | an origin does not change the number of findings, so the count of
@@ -27,55 +28,77 @@ pub fn scan(
   policy : Policy,
   as_json : Bool,
 ) -> Int32 {
-  println("TARGET\t\{target}")
-  println("SOURCE\t\{@project.normalize_root(directory)}")
+  scan_with_out(target, directory, policy, as_json, "")
+}
+
+///|
+/// | Like `scan`, and when `out` is not empty also write the report to
+/// | `out/LunaSanitizer-<version>_taint-scan_<target>.txt`.
+///
+/// | Returns 5 when `out` was requested but the result file could not be
+/// | written; the report is still printed to stdout.
+pub fn scan_with_out(
+  target : String,
+  directory : String,
+  policy : Policy,
+  as_json : Bool,
+  out : String,
+) -> Int32 {
+  let lines : Array[String] = [
+    @memcheck.tool_banner(),
+    "TARGET\t\{target}",
+    "SOURCE\t\{@project.normalize_root(directory)}",
+  ]
   let project = @project.load(directory)
   for error in project.errors {
-    println("PARSE_ERROR\t\{error}")
+    lines.push("PARSE_ERROR\t\{error}")
   }
-  println("SCANNED\t\{project.total()} file(s)")
-  println("PARSED\t\{project.parsed()} file(s)")
-  println("PARSE_ERRORS\t\{project.errors.length()}")
+  lines.push("SCANNED\t\{project.total()} file(s)")
+  lines.push("PARSED\t\{project.parsed()} file(s)")
+  lines.push("PARSE_ERRORS\t\{project.errors.length()}")
   let findings = @analysis.analyze(project.units, policy)
   let incomplete = project.incomplete()
   if as_json {
-    println(@report.format_json(findings))
+    lines.push(@report.format_json(findings))
   } else if findings.is_empty() {
     if incomplete == 0 {
-      println("no taint flow reaches a sink")
+      lines.push("no taint flow reaches a sink")
     } else {
-      println(
+      lines.push(
         "no taint flow reaches a sink in the \{project.parsed()} file(s) that could be read in full",
       )
     }
   } else {
-    println(@report.format_findings(findings))
+    lines.push(@report.format_findings(findings))
   }
-  println("FINDINGS\t\{findings.length()}")
-  println("ORIGINS\t\{@report.count_origins(findings)}")
-  if findings.is_empty() {
+  lines.push("FINDINGS\t\{findings.length()}")
+  lines.push("ORIGINS\t\{@report.count_origins(findings)}")
+  let verdict = if findings.is_empty() {
     if incomplete == 0 {
-      println("SUMMARY\tclean: no taint flow reaches a sink")
-    } else {
-      println(
-        "SUMMARY\tincomplete: \{incomplete} file(s) could not be read in full; no taint flow reaches a sink in the rest",
-      )
-    }
-    if incomplete == 0 {
+      lines.push("SUMMARY\tclean: no taint flow reaches a sink")
       0
     } else {
+      lines.push(
+        "SUMMARY\tincomplete: \{incomplete} file(s) could not be read in full; no taint flow reaches a sink in the rest",
+      )
       3
     }
   } else {
     if incomplete == 0 {
-      println("SUMMARY\t\{findings.length()} finding(s)")
+      lines.push("SUMMARY\t\{findings.length()} finding(s)")
     } else {
-      println(
+      lines.push(
         "SUMMARY\t\{findings.length()} finding(s); \{incomplete} file(s) could not be read in full",
       )
     }
     1
   }
+  let text = lines.join("\n")
+  let result_code = @memcheck.emit_result(text, out, "taint-scan", target)
+  if result_code != 0 {
+    return result_code
+  }
+  verdict
 }
 
 ///|
